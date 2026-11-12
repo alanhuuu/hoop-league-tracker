@@ -24,3 +24,6 @@ build/
 # Local editor and OS files
 .DS_Store
 .vscode/
+
+# Agent
+PROJECT_CONTEXT.md
