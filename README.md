@@ -1,6 +1,6 @@
-# Courtside
+# Serbian boy's basketball league tracker
 
-Courtside is a Korean basketball league tracker with a Next.js web app and a
+Basketball league tracker with a Next.js web app and a
 Python data-ingestion package.
 
 ## Project layout
