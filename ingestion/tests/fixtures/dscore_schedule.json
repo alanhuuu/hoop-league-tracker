@@ -1,0 +1,110 @@
+{
+  "league": {
+    "id": 290,
+    "name": "TRIGLAV KLS",
+    "type": 0,
+    "kss_live_slug": "kls",
+    "genius_competition_id": null
+  },
+  "contests": [
+    {
+      "id": 18328,
+      "round": 1,
+      "time": "2026-10-31T13:00:00.000000Z",
+      "first_team_id": 4851,
+      "second_team_id": 4854,
+      "status": "scheduled",
+      "score": {
+        "id": 6898,
+        "A1": 16,
+        "A2": 13,
+        "A3": 17,
+        "A4": 15,
+        "B1": 13,
+        "B2": 26,
+        "B3": 17,
+        "B4": 21,
+        "B_extra": 0,
+        "A_extra": 0
+      },
+      "kss_live_id": 5,
+      "genius_match_id": null,
+      "is_forfeit": null,
+      "first_team": {
+        "id": 4851,
+        "name": "Borac",
+        "logo": "https://api-playerbase.dscore.live/storage/club/12/logos/tGe0uM7rQ7WfII2PctlugVPj17I2QKjzgdBHvbhR.png"
+      },
+      "second_team": {
+        "id": 4854,
+        "name": "BKK Radnički",
+        "logo": "https://api-playerbase.dscore.live/storage/club/733/logos/RYye03bv9KEQMQmHRtFuYPwmcaZ7tCW8zpSjxfIm.png"
+      },
+      "winner": {
+        "id": 4854,
+        "name": "BKK Radnički"
+      }
+    },
+    {
+      "id": 18333,
+      "round": 2,
+      "time": "2026-11-07T16:30:00.000000Z",
+      "first_team_id": 4856,
+      "second_team_id": 4850,
+      "status": "scheduled",
+      "score": {
+        "id": 7033,
+        "A1": 26,
+        "A2": 18,
+        "A3": 19,
+        "A4": 23,
+        "B1": 19,
+        "B2": 32,
+        "B3": 9,
+        "B4": 9,
+        "B_extra": null,
+        "A_extra": null
+      },
+      "kss_live_id": 10,
+      "genius_match_id": null,
+      "is_forfeit": null,
+      "first_team": {
+        "id": 4856,
+        "name": "Konstantin",
+        "logo": "https://api-playerbase.dscore.live/storage/club/622/logos/MW75FoAuweb1Z6r4pvmyYIVtVRicI3SYXyoCiTFb.png"
+      },
+      "second_team": {
+        "id": 4850,
+        "name": "Dunav 2014",
+        "logo": "https://api-playerbase.dscore.live/storage/club/1141/logos/fN7ahbv813ROx7gLeP46fvNQOPR1VPLwc4uf8sbt.png"
+      },
+      "winner": {
+        "id": 4856,
+        "name": "Konstantin"
+      }
+    },
+    {
+      "id": 18361,
+      "round": 7,
+      "time": "2026-12-12T00:00:00.000000Z",
+      "first_team_id": 4851,
+      "second_team_id": 4849,
+      "status": "scheduled",
+      "score": null,
+      "kss_live_id": 38,
+      "genius_match_id": null,
+      "is_forfeit": null,
+      "first_team": {
+        "id": 4851,
+        "name": "Borac",
+        "logo": "https://api-playerbase.dscore.live/storage/club/12/logos/tGe0uM7rQ7WfII2PctlugVPj17I2QKjzgdBHvbhR.png"
+      },
+      "second_team": {
+        "id": 4849,
+        "name": "Partizan",
+        "logo": "https://api-playerbase.dscore.live/storage/club/2/logos/QsEIQ8k00qeHMCwI1koxu4uf9kUlv8x9x13OsR0a.png"
+      },
+      "winner": null
+    }
+  ]
+}

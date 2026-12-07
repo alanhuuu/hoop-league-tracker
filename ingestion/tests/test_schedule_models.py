@@ -1,0 +1,143 @@
+"""Schedule validation against trimmed DScore data and malformed variants."""
+
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from ingestion.models import LeagueSchedule
+
+
+@pytest.fixture
+def payload() -> dict:
+    # Three real source rows: scored, null overtime, and unscored at midnight.
+    path = Path(__file__).parent / "fixtures" / "dscore_schedule.json"
+    return json.loads(path.read_text())
+
+
+def test_parse_schedule_components(payload: dict) -> None:
+    schedule = LeagueSchedule.model_validate(payload)
+    assert schedule.league.id == 290
+    assert schedule.league.type == 0
+    contest = schedule.contests[0]
+    assert contest.first_team.id == contest.first_team_id == 4851
+    assert contest.second_team.id == contest.second_team_id == 4854
+    assert contest.time == datetime(2026, 10, 31, 13, tzinfo=timezone.utc)
+    assert contest.kss_live_id == 5
+    assert contest.genius_match_id is None
+    assert contest.score.first_team_q1 == 16
+    assert contest.score.first_team_total_pts == 61
+    assert contest.score.second_team_total_pts == 77
+    assert contest.winner.id == 4854
+    # Source status does not identify completed games.
+    assert contest.status == "scheduled"
+
+
+def test_null_overtime_and_unconfirmed_midnight_are_preserved(payload: dict) -> None:
+    schedule = LeagueSchedule.model_validate(payload)
+    score = schedule.contests[1].score
+    assert score.first_team_overtime is None
+    assert score.second_team_overtime is None
+    assert (score.first_team_total_pts, score.second_team_total_pts) == (86, 69)
+    upcoming = schedule.contests[2]
+    assert upcoming.score is None
+    assert upcoming.winner is None
+    assert upcoming.time.hour == upcoming.time.minute == upcoming.time.second == 0
+
+
+@pytest.mark.parametrize("key", ["A1", "B4", "A_extra", "B_extra"])
+def test_period_fields_are_required(payload: dict, key: str) -> None:
+    del payload["contests"][0]["score"][key]
+    with pytest.raises(ValidationError) as exc:
+        LeagueSchedule.model_validate(payload)
+    assert exc.value.errors()[0]["loc"] == ("contests", 0, "score", key)
+    assert exc.value.errors()[0]["type"] == "missing"
+
+
+@pytest.mark.parametrize("value", [None, -1, True, 1.5, "16"])
+def test_regulation_points_require_nonnegative_json_integers(payload: dict, value: object) -> None:
+    payload["contests"][0]["score"]["A1"] = value
+    with pytest.raises(ValidationError) as exc:
+        LeagueSchedule.model_validate(payload)
+    assert exc.value.errors()[0]["loc"] == ("contests", 0, "score", "A1")
+
+
+@pytest.mark.parametrize("key", ["score", "winner"])
+def test_missing_result_fields_are_not_treated_as_unplayed(payload: dict, key: str) -> None:
+    del payload["contests"][0][key]
+    with pytest.raises(ValidationError):
+        LeagueSchedule.model_validate(payload)
+
+
+@pytest.mark.parametrize("value", ["2026-10-31T13:00:00", 1793451600, "1793451600"])
+def test_time_requires_timestamp_with_timezone(payload: dict, value: object) -> None:
+    payload["contests"][0]["time"] = value
+    with pytest.raises(ValidationError):
+        LeagueSchedule.model_validate(payload)
+
+
+@pytest.mark.parametrize("side", ["first_team", "second_team"])
+def test_nested_team_id_must_match_reference(payload: dict, side: str) -> None:
+    payload["contests"][0][side]["id"] = 99999
+    with pytest.raises(ValidationError, match=f"{side}_id does not match"):
+        LeagueSchedule.model_validate(payload)
+
+
+def test_contest_requires_different_teams(payload: dict) -> None:
+    contest = payload["contests"][0]
+    contest["second_team"] = contest["first_team"]
+    contest["second_team_id"] = contest["first_team_id"]
+    with pytest.raises(ValidationError, match="two different teams"):
+        LeagueSchedule.model_validate(payload)
+
+
+@pytest.mark.parametrize("winner_id", [99999, 4851])
+def test_winner_must_be_participating_team_with_higher_score(payload: dict, winner_id: int) -> None:
+    payload["contests"][0]["winner"]["id"] = winner_id
+    with pytest.raises(ValidationError, match="winner"):
+        LeagueSchedule.model_validate(payload)
+
+
+def test_overtime_is_included_in_winner_validation(payload: dict) -> None:
+    contest = payload["contests"][0]
+    contest["score"]["A_extra"] = 20
+    contest["score"]["B_extra"] = 2
+    contest["winner"] = contest["first_team"]
+    score = LeagueSchedule.model_validate(payload).contests[0].score
+    assert (score.first_team_total_pts, score.second_team_total_pts) == (81, 79)
+
+
+def test_tied_score_cannot_have_a_winner(payload: dict) -> None:
+    payload["contests"][0]["score"]["A_extra"] = 16
+    with pytest.raises(ValidationError, match="winner does not match"):
+        LeagueSchedule.model_validate(payload)
+
+
+def test_forfeit_retains_source_result_without_assuming_scoring_rules(payload: dict) -> None:
+    contest = payload["contests"][0]
+    contest["is_forfeit"] = True
+    contest["winner"] = contest["first_team"]
+    assert LeagueSchedule.model_validate(payload).contests[0].is_forfeit is True
+
+
+def test_duplicate_contest_ids_are_rejected(payload: dict) -> None:
+    payload["contests"].append(payload["contests"][0])
+    with pytest.raises(ValidationError, match="contest IDs must be unique"):
+        LeagueSchedule.model_validate(payload)
+
+
+def test_optional_metadata_and_unknown_status(payload: dict) -> None:
+    del payload["league"]["genius_competition_id"]
+    contest = payload["contests"][2]
+    del contest["kss_live_id"]
+    del contest["genius_match_id"]
+    del contest["first_team"]["logo"]
+    contest["status"] = "postponed"
+    contest["unrelated_api_metadata"] = {"anything": True}
+    schedule = LeagueSchedule.model_validate(payload)
+    assert schedule.league.genius_competition_id is None
+    assert schedule.contests[2].kss_live_id is None
+    assert schedule.contests[2].first_team.logo is None
+    assert schedule.contests[2].status == "postponed"

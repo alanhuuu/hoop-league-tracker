@@ -28,6 +28,39 @@ These are observed web application endpoints. The checks used ordinary HTTPS GET
 
 [Schedule JSON](https://new-api.dscore.live/leagues/290/public-schedule) · [Null overtime example](https://new-api.dscore.live/contests/18333/statistics) · [Upcoming statistics example](https://new-api.dscore.live/contests/18455/statistics)
 
+### Schedule models
+
+Validate the client's raw response with the Pydantic models in `ingestion.models`:
+
+```python
+from ingestion.models import LeagueSchedule
+from ingestion.sources.dscore import DScoreClient
+
+schedule = LeagueSchedule.model_validate(DScoreClient().get_schedule(290))
+contest = schedule.contests[0]
+print(contest.first_team.name, contest.time)
+if contest.score is not None:
+    print(contest.score.first_team_total_pts, contest.score.second_team_total_pts)
+```
+
+The nested models cover league, team, contest and period scores. `A1`–`A4` map to
+`first_team_q1`–`first_team_q4`; B fields map to the second team. Overtime maps to
+`first_team_overtime` and `second_team_overtime`. All period keys are required;
+only overtime values may be null, contributing zero to the totals. Contest
+`score` and `winner` keys are required but nullable; `winner` is a team object.
+Reference IDs, team logos and league integration metadata may be omitted or null.
+IDs and points require JSON integers, excluding booleans and numeric strings.
+Timestamps require a timezone; midnight stays midnight without inferring a
+confirmed tip-off. Unknown metadata is ignored and source status is preserved.
+Team IDs, winner/score consistency (except unverified forfeit scoring), and unique
+contest IDs are checked. These models do not establish box-score finality or
+classify games as completed. Malformed input raises `pydantic.ValidationError`.
+Use `model_dump(mode="json", by_alias=True)` to serialize with source score keys.
+
+The schedule test fixture contains three trimmed rows from a public league 290
+response: a scored contest, a scored contest with null overtime, and an unscored
+contest at midnight. Tests modify copies explicitly to exercise invalid inputs.
+
 ### Statistics response and box-score mapping
 
 All 29 finals had the same root fields `id`, `source`, `round`, `time`, `league`, `first_team`, `second_team`, `boxscore`, `pbp`, `bsv_statistics_available`, `bsv_sync` and `console_clock`. The source was `archive` in all 29. Root `id`, `league.id` and `round` were integers. The root team objects provided names and logos. The `pbp` array held events with `tip`, `min`, `rez`, `akc` for event type, displayed minute, displayed score and action text, respectively.
