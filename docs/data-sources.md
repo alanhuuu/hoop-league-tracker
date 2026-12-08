@@ -164,31 +164,3 @@ There were zero unexplained statistical differences or missing game records in t
 3. Key player-game data by game and internal player ID. Keep the team ID, jersey, starter flag and participation evidence on the game row. Preserve the reported whole minutes with source precision metadata. Support an unknown participation state and count only confirmed appearances in official season aggregates.
 4. Store validated team totals separately from player rows, keyed by game and team. Retain additive counting totals, including signed efficiency and separate shooting makes and attempts. Derive averages and percentages from cumulative values, with SQL NULL for undefined ratios.
 5. When persistence is implemented, apply validated final corrections transactionally and retain the last good record on a partial response. Make the batch rebuild independently reproducible from finalized rows. Under the $0 constraint, start with low-frequency batch refresh after permission is confirmed. Live polling can be evaluated once availability and a permitted cadence are established.
-
-## Reproduce the audit locally
-
-Run from the repository root with Python 3.10 or later. The two DScore commands use only the Python standard library. Captures and reports under `ingestion/artifacts/` are local and ignored by Git. `ingestion/tests/fixtures/dscore_schedule.json` contains the full JSON response from a GET to `https://new-api.dscore.live/leagues/290/public-schedule`, captured December 7, 2026 at 20:20:27 Toronto time (December 8 at 01:20:27 UTC). It preserves all 132 contests and all source fields and values, with only JSON formatting changed for readability.
-
-```sh
-capture=ingestion/artifacts/2026-12-03-league-290
-export PYTHONPATH=ingestion/src
-
-# Offline, using the existing directory and capture.json.
-python3 -m ingestion.audit_dscore "$capture" --season 2026-27 --output "$capture/audit.json"
-
-# Offline, for the browser's expanded KSS table printed to PDF on macOS.
-swift ingestion/validation/kss_pdf.swift "$capture/STATISTIKApdf.pdf" > "$capture/kss-players.tsv"
-python3 ingestion/validation/compare_kss.py \
-  --audit "$capture/audit.json" --schedule "$capture/schedule.json" \
-  --players "$capture/kss-players.tsv" --results "$capture/hoop-kss-results.html" \
-  --output "$capture/kss-comparison.json"
-```
-
-The comparator also accepts saved player-table HTML via `--players`. For a new audit, confirm applicable access terms and use a fresh output directory.
-
-```sh
-PYTHONPATH=ingestion/src python3 -m ingestion.inspect_dscore \
-  --league-id 290 --output "ingestion/artifacts/league-290-$(date -u +%Y%m%dT%H%M%SZ)"
-```
-
-Resume a partial capture by passing `--resume` with the same league and the existing directory. The script uses the original schedule and keeps saved response bodies. Run `python -m pytest ingestion/tests` in the repository's ingestion test environment.
