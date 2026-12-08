@@ -36,7 +36,6 @@ def _parse_game(data: dict[str, Any]) -> Game:
         second_team_id=data["second_team_id"],
         first_team=parse_team(data["first_team"]),
         second_team=parse_team(data["second_team"]),
-        status=data["status"],
         score=_parse_score(score) if score is not None else None,
         winner=parse_team(winner) if winner is not None else None,
         kss_live_id=data.get("kss_live_id"),

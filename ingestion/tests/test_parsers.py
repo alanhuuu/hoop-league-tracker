@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from ingestion.models import Game, League, LeagueSchedule, Score, Team
+from ingestion.models import Game, GameStatus, League, LeagueSchedule, Score, Team
 from ingestion.parsers import games, players, teams
 
 
@@ -90,7 +90,7 @@ def test_parse_schedule_builds_nested_models(schedule_json: str, input_format: s
     assert contest.kss_live_id == 5
     assert contest.genius_match_id is None
     assert contest.is_forfeit is None
-    assert contest.status == "scheduled"
+    assert contest.status is GameStatus.COMPLETED
     score = next(contest for contest in schedule.contests if contest.id == 18333).score
     assert score.first_team_overtime is None
     assert score.second_team_overtime is None
@@ -99,6 +99,17 @@ def test_parse_schedule_builds_nested_models(schedule_json: str, input_format: s
     assert upcoming.score is None
     assert upcoming.winner is None
     assert upcoming.time == datetime(2026, 12, 12, tzinfo=timezone.utc)
+
+
+def test_parse_schedule_classifies_full_fixture(schedule_json: str) -> None:
+    schedule = games.parse_schedule(schedule_json)
+
+    assert sum(
+        game.status is GameStatus.COMPLETED for game in schedule.contests
+    ) == 35
+    assert sum(
+        game.status is GameStatus.UNPLAYED for game in schedule.contests
+    ) == 97
 
 
 def test_parse_schedule_preserves_input(schedule_json: str) -> None:

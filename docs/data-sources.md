@@ -55,10 +55,16 @@ only overtime values may be null, contributing zero to the totals. Contest
 Reference IDs, team logos and league integration metadata may be omitted or null.
 IDs and points require JSON integers, excluding booleans and numeric strings.
 Timestamps require a timezone; midnight stays midnight without inferring a
-confirmed tip-off. Unknown metadata is ignored and source status is preserved.
+confirmed tip-off. Unknown metadata and the unreliable source status are ignored.
 Team IDs, winner/score consistency (except unverified forfeit scoring), and unique
-contest IDs are checked. These models do not establish box-score finality or
-classify games as completed. Malformed JSON raises `json.JSONDecodeError`;
+contest IDs are checked. `Game.status` returns a `GameStatus` enum:
+`COMPLETED` (`"completed"`) when both score and winner are present,
+`UNPLAYED` (`"unplayed"`) when both are null, and `UNKNOWN` (`"unknown"`) for
+partial results. The `status: GameStatus` field is set during model validation
+and included in model serialization. Unplayed means no recorded result and
+includes overdue fixtures. This schedule-based classification does not establish
+box-score finality or distinguish live, postponed or cancelled games.
+Malformed JSON raises `json.JSONDecodeError`;
 missing required fields raise `KeyError`, invalid containers raise `TypeError`,
 and invalid model values raise `pydantic.ValidationError`.
 Use `model_dump(mode="json", by_alias=True)` to serialize with source score keys.
@@ -160,7 +166,7 @@ There were zero unexplained statistical differences or missing game records in t
 ## Database recommendations
 
 1. Use internal player, team, game and competition-season IDs. Uniquely constrain external IDs by source, identifier namespace and the verified scope. Start with competition-season scope for the box-score player and team IDs and keep explicit crosswalks. Preserve label spellings and game-time team assignments. Names can help review identity claims.
-2. Store the raw source status, normalized status and box-score eligibility separately. Use nullable scores, date-only or precision metadata for uncertain tip-offs, and distinguish null or unknown stats from zero. Keep a successful snapshot timestamp and source revision or fingerprint for corrections.
+2. Store normalized game status and box-score eligibility separately. Use nullable scores, date-only or precision metadata for uncertain tip-offs, and distinguish null or unknown stats from zero. Keep a successful snapshot timestamp and source revision or fingerprint for corrections.
 3. Key player-game data by game and internal player ID. Keep the team ID, jersey, starter flag and participation evidence on the game row. Preserve the reported whole minutes with source precision metadata. Support an unknown participation state and count only confirmed appearances in official season aggregates.
 4. Store validated team totals separately from player rows, keyed by game and team. Retain additive counting totals, including signed efficiency and separate shooting makes and attempts. Derive averages and percentages from cumulative values, with SQL NULL for undefined ratios.
 5. When persistence is implemented, apply validated final corrections transactionally and retain the last good record on a partial response. Make the batch rebuild independently reproducible from finalized rows. Under the $0 constraint, start with low-frequency batch refresh after permission is confirmed. Live polling can be evaluated once availability and a permitted cadence are established.

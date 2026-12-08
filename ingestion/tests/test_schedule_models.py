@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from ingestion.models import LeagueSchedule
+from ingestion.models import Game, GameStatus, LeagueSchedule
 
 
 @pytest.fixture
@@ -32,8 +32,7 @@ def test_parse_schedule_components(payload: dict) -> None:
     assert contest.score.first_team_total_pts == 61
     assert contest.score.second_team_total_pts == 77
     assert contest.winner.id == 4854
-    # Source status does not identify completed games.
-    assert contest.status == "scheduled"
+    assert contest.status is GameStatus.COMPLETED
 
 
 def test_null_overtime_and_unconfirmed_midnight_are_preserved(payload: dict) -> None:
@@ -46,6 +45,31 @@ def test_null_overtime_and_unconfirmed_midnight_are_preserved(payload: dict) -> 
     assert upcoming.score is None
     assert upcoming.winner is None
     assert upcoming.time.hour == upcoming.time.minute == upcoming.time.second == 0
+
+
+@pytest.mark.parametrize(
+    ("has_score", "has_winner", "expected"),
+    [
+        (True, True, GameStatus.COMPLETED),
+        (False, False, GameStatus.UNPLAYED),
+        (True, False, GameStatus.UNKNOWN),
+        (False, True, GameStatus.UNKNOWN),
+    ],
+)
+def test_status_uses_results_instead_of_source_status(
+    payload: dict, has_score: bool, has_winner: bool, expected: GameStatus
+) -> None:
+    contest = payload["contests"][0]
+    if not has_score:
+        contest["score"] = None
+    if not has_winner:
+        contest["winner"] = None
+
+    game = Game.model_validate(contest)
+
+    assert game.status is expected
+    assert game.model_dump(mode="json")["status"] == expected.value
+    assert contest["status"] == "scheduled"
 
 
 @pytest.mark.parametrize("key", ["A1", "B4", "A_extra", "B_extra"])
@@ -141,4 +165,4 @@ def test_optional_metadata_and_unknown_status(payload: dict) -> None:
     assert schedule.league.genius_competition_id is None
     assert schedule.contests[2].kss_live_id is None
     assert schedule.contests[2].first_team.logo is None
-    assert schedule.contests[2].status == "postponed"
+    assert schedule.contests[2].status is GameStatus.COMPLETED

@@ -1,6 +1,7 @@
 """Validated models for DScore's public schedule response."""
 
 from datetime import datetime
+from enum import Enum
 from typing import Annotated
 
 from pydantic import (
@@ -18,6 +19,12 @@ from pydantic import (
 PositiveInteger = Annotated[int, Field(strict=True, gt=0)]
 NonNegativeInteger = Annotated[int, Field(strict=True, ge=0)]
 NonBlankString = Annotated[str, StringConstraints(strict=True, pattern=r"\S")]
+
+
+class GameStatus(str, Enum):
+    COMPLETED = "completed"
+    UNPLAYED = "unplayed"
+    UNKNOWN = "unknown"
 
 
 class League(BaseModel):
@@ -78,13 +85,28 @@ class Game(BaseModel):
     second_team_id: PositiveInteger
     first_team: Team
     second_team: Team
-    status: NonBlankString
-    # Required keys, nullable values: absent results are not zero scores.
+    status: GameStatus
     score: Score | None
     winner: Team | None
     kss_live_id: PositiveInteger | None = None
     genius_match_id: PositiveInteger | None = None
     is_forfeit: bool | None = Field(default=None, strict=True)
+
+    @model_validator(mode="before")
+    @classmethod
+    def classify_status(cls, data: object) -> object:
+        """Replace source status with a classification based on recorded results."""
+        if not isinstance(data, dict):
+            return data
+        score = data.get("score")
+        winner = data.get("winner")
+        if score is not None and winner is not None:
+            status = GameStatus.COMPLETED
+        elif score is None and winner is None:
+            status = GameStatus.UNPLAYED
+        else:
+            status = GameStatus.UNKNOWN
+        return {**data, "status": status}
 
     @field_validator("time", mode="before")
     @classmethod
