@@ -1,4 +1,4 @@
-"""Schedule validation against trimmed DScore data and malformed variants."""
+"""Schedule validation against a full DScore response and malformed variants."""
 
 import json
 from datetime import datetime, timezone
@@ -12,13 +12,14 @@ from ingestion.models import LeagueSchedule
 
 @pytest.fixture
 def payload() -> dict:
-    # Three real source rows: scored, null overtime, and unscored at midnight.
+    # Full public-schedule response, including metadata ignored by the models.
     path = Path(__file__).parent / "fixtures" / "dscore_schedule.json"
     return json.loads(path.read_text())
 
 
 def test_parse_schedule_components(payload: dict) -> None:
     schedule = LeagueSchedule.model_validate(payload)
+    assert len(schedule.contests) == 132
     assert schedule.league.id == 290
     assert schedule.league.type == 0
     contest = schedule.contests[0]
@@ -37,11 +38,11 @@ def test_parse_schedule_components(payload: dict) -> None:
 
 def test_null_overtime_and_unconfirmed_midnight_are_preserved(payload: dict) -> None:
     schedule = LeagueSchedule.model_validate(payload)
-    score = schedule.contests[1].score
+    score = next(contest for contest in schedule.contests if contest.id == 18333).score
     assert score.first_team_overtime is None
     assert score.second_team_overtime is None
     assert (score.first_team_total_pts, score.second_team_total_pts) == (86, 69)
-    upcoming = schedule.contests[2]
+    upcoming = next(contest for contest in schedule.contests if contest.id == 18361)
     assert upcoming.score is None
     assert upcoming.winner is None
     assert upcoming.time.hour == upcoming.time.minute == upcoming.time.second == 0

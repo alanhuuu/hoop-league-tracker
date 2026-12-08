@@ -30,19 +30,23 @@ These are observed web application endpoints. The checks used ordinary HTTPS GET
 
 ### Schedule models
 
-Validate the client's raw response with the Pydantic models in `ingestion.models`:
+Parse the client's raw response into the Pydantic models in `ingestion.models`:
 
 ```python
-from ingestion.models import LeagueSchedule
+from ingestion.parsers.games import parse_schedule
 from ingestion.sources.dscore import DScoreClient
 
-schedule = LeagueSchedule.model_validate(DScoreClient().get_schedule(290))
+schedule = parse_schedule(DScoreClient().get_schedule(290))
 contest = schedule.contests[0]
 print(contest.first_team.name, contest.time)
 if contest.score is not None:
     print(contest.score.first_team_total_pts, contest.score.second_team_total_pts)
 ```
 
+`parse_schedule` accepts decoded response data or raw JSON as `str`, `bytes`, or
+`bytearray`. It reads the root `league` object and `contests` array, explicitly
+extracts their fields, and constructs the league, game, team, and score models.
+It never skips invalid contests.
 The nested models cover league, team, contest and period scores. `A1`–`A4` map to
 `first_team_q1`–`first_team_q4`; B fields map to the second team. Overtime maps to
 `first_team_overtime` and `second_team_overtime`. All period keys are required;
@@ -54,7 +58,9 @@ Timestamps require a timezone; midnight stays midnight without inferring a
 confirmed tip-off. Unknown metadata is ignored and source status is preserved.
 Team IDs, winner/score consistency (except unverified forfeit scoring), and unique
 contest IDs are checked. These models do not establish box-score finality or
-classify games as completed. Malformed input raises `pydantic.ValidationError`.
+classify games as completed. Malformed JSON raises `json.JSONDecodeError`;
+missing required fields raise `KeyError`, invalid containers raise `TypeError`,
+and invalid model values raise `pydantic.ValidationError`.
 Use `model_dump(mode="json", by_alias=True)` to serialize with source score keys.
 
 The schedule test fixture contains three trimmed rows from a public league 290
@@ -161,7 +167,7 @@ There were zero unexplained statistical differences or missing game records in t
 
 ## Reproduce the audit locally
 
-Run from the repository root with Python 3.10 or later. The two DScore commands use only the Python standard library. Captures and reports under `ingestion/artifacts/` are local and ignored by Git. The included test fixtures are trimmed from real responses, with player names replaced by fixture labels.
+Run from the repository root with Python 3.10 or later. The two DScore commands use only the Python standard library. Captures and reports under `ingestion/artifacts/` are local and ignored by Git. `ingestion/tests/fixtures/dscore_schedule.json` contains the full JSON response from a GET to `https://new-api.dscore.live/leagues/290/public-schedule`, captured December 7, 2026 at 20:20:27 Toronto time (December 8 at 01:20:27 UTC). It preserves all 132 contests and all source fields and values, with only JSON formatting changed for readability.
 
 ```sh
 capture=ingestion/artifacts/2026-12-03-league-290

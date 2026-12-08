@@ -1,6 +1,21 @@
 """Tests for source data parsers."""
 
+import copy
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from ingestion.models import Game, League, LeagueSchedule, Score, Team
 from ingestion.parsers import games, players, teams
+
+
+@pytest.fixture
+def schedule_json() -> str:
+    path = Path(__file__).parent / "fixtures" / "dscore_schedule.json"
+    return path.read_text(encoding="utf-8")
 
 
 def test_parser_modules_are_available() -> None:
@@ -9,3 +24,226 @@ def test_parser_modules_are_available() -> None:
         "ingestion.parsers.teams",
         "ingestion.parsers.games",
     ]
+
+
+@pytest.mark.parametrize("input_format", ["decoded", "text", "bytes", "bytearray"])
+def test_parse_schedule_builds_nested_models(schedule_json: str, input_format: str) -> None:
+    payload = {
+        "decoded": json.loads(schedule_json),
+        "text": schedule_json,
+        "bytes": schedule_json.encode("utf-8"),
+        "bytearray": bytearray(schedule_json, "utf-8"),
+    }[input_format]
+
+    schedule = games.parse_schedule(payload)
+
+    assert isinstance(schedule, LeagueSchedule)
+    assert isinstance(schedule.league, League)
+    assert schedule.league.model_dump() == {
+        "id": 290,
+        "name": "TRIGLAV KLS",
+        "type": 0,
+        "kss_live_slug": "kls",
+        "genius_competition_id": None,
+    }
+    assert len(schedule.contests) == 132
+    assert [contest.id for contest in schedule.contests] == [
+        contest["id"] for contest in json.loads(schedule_json)["contests"]
+    ]
+    contest = schedule.contests[0]
+    assert isinstance(contest, Game)
+    assert isinstance(contest.first_team, Team)
+    assert isinstance(contest.second_team, Team)
+    assert isinstance(contest.winner, Team)
+    assert isinstance(contest.score, Score)
+    assert contest.round == 1
+    assert contest.first_team.id == contest.first_team_id == 4851
+    assert contest.first_team.name == "Borac"
+    assert contest.second_team.name == "BKK Radnički"
+    assert str(contest.first_team.logo) == (
+        "https://api-playerbase.dscore.live/storage/club/12/logos/"
+        "tGe0uM7rQ7WfII2PctlugVPj17I2QKjzgdBHvbhR.png"
+    )
+    assert str(contest.second_team.logo) == (
+        "https://api-playerbase.dscore.live/storage/club/733/logos/"
+        "RYye03bv9KEQMQmHRtFuYPwmcaZ7tCW8zpSjxfIm.png"
+    )
+    assert contest.winner.name == "BKK Radnički"
+    assert contest.winner.logo is None
+    assert contest.time == datetime(2026, 10, 31, 13, tzinfo=timezone.utc)
+    assert contest.score.model_dump() == {
+        "id": 6898,
+        "first_team_q1": 16,
+        "first_team_q2": 13,
+        "first_team_q3": 17,
+        "first_team_q4": 15,
+        "second_team_q1": 13,
+        "second_team_q2": 26,
+        "second_team_q3": 17,
+        "second_team_q4": 21,
+        "first_team_overtime": 0,
+        "second_team_overtime": 0,
+    }
+    assert contest.score.first_team_total_pts == 61
+    assert contest.score.second_team_total_pts == 77
+    assert contest.winner.id == contest.second_team_id == 4854
+    assert contest.kss_live_id == 5
+    assert contest.genius_match_id is None
+    assert contest.is_forfeit is None
+    assert contest.status == "scheduled"
+    score = next(contest for contest in schedule.contests if contest.id == 18333).score
+    assert score.first_team_overtime is None
+    assert score.second_team_overtime is None
+    assert (score.first_team_total_pts, score.second_team_total_pts) == (86, 69)
+    upcoming = next(contest for contest in schedule.contests if contest.id == 18361)
+    assert upcoming.score is None
+    assert upcoming.winner is None
+    assert upcoming.time == datetime(2026, 12, 12, tzinfo=timezone.utc)
+
+
+def test_parse_schedule_preserves_input(schedule_json: str) -> None:
+    payload = json.loads(schedule_json)
+    original = copy.deepcopy(payload)
+
+    games.parse_schedule(payload)
+
+    assert payload == original
+
+
+@pytest.mark.parametrize("as_json", [False, True])
+def test_parse_schedule_rejects_entire_invalid_schedule(
+    schedule_json: str, as_json: bool
+) -> None:
+    payload = json.loads(schedule_json)
+    payload["contests"][1]["score"]["A1"] = -1
+
+    with pytest.raises(ValidationError) as exc:
+        games.parse_schedule(json.dumps(payload) if as_json else payload)
+
+    assert exc.value.errors()[0]["loc"] == ("A1",)
+
+
+@pytest.mark.parametrize("payload", ["{", b"{", bytearray(b"{")])
+def test_parse_schedule_rejects_malformed_json(payload: object) -> None:
+    with pytest.raises(json.JSONDecodeError):
+        games.parse_schedule(payload)
+
+
+@pytest.mark.parametrize("payload", [None, [], "null", "[]"])
+def test_parse_schedule_rejects_invalid_response_shapes(payload: object) -> None:
+    with pytest.raises(TypeError):
+        games.parse_schedule(payload)
+
+
+def test_parse_schedule_allows_empty_schedule(schedule_json: str) -> None:
+    payload = json.loads(schedule_json)
+    payload["contests"] = []
+
+    schedule = games.parse_schedule(payload)
+
+    assert schedule.league.id == 290
+    assert schedule.contests == []
+
+
+@pytest.mark.parametrize("key", ["league", "contests"])
+def test_parse_schedule_requires_root_keys(schedule_json: str, key: str) -> None:
+    payload = json.loads(schedule_json)
+    del payload[key]
+
+    with pytest.raises(KeyError) as exc:
+        games.parse_schedule(payload)
+
+    assert exc.value.args == (key,)
+
+
+@pytest.mark.parametrize("key", ["score", "winner", "first_team", "second_team"])
+def test_parse_schedule_requires_nested_contest_keys(schedule_json: str, key: str) -> None:
+    payload = json.loads(schedule_json)
+    del payload["contests"][0][key]
+
+    with pytest.raises(KeyError) as exc:
+        games.parse_schedule(payload)
+
+    assert exc.value.args == (key,)
+
+
+@pytest.mark.parametrize("key", ["A1", "B4", "A_extra", "B_extra"])
+def test_parse_schedule_requires_period_keys(schedule_json: str, key: str) -> None:
+    payload = json.loads(schedule_json)
+    del payload["contests"][0]["score"][key]
+
+    with pytest.raises(KeyError) as exc:
+        games.parse_schedule(payload)
+
+    assert exc.value.args == (key,)
+
+
+@pytest.mark.parametrize("contests", [{}, None, "", 0])
+def test_parse_schedule_requires_contests_array(schedule_json: str, contests: object) -> None:
+    payload = json.loads(schedule_json)
+    payload["contests"] = contests
+
+    with pytest.raises(TypeError, match="contests must be a JSON array"):
+        games.parse_schedule(payload)
+
+
+def test_parse_schedule_preserves_optional_values_and_ignores_metadata(schedule_json: str) -> None:
+    payload = json.loads(schedule_json)
+    payload["league"]["genius_competition_id"] = 123
+    contest = payload["contests"][0]
+    contest["genius_match_id"] = 456
+    contest["is_forfeit"] = True
+    contest["score"]["A_extra"] = 3
+    contest["score"]["B_extra"] = 7
+    contest["winner"]["logo"] = "https://example.com/winner.png"
+    payload["extra_metadata"] = {"league": {"id": 999}}
+    contest["extra_metadata"] = {"score": {"A1": 999}}
+
+    schedule = games.parse_schedule(payload)
+
+    assert schedule.league.genius_competition_id == 123
+    game = schedule.contests[0]
+    assert game.genius_match_id == 456
+    assert game.is_forfeit is True
+    assert game.score.first_team_q1 == 16
+    assert game.score.first_team_overtime == 3
+    assert game.score.second_team_overtime == 7
+    assert str(game.winner.logo) == "https://example.com/winner.png"
+
+
+def test_parse_schedule_defaults_only_optional_fields(schedule_json: str) -> None:
+    payload = json.loads(schedule_json)
+    del payload["league"]["kss_live_slug"]
+    del payload["league"]["genius_competition_id"]
+    contest = payload["contests"][0]
+    for key in ("kss_live_id", "genius_match_id", "is_forfeit"):
+        del contest[key]
+    del contest["first_team"]["logo"]
+    del contest["second_team"]["logo"]
+
+    schedule = games.parse_schedule(payload)
+
+    assert schedule.league.kss_live_slug is None
+    assert schedule.league.genius_competition_id is None
+    game = schedule.contests[0]
+    assert game.kss_live_id is None
+    assert game.genius_match_id is None
+    assert game.is_forfeit is None
+    assert game.first_team.logo is None
+    assert game.second_team.logo is None
+
+
+def test_parse_schedule_still_checks_cross_field_consistency(schedule_json: str) -> None:
+    payload = json.loads(schedule_json)
+    payload["contests"][0]["first_team_id"] = 999
+
+    with pytest.raises(ValidationError, match="first_team_id does not match"):
+        games.parse_schedule(payload)
+
+
+def test_parse_schedule_still_rejects_duplicate_contests(schedule_json: str) -> None:
+    payload = json.loads(schedule_json)
+    payload["contests"].append(copy.deepcopy(payload["contests"][0]))
+
+    with pytest.raises(ValidationError, match="contest IDs must be unique"):
+        games.parse_schedule(payload)
