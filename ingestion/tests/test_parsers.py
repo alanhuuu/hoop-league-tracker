@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from ingestion.models import BoxScore, Game, GameStatus, League, LeagueSchedule, Score, Team
+from ingestion.models import BoxScore, Game, GameStatus, KSSLeaderboard, KSSPlayerStats, League, LeagueSchedule, Score, Team
 from ingestion.parsers import games_parser, players_parser, teams_parser
 from ingestion.parsers.boxscore_parser import parse_box_score
 
@@ -23,6 +23,106 @@ def schedule_json() -> str:
 def statistics_json() -> bytes:
     path = Path(__file__).parent / "fixtures" / "dscore_statistics_18328.json"
     return path.read_bytes()
+
+
+@pytest.fixture
+def kss_html() -> str:
+    # Unmodified December 10, 2026 POST response with max_broj=999.
+    path = Path(__file__).parent / "fixtures" / "kss_leaderboard.html"
+    return path.read_text(encoding="utf-8")
+
+
+def test_parse_kss_leaderboard_maps_all_player_stats(kss_html: str) -> None:
+    leaderboard = players_parser.parse_kss_leaderboard(kss_html)
+
+    assert isinstance(leaderboard, KSSLeaderboard)
+    assert len(leaderboard.players) == 173
+    assert [player.player_id for player in leaderboard.players[:2]] == [15, 36]
+    player = leaderboard.players[0]
+    assert isinstance(player, KSSPlayerStats)
+    assert player.model_dump() == {
+        "player_id": 15,
+        "player_name": "Avdalovic Marko",
+        "minutes": 174,
+        "points": 108,
+        "efficiency_index": 167,
+        "free_throws_made": 18,
+        "free_throws_attempted": 29,
+        "free_throw_percentage": 62.1,
+        "two_pointers_made": 42,
+        "two_pointers_attempted": 57,
+        "two_point_percentage": 73.7,
+        "three_pointers_made": 2,
+        "three_pointers_attempted": 10,
+        "three_point_percentage": 20,
+        "field_goals_made": 44,
+        "field_goals_attempted": 67,
+        "field_goal_percentage": 65.7,
+        "offensive_rebounds": 28,
+        "defensive_rebounds": 41,
+        "total_rebounds": 69,
+        "steals": 8,
+        "turnovers": 16,
+        "assists": 21,
+        "blocks": 2,
+        "blocks_received": 1,
+        "fouls_committed": 12,
+        "fouls_drawn": 22,
+    }
+
+
+def test_parse_kss_leaderboard_handles_entities_and_nested_text(kss_html: str) -> None:
+    html = kss_html.replace("Avdalovic Marko", "  <span>Željko</span> &amp; Marko  ")
+    player = players_parser.parse_kss_leaderboard(html).players[0]
+    assert player.player_name == "Željko & Marko"
+
+
+def test_parse_kss_leaderboard_preserves_zeros_and_negative_efficiency() -> None:
+    cells = ["<a href='igrac_stat.php?igrac=2'>Player</a>", "-1"] + ["0"] * 15
+    for index, value in {
+        3: "0/0", 5: "0/0", 7: "0/0", 9: "0/0", 11: "0/0/0",
+        12: "0/0", 14: "0/0", 15: "0/0",
+    }.items():
+        cells[index] = value
+    row = "<tr>" + "".join(f"<td>{value}</td>" for value in cells) + "</tr>"
+    html = f"<table class='table-stats'><tbody>{row}</tbody></table>"
+
+    player = players_parser.parse_kss_leaderboard(html).players[0]
+    assert player.efficiency_index == -1
+    assert player.points == player.minutes == player.total_rebounds == 0
+    assert player.field_goal_percentage == 0
+
+
+@pytest.mark.parametrize("html", ["", "<html>Access denied</html>", "<table class='table-stats'></table>"])
+def test_parse_kss_leaderboard_requires_table_body(html: str) -> None:
+    with pytest.raises(ValueError, match="table or tbody is missing"):
+        players_parser.parse_kss_leaderboard(html)
+
+
+@pytest.mark.parametrize(
+    ("original", "replacement"),
+    [
+        ("<td>162</td>", ""),
+        ("igrac=36", "missing=36"),
+        ("19/27", "19/27/1"),
+        ("70.4", "unknown"),
+    ],
+)
+def test_parse_kss_leaderboard_rejects_entire_invalid_response(
+    kss_html: str, original: str, replacement: str
+) -> None:
+    with pytest.raises(ValueError):
+        players_parser.parse_kss_leaderboard(kss_html.replace(original, replacement))
+
+
+def test_parse_kss_leaderboard_applies_model_validation(kss_html: str) -> None:
+    with pytest.raises(ValidationError, match="points must match made shots"):
+        players_parser.parse_kss_leaderboard(kss_html.replace("<td>108</td>", "<td>109</td>"))
+
+
+def test_parse_kss_leaderboard_allows_empty_table() -> None:
+    html = "<table class='table-stats'><tbody></tbody></table>"
+    assert players_parser.parse_kss_leaderboard(html).players == []
 
 
 def test_parse_box_score_translates_players_and_team_totals(statistics_json: bytes) -> None:
