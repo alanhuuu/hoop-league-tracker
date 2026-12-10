@@ -1,8 +1,14 @@
 # Data sources
 
+Last updated: December 10, 2026.
+
+## Source strategy
+
+Proposed MVP architecture: use DScore for schedules and finalized game box scores, and KSS Live for published player-season statistics. The December 10 browser captures establish that KSS exposes season totals, games played and per-game averages without reconstructing participation from DScore play-by-play. This is a technical feasibility finding, not confirmation of permission for automated retrieval or redisplay. The hybrid architecture is recommended pending the remaining access and coverage checks below. Live tracking is outside the MVP.
+
 ## DScore assessment
 
-DScore supplied all data needed to rebuild the completed-game leaderboard for the 2026–27 Triglav KLS snapshot on December 3, 2026. All 29 completed games had complete final player and team box scores. The 168 confirmed participants matched KSS Live on every comparable counting total and shooting percentage. DScore is a viable candidate for the single-league historical and schedule MVP. Production use remains conditional on confirming permission for recurring retrieval and display, and verifying that corrections and the next rounds continue to reconcile. Live scoring, player metadata and continuity across seasons remain unverified.
+DScore supplied all data needed to rebuild the completed-game leaderboard for the 2026–27 Triglav KLS snapshot on December 3, 2026. All 29 completed games had complete final player and team box scores. The 168 confirmed participants matched KSS Live on every comparable counting total and shooting percentage. DScore is a viable source for the single-league schedule and completed-game MVP. Its ability to reproduce cumulative season totals remains useful as a validation reference, but custom participation detection and season aggregation are no longer recommended as the primary season-statistics path under the proposed hybrid architecture. Production use remains conditional on confirming permission for recurring retrieval and display, and verifying that corrections and the next rounds continue to reconcile. Live scoring, player metadata and continuity across seasons remain unverified.
 
 ## Verified endpoints
 
@@ -22,8 +28,8 @@ These are observed web application endpoints. The checks used ordinary HTTPS GET
 
 - `league` gives the competition ID, name, type, KSS slug and optional Genius competition ID. Each contest gives `id`, `round`, `time`, `first_team_id`, `second_team_id`, corresponding team objects, `status`, `score`, `winner` and optional reference IDs. Preserve `kss_live_id` as a separate contest reference.
 - For a completed candidate, require an elapsed scheduled time, a valid score, and a winner ID matching the team with the higher score. Add `A1`–`A4` and `A_extra` for the first team and the corresponding B fields for the second. In contests 18333 and 18344 both schedule overtime fields were explicitly `null`. The regulation totals matched their final box scores. A missing field or null regulation period is a validation failure.
-- Require a final `boxscore.status: "F"`, both player arrays and both team totals, matching contest context and valid box-score math before season aggregation. All 132 schedule rows had `status: "scheduled"` in this capture.
-- A future contest with null score and winner is an upcoming fixture. An elapsed unscored fixture or conflicting result markers need review. Preserve explicit postponement or cancellation when the result fields are empty. Forfeit, cancellation and overtime workflows have yet to be verified on actual games.
+- Require a final `boxscore.status: "F"`, both player arrays and both team totals, matching contest context and valid box-score math before persisting finalized game statistics. All 132 schedule rows had `status: "scheduled"` in this capture.
+- A future contest with null score and winner is an upcoming fixture. An elapsed unscored fixture or conflicting result markers need review. Do not infer postponement or cancellation from missing scores. Forfeit, cancellation and overtime workflows have yet to be verified on actual games.
 - Of the 103 upcoming fixtures, 96 used a `00:00:00Z` time. Preserve the raw value and treat the tip-off time as potentially unconfirmed. Contest 18455 returned HTTP 200, `source: "kss"`, box-score status `P`, string-valued 0–0 scores, empty player arrays and no play-by-play events. Its availability envelope labeled the box score and play-by-play available, so it is insufficient as a finality or completeness signal.
 
 [Schedule JSON](https://new-api.dscore.live/leagues/290/public-schedule) · [Null overtime example](https://new-api.dscore.live/contests/18333/statistics) · [Upcoming statistics example](https://new-api.dscore.live/contests/18455/statistics)
@@ -129,7 +135,7 @@ points + offensive rebounds + defensive rebounds + assists + steals + blocks
 
 Schedule team IDs `4847`–`4858` mapped bijectively to box-score team IDs `1`–`12`, respectively, in all 58 audited sides. The stats root supplied ordered team names and logos. Compare team names and game context while verifying each side's ID crosswalk. Preserve the schedule IDs and the separate box-score IDs. The KSS leaderboard's player link IDs agreed with the DScore player IDs in this competition season. No player appeared for more than one team in the sample. Stability across competitions, seasons and transfers remains unverified.
 
-Minutes are integer strings at whole-minute resolution. All 58 team totals showed 200 minutes and equaled the sum of their player minutes. The source's minute rounding or adjustment algorithm and underlying elapsed seconds remain unverified. A displayed zero can represent an appearance. In contest 18324, player ID 7 showed zero minutes and two fouls, with both substitution and foul events in play-by-play. In contest 18333, player ID 59 showed zero minutes and all zero counts, with a recorded substitution. The audit counts both. It uses positive minutes, a starter marker, a matching substitution entry or exit, or attributable box-score activity as evidence of participation. A zero-minute row with only fouls committed or an efficiency value requires corroboration. The 41 zero-minute rows with no participation evidence were excluded from GP and per-game denominators. Keep their participation unconfirmed because a very short appearance can be invisible in rounded minutes and incomplete events.
+Minutes are integer strings at whole-minute resolution. All 58 team totals showed 200 minutes and equaled the sum of their player minutes. The source's minute rounding or adjustment algorithm and underlying elapsed seconds remain unverified. A displayed zero can represent an appearance. In contest 18324, player ID 7 showed zero minutes and two fouls, with both substitution and foul events in play-by-play. In contest 18333, player ID 59 showed zero minutes and all zero counts, with a recorded substitution. The audit counts both. It uses positive minutes, a starter marker, a matching substitution entry or exit, or attributable box-score activity as evidence of participation. A zero-minute row with only fouls committed or an efficiency value requires corroboration. The 41 zero-minute rows with no participation evidence were excluded from GP and per-game denominators. Their participation remains unconfirmed because a very short appearance can be invisible in rounded minutes and incomplete events. These rules describe the December 3 research audit, not a required production classifier under the hybrid proposal.
 
 [Zero-minute appearance with fouls](https://new-api.dscore.live/contests/18324/statistics) · [Zero-minute appearance with all counting values zero](https://new-api.dscore.live/contests/18333/statistics)
 
@@ -146,27 +152,134 @@ The saved KSS results snapshot and the DScore capture matched all 132 fixtures b
 | Defined shooting percentages | 591/591 matched after rounding the cumulative ratio half up to one decimal. |
 | Zero attempts | KSS displays zero for 81 undefined ratios among participating players. The rebuild preserves null. |
 | Roster-only players | KSS displayed four additional all-zero rows. Their IDs 2, 31, 105 and 109 match DScore roster-only entries with no participation evidence. The offline rebuild excluded them from the participating leaderboard. |
-| GP, starts, per-game averages | The KSS season table omits these columns. Independent verification of counts and denominators remains open. |
+| GP, starts, per-game averages | The KSS league-wide season table omits these columns. December 10 individual player pages expose GP and averages; games started and the precise participation definition remain unverified. |
 
 There were zero unexplained statistical differences or missing game records in this comparison. The matching identifiers and the `archive`/ `kss` response evidence suggest an upstream relationship. This is strong reconciliation of the two published views, with no independent check against official scoresheets or sub-minute playing time. Correction timing and future update consistency remain unverified. [KSS Live season results](https://kss-live.com/s2627/kls/rezultati.php) · [KSS Live season player statistics](https://kss-live.com/s2627/kls/statistika_igraci.php)
+
+## KSS Live assessment (December 10, 2026)
+
+Browser Network captures and saved HTML establish that both the expanded league-wide leaderboard and individual player pages are server-rendered HTML. Neither requires PDF extraction or JavaScript rendering to parse the observed responses. A proposed hybrid approach can use the source-published season summaries rather than reconstructing basic season statistics from DScore game rows.
+
+### Verified KSS endpoints
+
+Base URL for the 2026–27 Triglav KLS competition: `https://kss-live.com/s2627/kls/`.
+
+| Request | Observed response |
+|---|---|
+| `POST /s2627/kls/statistika_igraci.php` | Expanded league-wide cumulative player leaderboard, HTTP 200, `text/html; charset=UTF-8`. |
+| `GET /s2627/kls/igrac_stat.php?igrac=15&t=1796926934` | Individual player page with game history, team label, totals, GP and averages, HTTP 200, `text/html; charset=UTF-8`. |
+| `GET /s2627/kls/box.php?id={kss_live_id}&t={timestamp}` | Game links observed in individual player histories; use the separate KSS contest identifier. The December 10 capture did not revalidate the destination response. |
+
+[Leaderboard](https://kss-live.com/s2627/kls/statistika_igraci.php) · [Observed individual player URL](https://kss-live.com/s2627/kls/igrac_stat.php?igrac=15&t=1796926934)
+
+### Expanded leaderboard request
+
+The browser submitted the following form fields (URL-encoded form data, not a JSON request):
+
+```text
+ord=...
+kolo_min=
+kolo_max=
+max_broj=999
+Submit=Izračunaj
+id=1
+```
+
+The selected `ord` option has text `...` and no explicit value attribute in the saved HTML. The response reports sorting by efficiency index. The form also exposes `idx` as an explicit efficiency-index sort option, but replay with that value was not tested. Blank round bounds produced a response labeled as covering all played rounds. The correct maximum-player parameter is `max_broj`, not `broj`. The form's rendered default for `max_broj` is 12; the captured submitted value is 999.
+
+Offline inspection of the supplied December 10 HTML found **173 player rows, 173 unique player IDs, zero duplicate IDs and 17 cells in every player row**. This supersedes the earlier concern that the expanded response could not be obtained as HTML. It does not independently prove that every current player is present: compare coverage against a same-date DScore snapshot. The earlier December 3 comparison used 172 KSS player rows; the snapshots are from different dates.
+
+### Leaderboard field mapping
+
+The table uses `table.table-stats` with a header and player rows in `tbody`. The player ID is the `igrac` query parameter in the first cell's `igrac_stat.php` link. Preserve the full observed link for follow-up requests until the requirement for the `t` parameter has been tested.
+
+| HTML column | Meaning / normalized fields |
+|---|---|
+| First (unnamed) | Player name and KSS player ID from the link |
+| `Ind.` | Signed efficiency index |
+| `Po.` | Points |
+| `1P`, `1P%` | Free throws made/attempted, percentage |
+| `2P`, `2P%` | Two-pointers made/attempted, percentage |
+| `3P`, `3P%` | Three-pointers made/attempted, percentage |
+| `23P`, `23P%` | Field goals made/attempted, percentage |
+| `Skok. (N/O/U)` | Offensive/defensive/total rebounds |
+| `Lop. (O/I)` | Steals/turnovers |
+| `As.` | Assists |
+| `Blok. (n/na)` | Blocks/blocks received |
+| `LG (n/na)` | Fouls committed/fouls drawn |
+| `Min.` | Whole minutes |
+
+Split slash-separated values into their individual fields. Leaderboard percentages are numeric text, sometimes with one decimal, without a percent sign in the supplied HTML. The leaderboard does not expose GP, games started, team name or per-game averages.
+
+### Individual player pages
+
+The page header (`h6.team-meta__name`) contains the player name and reported team label in parentheses. The statistics table contains:
+
+- `thead`: statistical columns, similar to the leaderboard, except rebounds are `N/O` without a separate total.
+- `tbody`: individual game rows. Each game link contains the KSS box-score ID in its `id` query parameter.
+- `tfoot`: `Ukupno: (N ut.)` (total, including source-reported games played) and `Prosek:` (per-game averages).
+
+The individual page exposes cumulative counts, whole minutes, signed efficiency, GP and averages for the same categories. Shooting percentages are displayed as whole-percent strings such as `66%`, whereas the leaderboard provides finer displayed precision. Average makes/attempts and paired statistics can contain decimals. The displayed percentages in the average row represent the source's shooting ratios, not an arithmetic mean of game percentages. Preserve source precision and do not average rounded percentages. Games started are not shown. The team label is a reported association, not proof of current registration or transfer history.
+
+Observed example: player ID 15, six games, 108 points, 174 minutes, 21 assists, efficiency 167; the average row reports 18 points, 29 minutes, 3.5 assists and 27.8 efficiency per game. The leaderboard and individual summary agree on these cumulative counts. Total rebounds can be derived by adding the offensive and defensive counts (28 + 41 = 69). The source's GP can be read directly from the footer without counting game rows.
+
+### Statistical discrepancy and participation limitations
+
+Three additional browser-provided individual pages were examined. All report one game and expose totals and averages.
+
+| Example | Reported GP | Displayed game minutes | Observation |
+|---|---:|---:|---|
+| Stankovic Vasilije | 1 | 3 | Game row: efficiency -1 and one foul committed. Footer: efficiency -3 and three fouls committed. |
+| Stojanovic Vukasin | 1 | 1 | Zero counting activity aside from minutes; footer agrees with the displayed game. |
+| Markovic Lazar | 1 | 9 | One point; footer agrees with the displayed game. |
+
+The first example establishes that published totals can differ from the sum of displayed history rows. The cause is unknown: omitted rows, aggregation rules, corrections or source error are possible explanations, not verified findings. The supplied pages do not include a displayed zero-minute appearance; the treatment of such appearances in KSS GP remains unverified. Player IDs and exact correspondence to the December 3 edge cases cannot be established from these three HTML bodies alone.
+
+Use the KSS footer as the source-reported season summary if adopting the hybrid architecture. Do not claim that this guarantees objective statistical accuracy or silently replace the footer with a reconstructed sum. Log discrepancies for review. Retain DScore game rows as the game-level source, including roster entries whose participation is unknown. Custom participation detection is not needed to reproduce KSS-published GP, but may still be needed if a feature explicitly requires confirmed game appearances independently of KSS.
+
+### Hybrid ingestion and synchronization (proposed)
+
+| Data category | Preferred source |
+|---|---|
+| Schedule, upcoming fixtures and final scores | DScore schedule |
+| Completed game player and team box scores | DScore statistics |
+| Player discovery and precise published season shooting percentages | KSS expanded leaderboard |
+| Published season totals, GP, averages and reported team | KSS individual player footer and header |
+| Individual game history in Courtside | DScore game records |
+| Additional advanced metrics | Explicitly defined derived calculations, only where inputs are reliable |
+
+A full refresh of the December 10 KSS snapshot would require one leaderboard POST and 173 player GETs (174 requests), in addition to DScore requests. This is a workload estimate, not a permitted polling rate. Prefer a simple permitted refresh strategy initially; optimize only if necessary. A leaderboard-change-only refresh can miss changes to GP when counting totals remain unchanged. If selective refresh is introduced, include affected player IDs from newly completed or corrected games and periodically reconcile all players, subject to permission and request limits.
+
+Persist the source-published season snapshot instead of incrementing or rebuilding season totals as the primary ingestion path. Record the source and retrieval time separately for season and game data. Keep the previous validated snapshot on a failed or incomplete fetch; do not overwrite fields with zeros or delete players solely because one response is incomplete. The two sources may update at different times. Use same-season ID crosswalks and compare names and contest context, rather than matching solely by names or assuming permanent global ID equivalence.
+
+### Outstanding checks before production use
+
+- Confirm permission for recurring automated retrieval and redisplay from both providers, including a permitted request rate. KSS robots restrictions were documented in the December 3 audit; browser accessibility does not establish automated-use permission.
+- Verify a standalone replay of the observed POST, and whether the individual GET requires the `t` parameter.
+- Compare current KSS leaderboard coverage and IDs with a same-date DScore snapshot; verify individual-page coverage and footer structure across the roster, including players with no appearances.
+- Establish source-update timing and correction behavior; document how incomplete responses and discrepancies are presented.
+
+These checks do not require reimplementing the December 3 research utilities. Offline parser development can use representative supplied HTML samples. Live score support is out of scope.
 
 ## Remaining limitations and access
 
 | Capability | Evidence and status |
 |---|---|
-| Live scores | **Unverified.** Schedule rows expose `kss_live_score`. It was null in this snapshot. All 29 archive responses had a disabled, unavailable `console_clock`. A timed sample during a target game is still needed. |
-| Live player box scores | **Unverified.** The future fixture returned placeholder rows and a provisional status. Completeness, latency, correction behavior and rate needs during play are unknown. |
+| Live scores | **Unverified.** Schedule rows expose `kss_live_score`. It was null in this snapshot. All 29 archive responses had a disabled, unavailable `console_clock`. Out of scope for the completed-game MVP. |
+| Live player box scores | **Unverified.** The future fixture returned placeholder rows and a provisional status. Completeness, latency, correction behavior and rate needs during play are unknown; live tracking is out of scope. |
 | Player biographies | **Unverified for Courtside.** Game rows contain player ID, name, jersey and lineup flag. KSS PlayerBase exposes a registry interface with a birth-date column, but a permitted mapping to these box-score IDs and usable position or birth-year coverage have yet to be confirmed. |
-| Team membership and transfers | Team at the time of a game is verified. Current membership, effective dates, transfers and matching to the PlayerBase transfer register are **unverified**. |
+| Team membership and transfers | Team at the time of a game is verified. December 10 KSS player pages also expose a reported team label. Current membership, effective dates, transfers and matching to the PlayerBase transfer register are **unverified**. |
 | Stable IDs and expansion | Within-league-season identities are verified for the snapshot. Permanent player and team IDs, cross-season links, archived coverage and other leagues' player statistics are **unverified**. |
 | Permission and polling | DScore's API robots file allows fetching public JSON and explains its `noindex` policy. The site robots file excludes administration, officials and video-zone paths. The published terms provide no verified recurring API license, redisplay permission, rate quota or service guarantee for this project. Confirm production use and frequency with DScore before scheduling. The one-off capture used one request at a time with at least 1.5 seconds between request starts, a 20-second socket timeout, bounded transient retries, and a stop on throttling or access denial. This cadence is an audit setting. KSS Live's robots file disallows crawling. Reference processing used a previously saved results snapshot and user-provided browser HTML and PDF and runs entirely offline. |
 
 [DScore API robots](https://new-api.dscore.live/robots.txt) · [DScore site robots](https://dscore.live/robots.txt) · [DScore terms](https://dscore.live/terms) · [KSS PlayerBase](https://playerbase.dscore.live/public/players) · [KSS Live robots](https://kss-live.com/robots.txt)
 
-## Database recommendations
+## Database recommendations (hybrid proposal)
 
-1. Use internal player, team, game and competition-season IDs. Uniquely constrain external IDs by source, identifier namespace and the verified scope. Start with competition-season scope for the box-score player and team IDs and keep explicit crosswalks. Preserve label spellings and game-time team assignments. Names can help review identity claims.
-2. Store normalized game status and box-score eligibility separately. Use nullable scores, date-only or precision metadata for uncertain tip-offs, and distinguish null or unknown stats from zero. Keep a successful snapshot timestamp and source revision or fingerprint for corrections.
-3. Key player-game data by game and internal player ID. Keep the team ID, jersey, starter flag and participation evidence on the game row. Preserve the reported whole minutes with source precision metadata. Support an unknown participation state and count only confirmed appearances in official season aggregates.
-4. Store validated team totals separately from player rows, keyed by game and team. Retain additive counting totals, including signed efficiency and separate shooting makes and attempts. Derive averages and percentages from cumulative values, with SQL NULL for undefined ratios.
-5. When persistence is implemented, apply validated final corrections transactionally and retain the last good record on a partial response. Make the batch rebuild independently reproducible from finalized rows. Under the $0 constraint, start with low-frequency batch refresh after permission is confirmed. Live polling can be evaluated once availability and a permitted cadence are established.
+1. Retain the three core statistical tables: `games`, `player_game_stats` and `player_season_stats`. Use internal player, team, game and competition-season IDs. Uniquely constrain external IDs by source, namespace and verified scope. Start with competition-season scope for player and box-score team IDs and retain explicit crosswalks, including `kss_live_id` for contests.
+2. Store normalized game status and final box-score eligibility separately. Keep nullable scores, timestamp precision information, source revision or fingerprint where available, and last successful retrieval time. Do not infer live, cancelled or postponed states from missing results.
+3. Key `player_game_stats` by game and internal player ID. Preserve game-time team, jersey, starter flag, and reported counting statistics and whole-minute precision. Retain unknown participation rather than treating all-zero rows as definitive nonappearances. Custom participation classification is not required for KSS-published season aggregates.
+4. Retain source-reported team totals in the ingestion models for reconciliation. A separate team box-score table is optional, depending on whether the UI needs persisted source totals rather than derived team summaries.
+5. Key `player_season_stats` by competition-season and internal player ID. Store KSS-published GP, cumulative counts, signed efficiency, averages and shooting percentages with their source and precision. Prefer the leaderboard's finer shooting percentage display when it reconciles with the individual footer; retain null for mathematically undefined derived ratios and distinguish that from source-displayed zero. Preserve the reported team label and resolve it through verified mappings. Do not make game-derived counters the authority for published season statistics.
+6. Apply validated game corrections and season snapshot replacements transactionally, retaining the last good records on partial or failed responses. Track separate source freshness; flag disagreements without silently adjusting published values. No incremental season aggregation or full batch rebuild is required for the proposed primary path. The historical DScore audit remains useful for optional reconciliation.
+7. Under the $0 constraint, begin with low-frequency scheduled synchronization only after both providers' access and redisplay permissions are confirmed. Keep frontend queries independent of external retrieval. No live polling infrastructure is required.
