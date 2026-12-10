@@ -8,14 +8,68 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from ingestion.models import Game, GameStatus, League, LeagueSchedule, Score, Team
+from ingestion.models import BoxScore, Game, GameStatus, League, LeagueSchedule, Score, Team
 from ingestion.parsers import games, players, teams
+from ingestion.parsers.boxscore import parse_box_score
 
 
 @pytest.fixture
 def schedule_json() -> str:
     path = Path(__file__).parent / "fixtures" / "dscore_schedule.json"
     return path.read_text(encoding="utf-8")
+
+
+@pytest.fixture
+def statistics_json() -> bytes:
+    path = Path(__file__).parent / "fixtures" / "dscore_statistics_18328.json"
+    return path.read_bytes()
+
+
+def test_parse_box_score_translates_players_and_team_totals(statistics_json: bytes) -> None:
+    box_score = parse_box_score(statistics_json)
+
+    assert box_score.contest_id == 18328
+    assert box_score.status == "F"
+    first, second = box_score.first_team, box_score.second_team
+    assert (first.id, second.id) == (5, 8)
+    assert (first.score, second.score) == (61, 77)
+    assert (first.second_quarter_points, second.second_quarter_points) == (13, 26)
+    assert first.overtime_points is None
+    assert (len(first.players), len(second.players)) == (12, 12)
+    assert isinstance(first.players[0], BoxScore)
+    assert isinstance(first.totals, BoxScore)
+    assert (first.totals.points, second.totals.points) == (61, 77)
+    assert (first.totals.offensive_rebounds, first.totals.defensive_rebounds) == (16, 27)
+    assert first.totals.free_throw_percentage == 71
+    assert first.totals.fouls_drawn == 21
+    assert "player_id" not in first.totals.model_dump()
+    player = first.players[0]
+    assert (player.player_id, player.jersey_number, player.efficiency_index) == (63, "9", -2)
+    assert player.is_starter is False
+    assert first.players[1].is_starter is True
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [("min", True), ("po", None), ("1p%", "101%"), ("1pu", "3")],
+)
+def test_parse_box_score_rejects_invalid_player_stats(
+    statistics_json: bytes, key: str, value: object
+) -> None:
+    payload = json.loads(statistics_json)
+    payload["boxscore"]["d_igraci"][0][key] = value
+
+    with pytest.raises(ValidationError):
+        parse_box_score(payload)
+
+
+@pytest.mark.parametrize("value", ["yes", 1])
+def test_parse_box_score_reports_invalid_starter(statistics_json: bytes, value: object) -> None:
+    payload = json.loads(statistics_json)
+    payload["boxscore"]["d_igraci"][0]["starter"] = value
+
+    with pytest.raises(ValidationError, match="starter must be a boolean"):
+        parse_box_score(payload)
 
 
 def test_parser_modules_are_available() -> None:

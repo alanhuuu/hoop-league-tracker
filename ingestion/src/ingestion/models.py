@@ -1,5 +1,6 @@
-"""Validated models for DScore's public schedule response."""
+"""Validated models for DScore schedules and box scores."""
 
+import re
 from datetime import datetime
 from enum import Enum
 from typing import Annotated
@@ -7,12 +8,20 @@ from typing import Annotated
 from pydantic import (
     AwareDatetime,
     BaseModel,
+    BeforeValidator,
+    ConfigDict,
     Field,
     HttpUrl,
     StrictInt,
     StringConstraints,
     field_validator,
     model_validator,
+)
+
+from ingestion.normalization.translations import (
+    BOX_SCORE_ROW_ALIASES,
+    GAME_BOX_SCORE_ALIASES,
+    TEAM_BOX_SCORE_ALIASES,
 )
 
 
@@ -152,3 +161,144 @@ class LeagueSchedule(BaseModel):
         if len(ids) != len(set(ids)):
             raise ValueError("contest IDs must be unique within a schedule")
         return contests
+
+
+def _parse_box_score_integer(value: object) -> object:
+    if isinstance(value, str) and re.fullmatch(r"-?[0-9]+", value):
+        return int(value)
+    return value
+
+
+def _parse_box_score_percentage(value: object) -> object:
+    if isinstance(value, str) and re.fullmatch(r"[0-9]+%", value):
+        return int(value[:-1])
+    return value
+
+
+BoxScoreCount = Annotated[NonNegativeInteger, BeforeValidator(_parse_box_score_integer)]
+BoxScoreId = Annotated[PositiveInteger, BeforeValidator(_parse_box_score_integer)]
+BoxScorePercentage = Annotated[
+    int, Field(strict=True, ge=0, le=100), BeforeValidator(_parse_box_score_percentage)
+]
+
+
+class BoxScore(BaseModel):
+    """Statistics shared by player rows and source-reported team totals."""
+
+    model_config = ConfigDict(
+        alias_generator=lambda field: BOX_SCORE_ROW_ALIASES.get(field, field),
+        populate_by_name=True,
+        extra="forbid",
+    )
+
+    minutes: BoxScoreCount
+    points: BoxScoreCount
+    efficiency_index: Annotated[StrictInt, BeforeValidator(_parse_box_score_integer)]
+    free_throws_made: BoxScoreCount
+    free_throws_attempted: BoxScoreCount
+    free_throw_percentage: BoxScorePercentage
+    two_pointers_made: BoxScoreCount
+    two_pointers_attempted: BoxScoreCount
+    two_point_percentage: BoxScorePercentage
+    three_pointers_made: BoxScoreCount
+    three_pointers_attempted: BoxScoreCount
+    three_point_percentage: BoxScorePercentage
+    field_goals_made: BoxScoreCount
+    field_goals_attempted: BoxScoreCount
+    field_goal_percentage: BoxScorePercentage
+    offensive_rebounds: BoxScoreCount
+    defensive_rebounds: BoxScoreCount
+    steals: BoxScoreCount
+    turnovers: BoxScoreCount
+    assists: BoxScoreCount
+    blocks: BoxScoreCount
+    blocks_received: BoxScoreCount
+    fouls_committed: BoxScoreCount
+    fouls_drawn: BoxScoreCount
+
+    @model_validator(mode="after")
+    def validate_shooting(self) -> "BoxScore":
+        if (
+            self.free_throws_made > self.free_throws_attempted
+            or self.two_pointers_made > self.two_pointers_attempted
+            or self.three_pointers_made > self.three_pointers_attempted
+        ):
+            raise ValueError("made shots cannot exceed attempted shots")
+        if (
+            self.field_goals_made != self.two_pointers_made + self.three_pointers_made
+            or self.field_goals_attempted
+            != self.two_pointers_attempted + self.three_pointers_attempted
+        ):
+            raise ValueError("field goals must match two-point and three-point shooting")
+        if self.points != (
+            self.free_throws_made + 2 * self.two_pointers_made + 3 * self.three_pointers_made
+        ):
+            raise ValueError("points must match made shots")
+        return self
+
+
+class PlayerBoxScore(BoxScore):
+    player_id: BoxScoreId
+    player_name: NonBlankString
+    jersey_number: str
+    is_starter: bool = Field(strict=True)
+
+    @field_validator("is_starter", mode="before")
+    @classmethod
+    def parse_starter(cls, value: object) -> bool:
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str) and value in ("", "*"):
+            return value == "*"
+        raise ValueError("starter must be a boolean, '*', or an empty string")
+
+
+class TeamBoxScore(BaseModel):
+    """Box-score team identity, period scores, player rows, and team totals."""
+
+    model_config = ConfigDict(
+        alias_generator=lambda field: TEAM_BOX_SCORE_ALIASES.get(field, field),
+        populate_by_name=True,
+    )
+
+    id: BoxScoreId
+    name: NonBlankString
+    score: BoxScoreCount
+    first_quarter_points: BoxScoreCount
+    second_quarter_points: BoxScoreCount
+    third_quarter_points: BoxScoreCount
+    fourth_quarter_points: BoxScoreCount
+    overtime_points: BoxScoreCount | None
+    players: list[PlayerBoxScore]
+    totals: BoxScore
+
+
+class GameBoxScore(BaseModel):
+    model_config = ConfigDict(
+        alias_generator=lambda field: GAME_BOX_SCORE_ALIASES.get(field, field),
+        populate_by_name=True,
+    )
+
+    contest_id: PositiveInteger
+    message: str
+    status: NonBlankString
+    first_referee: str
+    second_referee: str
+    third_referee: str
+    delegate: str
+    spectators: BoxScoreCount
+    first_team: TeamBoxScore
+    second_team: TeamBoxScore
+
+    @model_validator(mode="after")
+    def validate_players_and_teams(self) -> "GameBoxScore":
+        if self.first_team.id == self.second_team.id:
+            raise ValueError("a box score must have two different teams")
+        player_ids = [
+            player.player_id
+            for team in (self.first_team, self.second_team)
+            for player in team.players
+        ]
+        if len(player_ids) != len(set(player_ids)):
+            raise ValueError("player IDs must be unique within a box score")
+        return self

@@ -1,0 +1,4192 @@
+{
+  "id": 18328,
+  "source": "archive",
+  "round": 1,
+  "time": "2026-10-31T13:00:00.000000Z",
+  "league": {
+    "id": 290,
+    "name": "TRIGLAV KLS"
+  },
+  "first_team": {
+    "name": "Borac",
+    "logo": "https://api-playerbase.dscore.live/storage/club/12/logos/tGe0uM7rQ7WfII2PctlugVPj17I2QKjzgdBHvbhR.png"
+  },
+  "second_team": {
+    "name": "BKK Radnički",
+    "logo": "https://api-playerbase.dscore.live/storage/club/733/logos/RYye03bv9KEQMQmHRtFuYPwmcaZ7tCW8zpSjxfIm.png"
+  },
+  "boxscore": {
+    "poruka": "OK",
+    "status": "F",
+    "d_id": 5,
+    "g_id": 8,
+    "d_naziv": "BORAC",
+    "g_naziv": "BKK RADNICKI",
+    "d_rez": 61,
+    "g_rez": 77,
+    "sudija1": "Milosavljevic Vuk",
+    "sudija2": "Maksimovic Luka",
+    "sudija3": "",
+    "delegat": "Peulic Jovica",
+    "gledalaca": 100,
+    "d_igraci": [
+      {
+        "igrac_id": "63",
+        "igrac_ime": "Djinovic Njegos",
+        "dres": "9",
+        "starter": "",
+        "ind": "-2",
+        "po": "2",
+        "1pu": "2",
+        "1pp": "2",
+        "1p%": "100%",
+        "2pu": "0",
+        "2pp": "3",
+        "2p%": "0%",
+        "3pu": "0",
+        "3pp": "3",
+        "3p%": "0%",
+        "23pu": "0",
+        "23pp": "6",
+        "23p%": "0%",
+        "skn": "1",
+        "sko": "1",
+        "os": "0",
+        "iz": "2",
+        "as": "1",
+        "bl": "0",
+        "bln": "0",
+        "lg": "0",
+        "lgn": "1",
+        "min": "10"
+      },
+      {
+        "igrac_id": "70",
+        "igrac_ime": "Ruzicic Jovan",
+        "dres": "4",
+        "starter": "*",
+        "ind": "7",
+        "po": "11",
+        "1pu": "4",
+        "1pp": "4",
+        "1p%": "100%",
+        "2pu": "2",
+        "2pp": "7",
+        "2p%": "29%",
+        "3pu": "1",
+        "3pp": "5",
+        "3p%": "20%",
+        "23pu": "3",
+        "23pp": "12",
+        "23p%": "25%",
+        "skn": "1",
+        "sko": "2",
+        "os": "1",
+        "iz": "1",
+        "as": "1",
+        "bl": "0",
+        "bln": "2",
+        "lg": "2",
+        "lgn": "5",
+        "min": "21"
+      },
+      {
+        "igrac_id": "76",
+        "igrac_ime": "Ranitovic Milutin",
+        "dres": "5",
+        "starter": "",
+        "ind": "10",
+        "po": "12",
+        "1pu": "2",
+        "1pp": "3",
+        "1p%": "67%",
+        "2pu": "2",
+        "2pp": "5",
+        "2p%": "40%",
+        "3pu": "2",
+        "3pp": "6",
+        "3p%": "33%",
+        "23pu": "4",
+        "23pp": "11",
+        "23p%": "36%",
+        "skn": "2",
+        "sko": "1",
+        "os": "2",
+        "iz": "3",
+        "as": "1",
+        "bl": "0",
+        "bln": "0",
+        "lg": "1",
+        "lgn": "4",
+        "min": "21"
+      },
+      {
+        "igrac_id": "66",
+        "igrac_ime": "Petrovic Ilija",
+        "dres": "6",
+        "starter": "",
+        "ind": "-2",
+        "po": "0",
+        "1pu": "0",
+        "1pp": "0",
+        "1p%": "0%",
+        "2pu": "0",
+        "2pp": "1",
+        "2p%": "0%",
+        "3pu": "0",
+        "3pp": "0",
+        "3p%": "0%",
+        "23pu": "0",
+        "23pp": "1",
+        "23p%": "0%",
+        "skn": "1",
+        "sko": "0",
+        "os": "0",
+        "iz": "1",
+        "as": "0",
+        "bl": "0",
+        "bln": "1",
+        "lg": "0",
+        "lgn": "0",
+        "min": "3"
+      },
+      {
+        "igrac_id": "65",
+        "igrac_ime": "Kovac Matija",
+        "dres": "7",
+        "starter": "*",
+        "ind": "10",
+        "po": "3",
+        "1pu": "1",
+        "1pp": "2",
+        "1p%": "50%",
+        "2pu": "1",
+        "2pp": "4",
+        "2p%": "25%",
+        "3pu": "0",
+        "3pp": "2",
+        "3p%": "0%",
+        "23pu": "1",
+        "23pp": "6",
+        "23p%": "17%",
+        "skn": "5",
+        "sko": "7",
+        "os": "4",
+        "iz": "5",
+        "as": "5",
+        "bl": "0",
+        "bln": "1",
+        "lg": "4",
+        "lgn": "2",
+        "min": "26"
+      },
+      {
+        "igrac_id": "71",
+        "igrac_ime": "Tatic Vojin",
+        "dres": "8",
+        "starter": "*",
+        "ind": "0",
+        "po": "10",
+        "1pu": "2",
+        "1pp": "3",
+        "1p%": "67%",
+        "2pu": "4",
+        "2pp": "10",
+        "2p%": "40%",
+        "3pu": "0",
+        "3pp": "5",
+        "3p%": "0%",
+        "23pu": "4",
+        "23pp": "15",
+        "23p%": "27%",
+        "skn": "1",
+        "sko": "4",
+        "os": "1",
+        "iz": "2",
+        "as": "1",
+        "bl": "0",
+        "bln": "3",
+        "lg": "2",
+        "lgn": "2",
+        "min": "33"
+      },
+      {
+        "igrac_id": "67",
+        "igrac_ime": "Petrovic Petar",
+        "dres": "10",
+        "starter": "*",
+        "ind": "4",
+        "po": "13",
+        "1pu": "0",
+        "1pp": "2",
+        "1p%": "0%",
+        "2pu": "5",
+        "2pp": "10",
+        "2p%": "50%",
+        "3pu": "1",
+        "3pp": "5",
+        "3p%": "20%",
+        "23pu": "6",
+        "23pp": "15",
+        "23p%": "40%",
+        "skn": "1",
+        "sko": "3",
+        "os": "2",
+        "iz": "5",
+        "as": "2",
+        "bl": "1",
+        "bln": "0",
+        "lg": "4",
+        "lgn": "2",
+        "min": "29"
+      },
+      {
+        "igrac_id": "72",
+        "igrac_ime": "Zivkovic Lazar",
+        "dres": "12",
+        "starter": "*",
+        "ind": "1",
+        "po": "0",
+        "1pu": "0",
+        "1pp": "0",
+        "1p%": "0%",
+        "2pu": "0",
+        "2pp": "2",
+        "2p%": "0%",
+        "3pu": "0",
+        "3pp": "0",
+        "3p%": "0%",
+        "23pu": "0",
+        "23pp": "2",
+        "23p%": "0%",
+        "skn": "2",
+        "sko": "1",
+        "os": "0",
+        "iz": "1",
+        "as": "0",
+        "bl": "0",
+        "bln": "0",
+        "lg": "0",
+        "lgn": "1",
+        "min": "12"
+      },
+      {
+        "igrac_id": "69",
+        "igrac_ime": "Ristic Marko",
+        "dres": "13",
+        "starter": "",
+        "ind": "0",
+        "po": "0",
+        "1pu": "0",
+        "1pp": "0",
+        "1p%": "0%",
+        "2pu": "0",
+        "2pp": "0",
+        "2p%": "0%",
+        "3pu": "0",
+        "3pp": "0",
+        "3p%": "0%",
+        "23pu": "0",
+        "23pp": "0",
+        "23p%": "0%",
+        "skn": "0",
+        "sko": "0",
+        "os": "0",
+        "iz": "0",
+        "as": "0",
+        "bl": "0",
+        "bln": "0",
+        "lg": "0",
+        "lgn": "0",
+        "min": "0"
+      },
+      {
+        "igrac_id": "73",
+        "igrac_ime": "Emrovic Dzenan",
+        "dres": "14",
+        "starter": "",
+        "ind": "0",
+        "po": "0",
+        "1pu": "0",
+        "1pp": "0",
+        "1p%": "0%",
+        "2pu": "0",
+        "2pp": "0",
+        "2p%": "0%",
+        "3pu": "0",
+        "3pp": "0",
+        "3p%": "0%",
+        "23pu": "0",
+        "23pp": "0",
+        "23p%": "0%",
+        "skn": "0",
+        "sko": "0",
+        "os": "0",
+        "iz": "0",
+        "as": "0",
+        "bl": "0",
+        "bln": "0",
+        "lg": "0",
+        "lgn": "0",
+        "min": "3"
+      },
+      {
+        "igrac_id": "68",
+        "igrac_ime": "Pikulic Vukasin",
+        "dres": "15",
+        "starter": "",
+        "ind": "19",
+        "po": "10",
+        "1pu": "4",
+        "1pp": "5",
+        "1p%": "80%",
+        "2pu": "3",
+        "2pp": "4",
+        "2p%": "75%",
+        "3pu": "0",
+        "3pp": "0",
+        "3p%": "0%",
+        "23pu": "3",
+        "23pp": "4",
+        "23p%": "75%",
+        "skn": "1",
+        "sko": "7",
+        "os": "1",
+        "iz": "0",
+        "as": "0",
+        "bl": "0",
+        "bln": "1",
+        "lg": "1",
+        "lgn": "4",
+        "min": "23"
+      },
+      {
+        "igrac_id": "64",
+        "igrac_ime": "Djokovic Matija",
+        "dres": "11",
+        "starter": "",
+        "ind": "2",
+        "po": "0",
+        "1pu": "0",
+        "1pp": "0",
+        "1p%": "0%",
+        "2pu": "0",
+        "2pp": "1",
+        "2p%": "0%",
+        "3pu": "0",
+        "3pp": "0",
+        "3p%": "0%",
+        "23pu": "0",
+        "23pp": "1",
+        "23p%": "0%",
+        "skn": "1",
+        "sko": "1",
+        "os": "1",
+        "iz": "1",
+        "as": "2",
+        "bl": "0",
+        "bln": "0",
+        "lg": "1",
+        "lgn": "0",
+        "min": "19"
+      }
+    ],
+    "g_igraci": [
+      {
+        "igrac_id": "111",
+        "igrac_ime": "Avlijas Ugljesa",
+        "dres": "9",
+        "starter": "*",
+        "ind": "8",
+        "po": "12",
+        "1pu": "0",
+        "1pp": "0",
+        "1p%": "0%",
+        "2pu": "6",
+        "2pp": "11",
+        "2p%": "55%",
+        "3pu": "0",
+        "3pp": "1",
+        "3p%": "0%",
+        "23pu": "6",
+        "23pp": "12",
+        "23p%": "50%",
+        "skn": "3",
+        "sko": "2",
+        "os": "2",
+        "iz": "5",
+        "as": "2",
+        "bl": "1",
+        "bln": "1",
+        "lg": "2",
+        "lgn": "0",
+        "min": "18"
+      },
+      {
+        "igrac_id": "122",
+        "igrac_ime": "Regoje Matija",
+        "dres": "0",
+        "starter": "*",
+        "ind": "-2",
+        "po": "2",
+        "1pu": "0",
+        "1pp": "0",
+        "1p%": "0%",
+        "2pu": "1",
+        "2pp": "4",
+        "2p%": "25%",
+        "3pu": "0",
+        "3pp": "2",
+        "3p%": "0%",
+        "23pu": "1",
+        "23pp": "6",
+        "23p%": "17%",
+        "skn": "0",
+        "sko": "1",
+        "os": "0",
+        "iz": "0",
+        "as": "2",
+        "bl": "0",
+        "bln": "0",
+        "lg": "2",
+        "lgn": "0",
+        "min": "20"
+      },
+      {
+        "igrac_id": "115",
+        "igrac_ime": "Djurovic Novak",
+        "dres": "1",
+        "starter": "",
+        "ind": "5",
+        "po": "5",
+        "1pu": "1",
+        "1pp": "2",
+        "1p%": "50%",
+        "2pu": "2",
+        "2pp": "3",
+        "2p%": "67%",
+        "3pu": "0",
+        "3pp": "2",
+        "3p%": "0%",
+        "23pu": "2",
+        "23pp": "5",
+        "23p%": "40%",
+        "skn": "0",
+        "sko": "2",
+        "os": "2",
+        "iz": "2",
+        "as": "4",
+        "bl": "0",
+        "bln": "0",
+        "lg": "4",
+        "lgn": "2",
+        "min": "16"
+      },
+      {
+        "igrac_id": "114",
+        "igrac_ime": "Djordjevic Relja",
+        "dres": "7",
+        "starter": "",
+        "ind": "6",
+        "po": "4",
+        "1pu": "0",
+        "1pp": "0",
+        "1p%": "0%",
+        "2pu": "2",
+        "2pp": "4",
+        "2p%": "50%",
+        "3pu": "0",
+        "3pp": "0",
+        "3p%": "0%",
+        "23pu": "2",
+        "23pp": "4",
+        "23p%": "50%",
+        "skn": "1",
+        "sko": "3",
+        "os": "3",
+        "iz": "4",
+        "as": "0",
+        "bl": "1",
+        "bln": "0",
+        "lg": "0",
+        "lgn": "0",
+        "min": "18"
+      },
+      {
+        "igrac_id": "117",
+        "igrac_ime": "Krstic Nikola",
+        "dres": "8",
+        "starter": "",
+        "ind": "-4",
+        "po": "0",
+        "1pu": "0",
+        "1pp": "0",
+        "1p%": "0%",
+        "2pu": "0",
+        "2pp": "2",
+        "2p%": "0%",
+        "3pu": "0",
+        "3pp": "2",
+        "3p%": "0%",
+        "23pu": "0",
+        "23pp": "4",
+        "23p%": "0%",
+        "skn": "0",
+        "sko": "0",
+        "os": "1",
+        "iz": "1",
+        "as": "1",
+        "bl": "0",
+        "bln": "0",
+        "lg": "2",
+        "lgn": "1",
+        "min": "10"
+      },
+      {
+        "igrac_id": "121",
+        "igrac_ime": "Petrov Mihailo",
+        "dres": "10",
+        "starter": "*",
+        "ind": "10",
+        "po": "8",
+        "1pu": "1",
+        "1pp": "2",
+        "1p%": "50%",
+        "2pu": "2",
+        "2pp": "5",
+        "2p%": "40%",
+        "3pu": "1",
+        "3pp": "4",
+        "3p%": "25%",
+        "23pu": "3",
+        "23pp": "9",
+        "23p%": "33%",
+        "skn": "1",
+        "sko": "7",
+        "os": "1",
+        "iz": "0",
+        "as": "0",
+        "bl": "1",
+        "bln": "0",
+        "lg": "3",
+        "lgn": "2",
+        "min": "17"
+      },
+      {
+        "igrac_id": "119",
+        "igrac_ime": "Milivojevic Aleksandar",
+        "dres": "11",
+        "starter": "",
+        "ind": "1",
+        "po": "2",
+        "1pu": "0",
+        "1pp": "0",
+        "1p%": "0%",
+        "2pu": "1",
+        "2pp": "1",
+        "2p%": "100%",
+        "3pu": "0",
+        "3pp": "2",
+        "3p%": "0%",
+        "23pu": "1",
+        "23pp": "3",
+        "23p%": "33%",
+        "skn": "0",
+        "sko": "3",
+        "os": "0",
+        "iz": "1",
+        "as": "0",
+        "bl": "0",
+        "bln": "0",
+        "lg": "2",
+        "lgn": "1",
+        "min": "8"
+      },
+      {
+        "igrac_id": "124",
+        "igrac_ime": "Stojilkovic Djordje",
+        "dres": "12",
+        "starter": "",
+        "ind": "5",
+        "po": "6",
+        "1pu": "0",
+        "1pp": "0",
+        "1p%": "0%",
+        "2pu": "3",
+        "2pp": "3",
+        "2p%": "100%",
+        "3pu": "0",
+        "3pp": "1",
+        "3p%": "0%",
+        "23pu": "3",
+        "23pp": "4",
+        "23p%": "75%",
+        "skn": "0",
+        "sko": "2",
+        "os": "0",
+        "iz": "2",
+        "as": "0",
+        "bl": "0",
+        "bln": "0",
+        "lg": "0",
+        "lgn": "0",
+        "min": "13"
+      },
+      {
+        "igrac_id": "113",
+        "igrac_ime": "Birisic Lazar",
+        "dres": "17",
+        "starter": "*",
+        "ind": "29",
+        "po": "18",
+        "1pu": "2",
+        "1pp": "4",
+        "1p%": "50%",
+        "2pu": "5",
+        "2pp": "6",
+        "2p%": "83%",
+        "3pu": "2",
+        "3pp": "5",
+        "3p%": "40%",
+        "23pu": "7",
+        "23pp": "11",
+        "23p%": "64%",
+        "skn": "4",
+        "sko": "6",
+        "os": "2",
+        "iz": "1",
+        "as": "2",
+        "bl": "3",
+        "bln": "0",
+        "lg": "3",
+        "lgn": "4",
+        "min": "24"
+      },
+      {
+        "igrac_id": "118",
+        "igrac_ime": "Maksimovic Pavle",
+        "dres": "21",
+        "starter": "",
+        "ind": "10",
+        "po": "7",
+        "1pu": "0",
+        "1pp": "0",
+        "1p%": "0%",
+        "2pu": "2",
+        "2pp": "5",
+        "2p%": "40%",
+        "3pu": "1",
+        "3pp": "1",
+        "3p%": "100%",
+        "23pu": "3",
+        "23pp": "6",
+        "23p%": "50%",
+        "skn": "1",
+        "sko": "1",
+        "os": "1",
+        "iz": "0",
+        "as": "2",
+        "bl": "0",
+        "bln": "0",
+        "lg": "0",
+        "lgn": "1",
+        "min": "13"
+      },
+      {
+        "igrac_id": "116",
+        "igrac_ime": "Grubovic Maksim",
+        "dres": "35",
+        "starter": "",
+        "ind": "4",
+        "po": "2",
+        "1pu": "0",
+        "1pp": "0",
+        "1p%": "0%",
+        "2pu": "1",
+        "2pp": "2",
+        "2p%": "50%",
+        "3pu": "0",
+        "3pp": "0",
+        "3p%": "0%",
+        "23pu": "1",
+        "23pp": "2",
+        "23p%": "50%",
+        "skn": "2",
+        "sko": "2",
+        "os": "0",
+        "iz": "1",
+        "as": "1",
+        "bl": "0",
+        "bln": "0",
+        "lg": "2",
+        "lgn": "1",
+        "min": "19"
+      },
+      {
+        "igrac_id": "112",
+        "igrac_ime": "Avramovic Todor",
+        "dres": "14",
+        "starter": "*",
+        "ind": "15",
+        "po": "11",
+        "1pu": "1",
+        "1pp": "3",
+        "1p%": "33%",
+        "2pu": "5",
+        "2pp": "7",
+        "2p%": "71%",
+        "3pu": "0",
+        "3pp": "2",
+        "3p%": "0%",
+        "23pu": "5",
+        "23pp": "9",
+        "23p%": "56%",
+        "skn": "1",
+        "sko": "4",
+        "os": "2",
+        "iz": "2",
+        "as": "1",
+        "bl": "2",
+        "bln": "0",
+        "lg": "1",
+        "lgn": "3",
+        "min": "24"
+      }
+    ],
+    "d_ukupno": {
+      "ind": "49",
+      "po": "61",
+      "1pu": "15",
+      "1pp": "21",
+      "1p%": "71%",
+      "2pu": "17",
+      "2pp": "47",
+      "2p%": "36%",
+      "3pu": "4",
+      "3pp": "26",
+      "3p%": "15%",
+      "23pu": "21",
+      "23pp": "73",
+      "23p%": "29%",
+      "skn": "16",
+      "sko": "27",
+      "os": "12",
+      "iz": "21",
+      "as": "13",
+      "bl": "1",
+      "bln": "8",
+      "lg": "15",
+      "lgn": "21",
+      "min": "200"
+    },
+    "g_ukupno": {
+      "ind": "87",
+      "po": "77",
+      "1pu": "5",
+      "1pp": "11",
+      "1p%": "45%",
+      "2pu": "30",
+      "2pp": "53",
+      "2p%": "57%",
+      "3pu": "4",
+      "3pp": "22",
+      "3p%": "18%",
+      "23pu": "34",
+      "23pp": "75",
+      "23p%": "45%",
+      "skn": "13",
+      "sko": "33",
+      "os": "14",
+      "iz": "19",
+      "as": "15",
+      "bl": "8",
+      "bln": "1",
+      "lg": "21",
+      "lgn": "15",
+      "min": "200"
+    },
+    "d_1c": 16,
+    "g_1c": 13,
+    "d_2c": 13,
+    "g_2c": 26,
+    "d_3c": 17,
+    "g_3c": 17,
+    "d_4c": 15,
+    "g_4c": 21,
+    "d_pr": null,
+    "g_pr": null
+  },
+  "pbp": [
+    {
+      "tip": "3",
+      "min": "40",
+      "rez": "61:77",
+      "akc": "kraj utakmice"
+    },
+    {
+      "tip": "3",
+      "min": "40",
+      "rez": "61:77",
+      "akc": "kraj 4. četvrtine"
+    },
+    {
+      "tip": "2",
+      "min": "40",
+      "rez": "61:77",
+      "akc": "1 Djurovic Novak promašio za 3 poena (poz. 2)"
+    },
+    {
+      "tip": "1",
+      "min": "40",
+      "rez": "61:77",
+      "akc": "10 Petrovic Petar asistencija"
+    },
+    {
+      "tip": "1",
+      "min": "40",
+      "rez": "61:77",
+      "akc": "5 Ranitovic Milutin pogodio za 3 poena (poz. 4)"
+    },
+    {
+      "tip": "2",
+      "min": "40",
+      "rez": "58:77",
+      "akc": "1 Djurovic Novak asistencija"
+    },
+    {
+      "tip": "2",
+      "min": "40",
+      "rez": "58:77",
+      "akc": "12 Stojilkovic Djordje pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "40",
+      "rez": "58:75",
+      "akc": "1 Djurovic Novak skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "40",
+      "rez": "58:75",
+      "akc": "7 Kovac Matija promašio za 2 poena (poz. 6)"
+    },
+    {
+      "tip": "2",
+      "min": "40",
+      "rez": "58:75",
+      "akc": "1 Djurovic Novak pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "3",
+      "min": "40",
+      "rez": "58:73",
+      "akc": "minut: 40"
+    },
+    {
+      "tip": "1",
+      "min": "39",
+      "rez": "58:73",
+      "akc": "10 Petrovic Petar faul nad 1 Djurovic Novak"
+    },
+    {
+      "tip": "2",
+      "min": "39",
+      "rez": "58:73",
+      "akc": "1 Djurovic Novak skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "39",
+      "rez": "58:73",
+      "akc": "7 Djordjevic Relja blokada nad 8 Tatic Vojin"
+    },
+    {
+      "tip": "1",
+      "min": "39",
+      "rez": "58:73",
+      "akc": "8 Tatic Vojin promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "39",
+      "rez": "58:73",
+      "akc": "10 Petrovic Petar osvojena lopta"
+    },
+    {
+      "tip": "2",
+      "min": "39",
+      "rez": "58:73",
+      "akc": "12 Stojilkovic Djordje izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "2",
+      "min": "39",
+      "rez": "58:73",
+      "akc": "8 Krstic Nikola ušao umesto 21 Maksimovic Pavle"
+    },
+    {
+      "tip": "2",
+      "min": "39",
+      "rez": "58:73",
+      "akc": "21 Maksimovic Pavle skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "39",
+      "rez": "58:73",
+      "akc": "10 Petrovic Petar promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "39",
+      "rez": "58:73",
+      "akc": "7 Djordjevic Relja ušao umesto 11 Milivojevic Aleksandar"
+    },
+    {
+      "tip": "2",
+      "min": "39",
+      "rez": "58:73",
+      "akc": "1 Djurovic Novak ušao umesto 8 Krstic Nikola"
+    },
+    {
+      "tip": "2",
+      "min": "39",
+      "rez": "58:73",
+      "akc": "11 Milivojevic Aleksandar izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "2",
+      "min": "39",
+      "rez": "58:73",
+      "akc": "35 Grubovic Maksim skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "39",
+      "rez": "58:73",
+      "akc": "7 Kovac Matija promašio za 3 poena (poz. 3)"
+    },
+    {
+      "tip": "1",
+      "min": "39",
+      "rez": "58:73",
+      "akc": "5 Ranitovic Milutin skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "39",
+      "rez": "58:73",
+      "akc": "12 Stojilkovic Djordje promašio za 3 poena (poz. 1)"
+    },
+    {
+      "tip": "1",
+      "min": "39",
+      "rez": "58:73",
+      "akc": "5 Ranitovic Milutin pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "39",
+      "rez": "56:73",
+      "akc": "5 Ranitovic Milutin skok u napadu"
+    },
+    {
+      "tip": "3",
+      "min": "39",
+      "rez": "56:73",
+      "akc": "minut: 39"
+    },
+    {
+      "tip": "1",
+      "min": "38",
+      "rez": "56:73",
+      "akc": "5 Ranitovic Milutin promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "38",
+      "rez": "56:73",
+      "akc": "15 Pikulic Vukasin skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "38",
+      "rez": "56:73",
+      "akc": "21 Maksimovic Pavle promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "38",
+      "rez": "56:73",
+      "akc": "21 Maksimovic Pavle skok u napadu"
+    },
+    {
+      "tip": "2",
+      "min": "38",
+      "rez": "56:73",
+      "akc": "21 Maksimovic Pavle promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "38",
+      "rez": "56:73",
+      "akc": "7 Kovac Matija faul nad 8 Krstic Nikola"
+    },
+    {
+      "tip": "1",
+      "min": "38",
+      "rez": "56:73",
+      "akc": "5 Ranitovic Milutin faul nad 21 Maksimovic Pavle"
+    },
+    {
+      "tip": "2",
+      "min": "38",
+      "rez": "56:73",
+      "akc": "12 Stojilkovic Djordje skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "38",
+      "rez": "56:73",
+      "akc": "10 Petrovic Petar promašio za 3 poena (poz. 3)"
+    },
+    {
+      "tip": "1",
+      "min": "38",
+      "rez": "56:73",
+      "akc": "5 Ranitovic Milutin skok u napadu"
+    },
+    {
+      "tip": "1",
+      "min": "38",
+      "rez": "56:73",
+      "akc": "10 Petrovic Petar promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "38",
+      "rez": "56:73",
+      "akc": "5 Ranitovic Milutin ušao umesto 4 Ruzicic Jovan"
+    },
+    {
+      "tip": "2",
+      "min": "38",
+      "rez": "56:73",
+      "akc": "35 Grubovic Maksim ušao umesto 10 Petrov Mihailo"
+    },
+    {
+      "tip": "2",
+      "min": "38",
+      "rez": "56:73",
+      "akc": "21 Maksimovic Pavle ušao umesto 9 Avlijas Ugljesa"
+    },
+    {
+      "tip": "2",
+      "min": "38",
+      "rez": "56:73",
+      "akc": "11 Milivojevic Aleksandar ušao umesto 7 Djordjevic Relja"
+    },
+    {
+      "tip": "2",
+      "min": "38",
+      "rez": "56:73",
+      "akc": "8 Krstic Nikola ušao umesto 1 Djurovic Novak"
+    },
+    {
+      "tip": "1",
+      "min": "38",
+      "rez": "56:73",
+      "akc": "timski skok u napadu"
+    },
+    {
+      "tip": "2",
+      "min": "38",
+      "rez": "56:73",
+      "akc": "9 Avlijas Ugljesa blokada nad 8 Tatic Vojin"
+    },
+    {
+      "tip": "1",
+      "min": "38",
+      "rez": "56:73",
+      "akc": "8 Tatic Vojin promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "3",
+      "min": "38",
+      "rez": "56:73",
+      "akc": "minut: 38"
+    },
+    {
+      "tip": "1",
+      "min": "37",
+      "rez": "56:73",
+      "akc": "7 Kovac Matija skok u napadu"
+    },
+    {
+      "tip": "1",
+      "min": "37",
+      "rez": "56:73",
+      "akc": "7 Kovac Matija promašio slobodno bacanje"
+    },
+    {
+      "tip": "1",
+      "min": "37",
+      "rez": "56:73",
+      "akc": "7 Kovac Matija pogodio slobodno bacanje"
+    },
+    {
+      "tip": "2",
+      "min": "37",
+      "rez": "55:73",
+      "akc": "10 Petrov Mihailo faul nad 7 Kovac Matija"
+    },
+    {
+      "tip": "1",
+      "min": "37",
+      "rez": "55:73",
+      "akc": "7 Kovac Matija skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "37",
+      "rez": "55:73",
+      "akc": "10 Petrov Mihailo promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "37",
+      "rez": "55:73",
+      "akc": "7 Djordjevic Relja skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "37",
+      "rez": "55:73",
+      "akc": "4 Ruzicic Jovan promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "37",
+      "rez": "55:73",
+      "akc": "timski skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "37",
+      "rez": "55:73",
+      "akc": "9 Avlijas Ugljesa promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "37",
+      "rez": "55:73",
+      "akc": "7 Djordjevic Relja osvojena lopta"
+    },
+    {
+      "tip": "1",
+      "min": "37",
+      "rez": "55:73",
+      "akc": "10 Petrovic Petar izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "2",
+      "min": "37",
+      "rez": "55:73",
+      "akc": "1 Djurovic Novak ušao umesto 14 Avramovic Todor"
+    },
+    {
+      "tip": "1",
+      "min": "37",
+      "rez": "55:73",
+      "akc": "tajm aut"
+    },
+    {
+      "tip": "2",
+      "min": "37",
+      "rez": "55:73",
+      "akc": "7 Djordjevic Relja pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "37",
+      "rez": "55:71",
+      "akc": "7 Djordjevic Relja osvojena lopta"
+    },
+    {
+      "tip": "1",
+      "min": "37",
+      "rez": "55:71",
+      "akc": "8 Tatic Vojin izgubljena lopta (loše vođenje)"
+    },
+    {
+      "tip": "2",
+      "min": "37",
+      "rez": "55:71",
+      "akc": "9 Avlijas Ugljesa pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "3",
+      "min": "37",
+      "rez": "55:69",
+      "akc": "minut: 37"
+    },
+    {
+      "tip": "2",
+      "min": "36",
+      "rez": "55:69",
+      "akc": "12 Stojilkovic Djordje ušao umesto 17 Birisic Lazar"
+    },
+    {
+      "tip": "2",
+      "min": "36",
+      "rez": "55:69",
+      "akc": "timski skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "36",
+      "rez": "55:69",
+      "akc": "4 Ruzicic Jovan promašio za 3 poena (poz. 2)"
+    },
+    {
+      "tip": "1",
+      "min": "36",
+      "rez": "55:69",
+      "akc": "timski skok u napadu"
+    },
+    {
+      "tip": "2",
+      "min": "36",
+      "rez": "55:69",
+      "akc": "17 Birisic Lazar blokada nad 4 Ruzicic Jovan"
+    },
+    {
+      "tip": "1",
+      "min": "36",
+      "rez": "55:69",
+      "akc": "4 Ruzicic Jovan promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "36",
+      "rez": "55:69",
+      "akc": "7 Kovac Matija ušao umesto 11 Djokovic Matija"
+    },
+    {
+      "tip": "2",
+      "min": "36",
+      "rez": "55:69",
+      "akc": "9 Avlijas Ugljesa faul nad 4 Ruzicic Jovan"
+    },
+    {
+      "tip": "2",
+      "min": "36",
+      "rez": "55:69",
+      "akc": "9 Avlijas Ugljesa pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "36",
+      "rez": "55:67",
+      "akc": "9 Avlijas Ugljesa osvojena lopta"
+    },
+    {
+      "tip": "1",
+      "min": "36",
+      "rez": "55:67",
+      "akc": "10 Petrovic Petar izgubljena lopta (loše vođenje)"
+    },
+    {
+      "tip": "2",
+      "min": "36",
+      "rez": "55:67",
+      "akc": "14 Avramovic Todor asistencija"
+    },
+    {
+      "tip": "2",
+      "min": "36",
+      "rez": "55:67",
+      "akc": "9 Avlijas Ugljesa pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "3",
+      "min": "36",
+      "rez": "55:65",
+      "akc": "minut: 36"
+    },
+    {
+      "tip": "2",
+      "min": "35",
+      "rez": "55:65",
+      "akc": "14 Avramovic Todor skok u napadu"
+    },
+    {
+      "tip": "2",
+      "min": "35",
+      "rez": "55:65",
+      "akc": "10 Petrov Mihailo promašio za 3 poena (poz. 4)"
+    },
+    {
+      "tip": "1",
+      "min": "35",
+      "rez": "55:65",
+      "akc": "8 Tatic Vojin faul nad 17 Birisic Lazar"
+    },
+    {
+      "tip": "2",
+      "min": "35",
+      "rez": "55:65",
+      "akc": "7 Djordjevic Relja skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "35",
+      "rez": "55:65",
+      "akc": "4 Ruzicic Jovan promašio za 3 poena (poz. 1)"
+    },
+    {
+      "tip": "1",
+      "min": "35",
+      "rez": "55:65",
+      "akc": "15 Pikulic Vukasin skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "35",
+      "rez": "55:65",
+      "akc": "14 Avramovic Todor promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "35",
+      "rez": "55:65",
+      "akc": "10 Petrov Mihailo skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "35",
+      "rez": "55:65",
+      "akc": "10 Petrovic Petar promašio slobodno bacanje"
+    },
+    {
+      "tip": "1",
+      "min": "35",
+      "rez": "55:65",
+      "akc": "10 Petrovic Petar promašio slobodno bacanje"
+    },
+    {
+      "tip": "2",
+      "min": "35",
+      "rez": "55:65",
+      "akc": "17 Birisic Lazar ušao umesto 35 Grubovic Maksim"
+    },
+    {
+      "tip": "2",
+      "min": "35",
+      "rez": "55:65",
+      "akc": "14 Avramovic Todor ušao umesto 21 Maksimovic Pavle"
+    },
+    {
+      "tip": "2",
+      "min": "35",
+      "rez": "55:65",
+      "akc": "10 Petrov Mihailo ušao umesto 12 Stojilkovic Djordje"
+    },
+    {
+      "tip": "2",
+      "min": "35",
+      "rez": "55:65",
+      "akc": "9 Avlijas Ugljesa ušao umesto 11 Milivojevic Aleksandar"
+    },
+    {
+      "tip": "2",
+      "min": "35",
+      "rez": "55:65",
+      "akc": "7 Djordjevic Relja ušao umesto 8 Krstic Nikola"
+    },
+    {
+      "tip": "2",
+      "min": "35",
+      "rez": "55:65",
+      "akc": "11 Milivojevic Aleksandar faul nad 10 Petrovic Petar"
+    },
+    {
+      "tip": "3",
+      "min": "35",
+      "rez": "55:65",
+      "akc": "minut: 35"
+    },
+    {
+      "tip": "2",
+      "min": "34",
+      "rez": "55:65",
+      "akc": "12 Stojilkovic Djordje pogodio za 2 poena (poz. 6)"
+    },
+    {
+      "tip": "1",
+      "min": "34",
+      "rez": "55:63",
+      "akc": "10 Petrovic Petar pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "34",
+      "rez": "53:63",
+      "akc": "15 Pikulic Vukasin skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "34",
+      "rez": "53:63",
+      "akc": "8 Krstic Nikola promašio za 3 poena (poz. 2)"
+    },
+    {
+      "tip": "1",
+      "min": "34",
+      "rez": "53:63",
+      "akc": "4 Ruzicic Jovan asistencija"
+    },
+    {
+      "tip": "1",
+      "min": "34",
+      "rez": "53:63",
+      "akc": "15 Pikulic Vukasin pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "3",
+      "min": "34",
+      "rez": "51:63",
+      "akc": "minut: 34"
+    },
+    {
+      "tip": "1",
+      "min": "33",
+      "rez": "51:63",
+      "akc": "4 Ruzicic Jovan skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "33",
+      "rez": "51:63",
+      "akc": "11 Milivojevic Aleksandar promašio za 3 poena (poz. 6)"
+    },
+    {
+      "tip": "1",
+      "min": "33",
+      "rez": "51:63",
+      "akc": "15 Pikulic Vukasin pogodio slobodno bacanje"
+    },
+    {
+      "tip": "2",
+      "min": "33",
+      "rez": "50:63",
+      "akc": "35 Grubovic Maksim faul nad 15 Pikulic Vukasin"
+    },
+    {
+      "tip": "1",
+      "min": "33",
+      "rez": "50:63",
+      "akc": "11 Djokovic Matija asistencija"
+    },
+    {
+      "tip": "1",
+      "min": "33",
+      "rez": "50:63",
+      "akc": "15 Pikulic Vukasin pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "33",
+      "rez": "48:63",
+      "akc": "15 Pikulic Vukasin skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "33",
+      "rez": "48:63",
+      "akc": "21 Maksimovic Pavle promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "33",
+      "rez": "48:63",
+      "akc": "10 Petrovic Petar pogodio za 2 poena (poz. 2)"
+    },
+    {
+      "tip": "3",
+      "min": "33",
+      "rez": "46:63",
+      "akc": "minut: 33"
+    },
+    {
+      "tip": "1",
+      "min": "32",
+      "rez": "46:63",
+      "akc": "8 Tatic Vojin ušao umesto 14 Emrovic Dzenan"
+    },
+    {
+      "tip": "1",
+      "min": "32",
+      "rez": "46:63",
+      "akc": "4 Ruzicic Jovan ušao umesto 9 Djinovic Njegos"
+    },
+    {
+      "tip": "1",
+      "min": "32",
+      "rez": "46:63",
+      "akc": "tajm aut"
+    },
+    {
+      "tip": "2",
+      "min": "32",
+      "rez": "46:63",
+      "akc": "21 Maksimovic Pavle pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "32",
+      "rez": "46:61",
+      "akc": "21 Maksimovic Pavle osvojena lopta"
+    },
+    {
+      "tip": "1",
+      "min": "32",
+      "rez": "46:61",
+      "akc": "10 Petrovic Petar izgubljena lopta (loše vođenje)"
+    },
+    {
+      "tip": "2",
+      "min": "32",
+      "rez": "46:61",
+      "akc": "8 Krstic Nikola asistencija"
+    },
+    {
+      "tip": "2",
+      "min": "32",
+      "rez": "46:61",
+      "akc": "35 Grubovic Maksim pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "32",
+      "rez": "46:59",
+      "akc": "11 Milivojevic Aleksandar ušao umesto 1 Djurovic Novak"
+    },
+    {
+      "tip": "1",
+      "min": "32",
+      "rez": "46:59",
+      "akc": "15 Pikulic Vukasin ušao umesto 7 Kovac Matija"
+    },
+    {
+      "tip": "1",
+      "min": "32",
+      "rez": "46:59",
+      "akc": "7 Kovac Matija izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "3",
+      "min": "32",
+      "rez": "46:59",
+      "akc": "minut: 32"
+    },
+    {
+      "tip": "2",
+      "min": "31",
+      "rez": "46:59",
+      "akc": "1 Djurovic Novak faul nad 7 Kovac Matija"
+    },
+    {
+      "tip": "1",
+      "min": "31",
+      "rez": "46:59",
+      "akc": "7 Kovac Matija skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "31",
+      "rez": "46:59",
+      "akc": "8 Krstic Nikola promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "31",
+      "rez": "46:59",
+      "akc": "8 Krstic Nikola osvojena lopta"
+    },
+    {
+      "tip": "1",
+      "min": "31",
+      "rez": "46:59",
+      "akc": "7 Kovac Matija izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "1",
+      "min": "31",
+      "rez": "46:59",
+      "akc": "9 Djinovic Njegos skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "31",
+      "rez": "46:59",
+      "akc": "8 Krstic Nikola promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "31",
+      "rez": "46:59",
+      "akc": "35 Grubovic Maksim ušao umesto 0 Regoje Matija"
+    },
+    {
+      "tip": "2",
+      "min": "31",
+      "rez": "46:59",
+      "akc": "timski skok u napadu"
+    },
+    {
+      "tip": "2",
+      "min": "31",
+      "rez": "46:59",
+      "akc": "1 Djurovic Novak promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "31",
+      "rez": "46:59",
+      "akc": "1 Djurovic Novak osvojena lopta"
+    },
+    {
+      "tip": "1",
+      "min": "31",
+      "rez": "46:59",
+      "akc": "9 Djinovic Njegos izgubljena lopta (loše vođenje)"
+    },
+    {
+      "tip": "2",
+      "min": "31",
+      "rez": "46:59",
+      "akc": "1 Djurovic Novak asistencija"
+    },
+    {
+      "tip": "2",
+      "min": "31",
+      "rez": "46:59",
+      "akc": "21 Maksimovic Pavle pogodio za 3 poena (poz. 4)"
+    },
+    {
+      "tip": "3",
+      "min": "31",
+      "rez": "46:56",
+      "akc": "minut: 31"
+    },
+    {
+      "tip": "1",
+      "min": "30",
+      "rez": "46:56",
+      "akc": "9 Djinovic Njegos ušao umesto 5 Ranitovic Milutin"
+    },
+    {
+      "tip": "2",
+      "min": "30",
+      "rez": "46:56",
+      "akc": "1 Djurovic Novak ušao umesto 7 Djordjevic Relja"
+    },
+    {
+      "tip": "3",
+      "min": "30",
+      "rez": "46:56",
+      "akc": "kraj 3. četvrtine"
+    },
+    {
+      "tip": "1",
+      "min": "30",
+      "rez": "46:56",
+      "akc": "10 Petrovic Petar pogodio za 2 poena (poz. 3)"
+    },
+    {
+      "tip": "2",
+      "min": "30",
+      "rez": "44:56",
+      "akc": "0 Regoje Matija asistencija"
+    },
+    {
+      "tip": "2",
+      "min": "30",
+      "rez": "44:56",
+      "akc": "12 Stojilkovic Djordje pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "30",
+      "rez": "44:54",
+      "akc": "7 Djordjevic Relja skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "30",
+      "rez": "44:54",
+      "akc": "10 Petrovic Petar promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "3",
+      "min": "30",
+      "rez": "44:54",
+      "akc": "minut: 30"
+    },
+    {
+      "tip": "2",
+      "min": "29",
+      "rez": "44:54",
+      "akc": "7 Djordjevic Relja pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "29",
+      "rez": "44:52",
+      "akc": "10 Petrovic Petar pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "29",
+      "rez": "42:52",
+      "akc": "7 Djordjevic Relja izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "1",
+      "min": "29",
+      "rez": "42:52",
+      "akc": "14 Emrovic Dzenan ušao umesto 8 Tatic Vojin"
+    },
+    {
+      "tip": "2",
+      "min": "29",
+      "rez": "42:52",
+      "akc": "21 Maksimovic Pavle ušao umesto 17 Birisic Lazar"
+    },
+    {
+      "tip": "2",
+      "min": "29",
+      "rez": "42:52",
+      "akc": "12 Stojilkovic Djordje ušao umesto 14 Avramovic Todor"
+    },
+    {
+      "tip": "2",
+      "min": "29",
+      "rez": "42:52",
+      "akc": "8 Krstic Nikola ušao umesto 9 Avlijas Ugljesa"
+    },
+    {
+      "tip": "1",
+      "min": "29",
+      "rez": "42:52",
+      "akc": "7 Kovac Matija izgubljena lopta (24 sekunde)"
+    },
+    {
+      "tip": "3",
+      "min": "29",
+      "rez": "42:52",
+      "akc": "minut: 29"
+    },
+    {
+      "tip": "1",
+      "min": "28",
+      "rez": "42:52",
+      "akc": "8 Tatic Vojin skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "28",
+      "rez": "42:52",
+      "akc": "7 Djordjevic Relja promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "28",
+      "rez": "42:52",
+      "akc": "7 Djordjevic Relja osvojena lopta"
+    },
+    {
+      "tip": "1",
+      "min": "28",
+      "rez": "42:52",
+      "akc": "7 Kovac Matija izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "1",
+      "min": "28",
+      "rez": "42:52",
+      "akc": "7 Kovac Matija skok u napadu"
+    },
+    {
+      "tip": "2",
+      "min": "28",
+      "rez": "42:52",
+      "akc": "17 Birisic Lazar blokada nad 7 Kovac Matija"
+    },
+    {
+      "tip": "1",
+      "min": "28",
+      "rez": "42:52",
+      "akc": "7 Kovac Matija promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "28",
+      "rez": "42:52",
+      "akc": "7 Kovac Matija skok u napadu"
+    },
+    {
+      "tip": "1",
+      "min": "28",
+      "rez": "42:52",
+      "akc": "8 Tatic Vojin promašio za 3 poena (poz. 1)"
+    },
+    {
+      "tip": "1",
+      "min": "28",
+      "rez": "42:52",
+      "akc": "7 Kovac Matija osvojena lopta"
+    },
+    {
+      "tip": "2",
+      "min": "28",
+      "rez": "42:52",
+      "akc": "9 Avlijas Ugljesa izgubljena lopta (24 sekunde)"
+    },
+    {
+      "tip": "2",
+      "min": "28",
+      "rez": "42:52",
+      "akc": "9 Avlijas Ugljesa skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "28",
+      "rez": "42:52",
+      "akc": "5 Ranitovic Milutin promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "28",
+      "rez": "42:52",
+      "akc": "10 Petrovic Petar skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "28",
+      "rez": "42:52",
+      "akc": "0 Regoje Matija promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "28",
+      "rez": "42:52",
+      "akc": "17 Birisic Lazar skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "28",
+      "rez": "42:52",
+      "akc": "10 Petrovic Petar promašio za 3 poena (poz. 2)"
+    },
+    {
+      "tip": "3",
+      "min": "28",
+      "rez": "42:52",
+      "akc": "minut: 28"
+    },
+    {
+      "tip": "1",
+      "min": "27",
+      "rez": "42:52",
+      "akc": "8 Tatic Vojin skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "27",
+      "rez": "42:52",
+      "akc": "0 Regoje Matija promašio za 3 poena (poz. 3)"
+    },
+    {
+      "tip": "2",
+      "min": "27",
+      "rez": "42:52",
+      "akc": "17 Birisic Lazar skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "27",
+      "rez": "42:52",
+      "akc": "5 Ranitovic Milutin promašio za 3 poena (poz. 4)"
+    },
+    {
+      "tip": "1",
+      "min": "27",
+      "rez": "42:52",
+      "akc": "timski skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "27",
+      "rez": "42:52",
+      "akc": "0 Regoje Matija promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "27",
+      "rez": "42:52",
+      "akc": "10 Petrovic Petar ušao umesto 4 Ruzicic Jovan"
+    },
+    {
+      "tip": "1",
+      "min": "27",
+      "rez": "42:52",
+      "akc": "4 Ruzicic Jovan pogodio slobodno bacanje"
+    },
+    {
+      "tip": "1",
+      "min": "27",
+      "rez": "41:52",
+      "akc": "4 Ruzicic Jovan pogodio slobodno bacanje"
+    },
+    {
+      "tip": "1",
+      "min": "27",
+      "rez": "40:52",
+      "akc": "11 Djokovic Matija ušao umesto 15 Pikulic Vukasin"
+    },
+    {
+      "tip": "1",
+      "min": "27",
+      "rez": "40:52",
+      "akc": "7 Kovac Matija ušao umesto 12 Zivkovic Lazar"
+    },
+    {
+      "tip": "2",
+      "min": "27",
+      "rez": "40:52",
+      "akc": "9 Avlijas Ugljesa ušao umesto 35 Grubovic Maksim"
+    },
+    {
+      "tip": "2",
+      "min": "27",
+      "rez": "40:52",
+      "akc": "7 Djordjevic Relja ušao umesto 10 Petrov Mihailo"
+    },
+    {
+      "tip": "2",
+      "min": "27",
+      "rez": "40:52",
+      "akc": "0 Regoje Matija ušao umesto 1 Djurovic Novak"
+    },
+    {
+      "tip": "2",
+      "min": "27",
+      "rez": "40:52",
+      "akc": "1 Djurovic Novak faul nad 4 Ruzicic Jovan"
+    },
+    {
+      "tip": "3",
+      "min": "27",
+      "rez": "40:52",
+      "akc": "minut: 27"
+    },
+    {
+      "tip": "2",
+      "min": "26",
+      "rez": "40:52",
+      "akc": "35 Grubovic Maksim asistencija"
+    },
+    {
+      "tip": "2",
+      "min": "26",
+      "rez": "40:52",
+      "akc": "14 Avramovic Todor pogodio za 2 poena (poz. 6)"
+    },
+    {
+      "tip": "2",
+      "min": "26",
+      "rez": "40:50",
+      "akc": "10 Petrov Mihailo skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "26",
+      "rez": "40:50",
+      "akc": "12 Zivkovic Lazar promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "26",
+      "rez": "40:50",
+      "akc": "4 Ruzicic Jovan osvojena lopta"
+    },
+    {
+      "tip": "2",
+      "min": "26",
+      "rez": "40:50",
+      "akc": "17 Birisic Lazar izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "2",
+      "min": "26",
+      "rez": "40:50",
+      "akc": "17 Birisic Lazar skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "26",
+      "rez": "40:50",
+      "akc": "8 Tatic Vojin promašio za 3 poena (poz. 4)"
+    },
+    {
+      "tip": "2",
+      "min": "26",
+      "rez": "40:50",
+      "akc": "17 Birisic Lazar pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "3",
+      "min": "26",
+      "rez": "40:48",
+      "akc": "minut: 26"
+    },
+    {
+      "tip": "1",
+      "min": "25",
+      "rez": "40:48",
+      "akc": "8 Tatic Vojin pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "25",
+      "rez": "38:48",
+      "akc": "8 Tatic Vojin osvojena lopta"
+    },
+    {
+      "tip": "2",
+      "min": "25",
+      "rez": "38:48",
+      "akc": "1 Djurovic Novak izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "1",
+      "min": "25",
+      "rez": "38:48",
+      "akc": "8 Tatic Vojin asistencija"
+    },
+    {
+      "tip": "1",
+      "min": "25",
+      "rez": "38:48",
+      "akc": "4 Ruzicic Jovan pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "25",
+      "rez": "36:48",
+      "akc": "8 Tatic Vojin skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "25",
+      "rez": "36:48",
+      "akc": "10 Petrov Mihailo promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "25",
+      "rez": "36:48",
+      "akc": "5 Ranitovic Milutin asistencija"
+    },
+    {
+      "tip": "1",
+      "min": "25",
+      "rez": "36:48",
+      "akc": "15 Pikulic Vukasin pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "3",
+      "min": "25",
+      "rez": "34:48",
+      "akc": "minut: 25"
+    },
+    {
+      "tip": "2",
+      "min": "24",
+      "rez": "34:48",
+      "akc": "1 Djurovic Novak asistencija"
+    },
+    {
+      "tip": "2",
+      "min": "24",
+      "rez": "34:48",
+      "akc": "17 Birisic Lazar pogodio za 3 poena (poz. 6)"
+    },
+    {
+      "tip": "1",
+      "min": "24",
+      "rez": "34:45",
+      "akc": "4 Ruzicic Jovan pogodio za 3 poena (poz. 1)"
+    },
+    {
+      "tip": "2",
+      "min": "24",
+      "rez": "31:45",
+      "akc": "35 Grubovic Maksim faul nad 4 Ruzicic Jovan"
+    },
+    {
+      "tip": "2",
+      "min": "24",
+      "rez": "31:45",
+      "akc": "35 Grubovic Maksim ušao umesto 0 Regoje Matija"
+    },
+    {
+      "tip": "2",
+      "min": "24",
+      "rez": "31:45",
+      "akc": "0 Regoje Matija faul nad 8 Tatic Vojin"
+    },
+    {
+      "tip": "3",
+      "min": "24",
+      "rez": "31:45",
+      "akc": "minut: 24"
+    },
+    {
+      "tip": "1",
+      "min": "23",
+      "rez": "31:45",
+      "akc": "8 Tatic Vojin skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "23",
+      "rez": "31:45",
+      "akc": "14 Avramovic Todor promašio za 3 poena (poz. 6)"
+    },
+    {
+      "tip": "1",
+      "min": "23",
+      "rez": "31:45",
+      "akc": "4 Ruzicic Jovan faul nad 14 Avramovic Todor"
+    },
+    {
+      "tip": "2",
+      "min": "23",
+      "rez": "31:45",
+      "akc": "0 Regoje Matija skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "23",
+      "rez": "31:45",
+      "akc": "12 Zivkovic Lazar promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "23",
+      "rez": "31:45",
+      "akc": "12 Zivkovic Lazar skok u napadu"
+    },
+    {
+      "tip": "1",
+      "min": "23",
+      "rez": "31:45",
+      "akc": "5 Ranitovic Milutin promašio za 3 poena (poz. 3)"
+    },
+    {
+      "tip": "2",
+      "min": "23",
+      "rez": "31:45",
+      "akc": "10 Petrov Mihailo faul nad 4 Ruzicic Jovan"
+    },
+    {
+      "tip": "2",
+      "min": "23",
+      "rez": "31:45",
+      "akc": "10 Petrov Mihailo pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "23",
+      "rez": "31:43",
+      "akc": "10 Petrov Mihailo osvojena lopta"
+    },
+    {
+      "tip": "1",
+      "min": "23",
+      "rez": "31:43",
+      "akc": "5 Ranitovic Milutin izgubljena lopta (loše vođenje)"
+    },
+    {
+      "tip": "3",
+      "min": "23",
+      "rez": "31:43",
+      "akc": "minut: 23"
+    },
+    {
+      "tip": "2",
+      "min": "22",
+      "rez": "31:43",
+      "akc": "1 Djurovic Novak pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "22",
+      "rez": "31:41",
+      "akc": "10 Petrov Mihailo skok u napadu"
+    },
+    {
+      "tip": "2",
+      "min": "22",
+      "rez": "31:41",
+      "akc": "17 Birisic Lazar promašio za 3 poena (poz. 4)"
+    },
+    {
+      "tip": "2",
+      "min": "22",
+      "rez": "31:41",
+      "akc": "1 Djurovic Novak ušao umesto 9 Avlijas Ugljesa"
+    },
+    {
+      "tip": "1",
+      "min": "22",
+      "rez": "31:41",
+      "akc": "15 Pikulic Vukasin ušao umesto 7 Kovac Matija"
+    },
+    {
+      "tip": "1",
+      "min": "22",
+      "rez": "31:41",
+      "akc": "5 Ranitovic Milutin izgubljena lopta (koraci)"
+    },
+    {
+      "tip": "1",
+      "min": "22",
+      "rez": "31:41",
+      "akc": "7 Kovac Matija skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "22",
+      "rez": "31:41",
+      "akc": "10 Petrov Mihailo promašio za 3 poena (poz. 6)"
+    },
+    {
+      "tip": "1",
+      "min": "22",
+      "rez": "31:41",
+      "akc": "7 Kovac Matija faul nad 10 Petrov Mihailo"
+    },
+    {
+      "tip": "2",
+      "min": "22",
+      "rez": "31:41",
+      "akc": "10 Petrov Mihailo skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "22",
+      "rez": "31:41",
+      "akc": "8 Tatic Vojin promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "3",
+      "min": "22",
+      "rez": "31:41",
+      "akc": "minut: 22"
+    },
+    {
+      "tip": "2",
+      "min": "21",
+      "rez": "31:41",
+      "akc": "14 Avramovic Todor pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "21",
+      "rez": "31:39",
+      "akc": "10 Petrov Mihailo skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "21",
+      "rez": "31:39",
+      "akc": "7 Kovac Matija promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "21",
+      "rez": "31:39",
+      "akc": "7 Kovac Matija skok u napadu"
+    },
+    {
+      "tip": "1",
+      "min": "21",
+      "rez": "31:39",
+      "akc": "8 Tatic Vojin promašio za 3 poena (poz. 2)"
+    },
+    {
+      "tip": "2",
+      "min": "21",
+      "rez": "31:39",
+      "akc": "9 Avlijas Ugljesa izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "1",
+      "min": "21",
+      "rez": "31:39",
+      "akc": "8 Tatic Vojin pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "21",
+      "rez": "29:39",
+      "akc": "17 Birisic Lazar faul nad 12 Zivkovic Lazar"
+    },
+    {
+      "tip": "3",
+      "min": "21",
+      "rez": "29:39",
+      "akc": "minut: 21"
+    },
+    {
+      "tip": "1",
+      "min": "20",
+      "rez": "29:39",
+      "akc": "12 Zivkovic Lazar ušao umesto 11 Djokovic Matija"
+    },
+    {
+      "tip": "1",
+      "min": "20",
+      "rez": "29:39",
+      "akc": "5 Ranitovic Milutin ušao umesto 9 Djinovic Njegos"
+    },
+    {
+      "tip": "2",
+      "min": "20",
+      "rez": "29:39",
+      "akc": "17 Birisic Lazar ušao umesto 35 Grubovic Maksim"
+    },
+    {
+      "tip": "2",
+      "min": "20",
+      "rez": "29:39",
+      "akc": "10 Petrov Mihailo ušao umesto 7 Djordjevic Relja"
+    },
+    {
+      "tip": "2",
+      "min": "20",
+      "rez": "29:39",
+      "akc": "9 Avlijas Ugljesa ušao umesto 1 Djurovic Novak"
+    },
+    {
+      "tip": "3",
+      "min": "20",
+      "rez": "29:39",
+      "akc": "kraj 2. četvrtine"
+    },
+    {
+      "tip": "2",
+      "min": "20",
+      "rez": "29:39",
+      "akc": "1 Djurovic Novak promašio za 3 poena (poz. 2)"
+    },
+    {
+      "tip": "2",
+      "min": "20",
+      "rez": "29:39",
+      "akc": "1 Djurovic Novak osvojena lopta"
+    },
+    {
+      "tip": "1",
+      "min": "20",
+      "rez": "29:39",
+      "akc": "7 Kovac Matija izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "2",
+      "min": "20",
+      "rez": "29:39",
+      "akc": "14 Avramovic Todor pogodio slobodno bacanje"
+    },
+    {
+      "tip": "2",
+      "min": "20",
+      "rez": "29:38",
+      "akc": "14 Avramovic Todor promašio slobodno bacanje"
+    },
+    {
+      "tip": "2",
+      "min": "20",
+      "rez": "29:38",
+      "akc": "1 Djurovic Novak ušao umesto 11 Milivojevic Aleksandar"
+    },
+    {
+      "tip": "1",
+      "min": "20",
+      "rez": "29:38",
+      "akc": "4 Ruzicic Jovan faul nad 14 Avramovic Todor"
+    },
+    {
+      "tip": "1",
+      "min": "20",
+      "rez": "29:38",
+      "akc": "7 Kovac Matija asistencija"
+    },
+    {
+      "tip": "1",
+      "min": "20",
+      "rez": "29:38",
+      "akc": "4 Ruzicic Jovan pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "20",
+      "rez": "27:38",
+      "akc": "7 Kovac Matija skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "20",
+      "rez": "27:38",
+      "akc": "0 Regoje Matija promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "20",
+      "rez": "27:38",
+      "akc": "9 Djinovic Njegos asistencija"
+    },
+    {
+      "tip": "1",
+      "min": "20",
+      "rez": "27:38",
+      "akc": "8 Tatic Vojin pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "3",
+      "min": "20",
+      "rez": "25:38",
+      "akc": "minut: 20"
+    },
+    {
+      "tip": "1",
+      "min": "19",
+      "rez": "25:38",
+      "akc": "7 Kovac Matija skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "19",
+      "rez": "25:38",
+      "akc": "7 Djordjevic Relja promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "19",
+      "rez": "25:38",
+      "akc": "7 Djordjevic Relja skok u napadu"
+    },
+    {
+      "tip": "2",
+      "min": "19",
+      "rez": "25:38",
+      "akc": "11 Milivojevic Aleksandar promašio za 3 poena (poz. 3)"
+    },
+    {
+      "tip": "2",
+      "min": "19",
+      "rez": "25:38",
+      "akc": "14 Avramovic Todor skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "19",
+      "rez": "25:38",
+      "akc": "4 Ruzicic Jovan promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "19",
+      "rez": "25:38",
+      "akc": "7 Kovac Matija osvojena lopta"
+    },
+    {
+      "tip": "2",
+      "min": "19",
+      "rez": "25:38",
+      "akc": "14 Avramovic Todor izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "2",
+      "min": "19",
+      "rez": "25:38",
+      "akc": "14 Avramovic Todor skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "19",
+      "rez": "25:38",
+      "akc": "9 Djinovic Njegos promašio za 3 poena (poz. 4)"
+    },
+    {
+      "tip": "2",
+      "min": "19",
+      "rez": "25:38",
+      "akc": "35 Grubovic Maksim ušao umesto 12 Stojilkovic Djordje"
+    },
+    {
+      "tip": "2",
+      "min": "19",
+      "rez": "25:38",
+      "akc": "12 Stojilkovic Djordje izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "1",
+      "min": "19",
+      "rez": "25:38",
+      "akc": "4 Ruzicic Jovan pogodio slobodno bacanje"
+    },
+    {
+      "tip": "1",
+      "min": "19",
+      "rez": "24:38",
+      "akc": "4 Ruzicic Jovan pogodio slobodno bacanje"
+    },
+    {
+      "tip": "2",
+      "min": "19",
+      "rez": "23:38",
+      "akc": "11 Milivojevic Aleksandar ušao umesto 8 Krstic Nikola"
+    },
+    {
+      "tip": "2",
+      "min": "19",
+      "rez": "23:38",
+      "akc": "8 Krstic Nikola faul nad 4 Ruzicic Jovan"
+    },
+    {
+      "tip": "2",
+      "min": "19",
+      "rez": "23:38",
+      "akc": "12 Stojilkovic Djordje ušao umesto 21 Maksimovic Pavle"
+    },
+    {
+      "tip": "2",
+      "min": "19",
+      "rez": "23:38",
+      "akc": "8 Krstic Nikola ušao umesto 11 Milivojevic Aleksandar"
+    },
+    {
+      "tip": "2",
+      "min": "19",
+      "rez": "23:38",
+      "akc": "7 Djordjevic Relja ušao umesto 9 Avlijas Ugljesa"
+    },
+    {
+      "tip": "1",
+      "min": "19",
+      "rez": "23:38",
+      "akc": "tajm aut"
+    },
+    {
+      "tip": "2",
+      "min": "19",
+      "rez": "23:38",
+      "akc": "21 Maksimovic Pavle asistencija"
+    },
+    {
+      "tip": "2",
+      "min": "19",
+      "rez": "23:38",
+      "akc": "14 Avramovic Todor pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "19",
+      "rez": "23:36",
+      "akc": "11 Milivojevic Aleksandar skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "19",
+      "rez": "23:36",
+      "akc": "9 Djinovic Njegos promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "3",
+      "min": "19",
+      "rez": "23:36",
+      "akc": "minut: 19"
+    },
+    {
+      "tip": "2",
+      "min": "18",
+      "rez": "23:36",
+      "akc": "21 Maksimovic Pavle asistencija"
+    },
+    {
+      "tip": "2",
+      "min": "18",
+      "rez": "23:36",
+      "akc": "9 Avlijas Ugljesa pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "18",
+      "rez": "23:34",
+      "akc": "11 Milivojevic Aleksandar skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "18",
+      "rez": "23:34",
+      "akc": "14 Avramovic Todor blokada nad 8 Tatic Vojin"
+    },
+    {
+      "tip": "1",
+      "min": "18",
+      "rez": "23:34",
+      "akc": "8 Tatic Vojin promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "18",
+      "rez": "23:34",
+      "akc": "4 Ruzicic Jovan skok u napadu"
+    },
+    {
+      "tip": "2",
+      "min": "18",
+      "rez": "23:34",
+      "akc": "14 Avramovic Todor blokada nad 4 Ruzicic Jovan"
+    },
+    {
+      "tip": "1",
+      "min": "18",
+      "rez": "23:34",
+      "akc": "4 Ruzicic Jovan promašio za 3 poena (poz. 2)"
+    },
+    {
+      "tip": "2",
+      "min": "18",
+      "rez": "23:34",
+      "akc": "21 Maksimovic Pavle pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "18",
+      "rez": "23:32",
+      "akc": "9 Djinovic Njegos ušao umesto 10 Petrovic Petar"
+    },
+    {
+      "tip": "1",
+      "min": "18",
+      "rez": "23:32",
+      "akc": "10 Petrovic Petar faul nad 11 Milivojevic Aleksandar"
+    },
+    {
+      "tip": "2",
+      "min": "18",
+      "rez": "23:32",
+      "akc": "11 Milivojevic Aleksandar ušao umesto 7 Djordjevic Relja"
+    },
+    {
+      "tip": "3",
+      "min": "18",
+      "rez": "23:32",
+      "akc": "minut: 18"
+    },
+    {
+      "tip": "1",
+      "min": "17",
+      "rez": "23:32",
+      "akc": "8 Tatic Vojin izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "2",
+      "min": "17",
+      "rez": "23:32",
+      "akc": "9 Avlijas Ugljesa ušao umesto 1 Djurovic Novak"
+    },
+    {
+      "tip": "2",
+      "min": "17",
+      "rez": "23:32",
+      "akc": "14 Avramovic Todor izgubljena lopta (8 sekundi)"
+    },
+    {
+      "tip": "1",
+      "min": "17",
+      "rez": "23:32",
+      "akc": "10 Petrovic Petar asistencija"
+    },
+    {
+      "tip": "1",
+      "min": "17",
+      "rez": "23:32",
+      "akc": "7 Kovac Matija pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "17",
+      "rez": "21:32",
+      "akc": "4 Ruzicic Jovan ušao umesto 5 Ranitovic Milutin"
+    },
+    {
+      "tip": "2",
+      "min": "17",
+      "rez": "21:32",
+      "akc": "14 Avramovic Todor ušao umesto 17 Birisic Lazar"
+    },
+    {
+      "tip": "2",
+      "min": "17",
+      "rez": "21:32",
+      "akc": "17 Birisic Lazar pogodio slobodno bacanje"
+    },
+    {
+      "tip": "2",
+      "min": "17",
+      "rez": "21:31",
+      "akc": "17 Birisic Lazar pogodio slobodno bacanje"
+    },
+    {
+      "tip": "2",
+      "min": "17",
+      "rez": "21:30",
+      "akc": "0 Regoje Matija ušao umesto 35 Grubovic Maksim"
+    },
+    {
+      "tip": "1",
+      "min": "17",
+      "rez": "21:30",
+      "akc": "10 Petrovic Petar faul nad 17 Birisic Lazar"
+    },
+    {
+      "tip": "2",
+      "min": "17",
+      "rez": "21:30",
+      "akc": "35 Grubovic Maksim skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "17",
+      "rez": "21:30",
+      "akc": "10 Petrovic Petar promašio za 3 poena (poz. 2)"
+    },
+    {
+      "tip": "1",
+      "min": "17",
+      "rez": "21:30",
+      "akc": "10 Petrovic Petar skok u napadu"
+    },
+    {
+      "tip": "1",
+      "min": "17",
+      "rez": "21:30",
+      "akc": "8 Tatic Vojin promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "17",
+      "rez": "21:30",
+      "akc": "5 Ranitovic Milutin osvojena lopta"
+    },
+    {
+      "tip": "2",
+      "min": "17",
+      "rez": "21:30",
+      "akc": "1 Djurovic Novak izgubljena lopta (loše vođenje)"
+    },
+    {
+      "tip": "3",
+      "min": "17",
+      "rez": "21:30",
+      "akc": "minut: 17"
+    },
+    {
+      "tip": "2",
+      "min": "16",
+      "rez": "21:30",
+      "akc": "17 Birisic Lazar skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "16",
+      "rez": "21:30",
+      "akc": "5 Ranitovic Milutin promašio slobodno bacanje"
+    },
+    {
+      "tip": "2",
+      "min": "16",
+      "rez": "21:30",
+      "akc": "1 Djurovic Novak faul nad 5 Ranitovic Milutin"
+    },
+    {
+      "tip": "1",
+      "min": "16",
+      "rez": "21:30",
+      "akc": "7 Kovac Matija asistencija"
+    },
+    {
+      "tip": "1",
+      "min": "16",
+      "rez": "21:30",
+      "akc": "5 Ranitovic Milutin pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "16",
+      "rez": "19:30",
+      "akc": "7 Kovac Matija osvojena lopta"
+    },
+    {
+      "tip": "2",
+      "min": "16",
+      "rez": "19:30",
+      "akc": "7 Djordjevic Relja izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "1",
+      "min": "16",
+      "rez": "19:30",
+      "akc": "11 Djokovic Matija izgubljena lopta (loše vođenje)"
+    },
+    {
+      "tip": "2",
+      "min": "16",
+      "rez": "19:30",
+      "akc": "1 Djurovic Novak asistencija"
+    },
+    {
+      "tip": "2",
+      "min": "16",
+      "rez": "19:30",
+      "akc": "17 Birisic Lazar pogodio za 3 poena (poz. 3)"
+    },
+    {
+      "tip": "1",
+      "min": "16",
+      "rez": "19:27",
+      "akc": "11 Djokovic Matija ušao umesto 15 Pikulic Vukasin"
+    },
+    {
+      "tip": "2",
+      "min": "16",
+      "rez": "19:27",
+      "akc": "7 Djordjevic Relja ušao umesto 10 Petrov Mihailo"
+    },
+    {
+      "tip": "3",
+      "min": "16",
+      "rez": "19:27",
+      "akc": "minut: 16"
+    },
+    {
+      "tip": "1",
+      "min": "15",
+      "rez": "19:27",
+      "akc": "7 Kovac Matija asistencija"
+    },
+    {
+      "tip": "1",
+      "min": "15",
+      "rez": "19:27",
+      "akc": "5 Ranitovic Milutin pogodio za 3 poena (poz. 1)"
+    },
+    {
+      "tip": "1",
+      "min": "15",
+      "rez": "16:27",
+      "akc": "7 Kovac Matija skok u napadu"
+    },
+    {
+      "tip": "1",
+      "min": "15",
+      "rez": "16:27",
+      "akc": "8 Tatic Vojin promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "15",
+      "rez": "16:27",
+      "akc": "21 Maksimovic Pavle ušao umesto 14 Avramovic Todor"
+    },
+    {
+      "tip": "2",
+      "min": "15",
+      "rez": "16:27",
+      "akc": "1 Djurovic Novak ušao umesto 9 Avlijas Ugljesa"
+    },
+    {
+      "tip": "2",
+      "min": "15",
+      "rez": "16:27",
+      "akc": "10 Petrov Mihailo faul nad 5 Ranitovic Milutin"
+    },
+    {
+      "tip": "2",
+      "min": "15",
+      "rez": "16:27",
+      "akc": "10 Petrov Mihailo pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "15",
+      "rez": "16:25",
+      "akc": "15 Pikulic Vukasin ušao umesto 12 Zivkovic Lazar"
+    },
+    {
+      "tip": "1",
+      "min": "15",
+      "rez": "16:25",
+      "akc": "10 Petrovic Petar faul nad 35 Grubovic Maksim"
+    },
+    {
+      "tip": "2",
+      "min": "15",
+      "rez": "16:25",
+      "akc": "35 Grubovic Maksim skok u napadu"
+    },
+    {
+      "tip": "2",
+      "min": "15",
+      "rez": "16:25",
+      "akc": "17 Birisic Lazar promašio za 3 poena (poz. 4)"
+    },
+    {
+      "tip": "2",
+      "min": "15",
+      "rez": "16:25",
+      "akc": "17 Birisic Lazar skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "15",
+      "rez": "16:25",
+      "akc": "8 Tatic Vojin promašio za 3 poena (poz. 2)"
+    },
+    {
+      "tip": "2",
+      "min": "15",
+      "rez": "16:25",
+      "akc": "9 Avlijas Ugljesa asistencija"
+    },
+    {
+      "tip": "2",
+      "min": "15",
+      "rez": "16:25",
+      "akc": "17 Birisic Lazar pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "3",
+      "min": "15",
+      "rez": "16:23",
+      "akc": "minut: 15"
+    },
+    {
+      "tip": "2",
+      "min": "14",
+      "rez": "16:23",
+      "akc": "17 Birisic Lazar skok u napadu"
+    },
+    {
+      "tip": "2",
+      "min": "14",
+      "rez": "16:23",
+      "akc": "14 Avramovic Todor promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "14",
+      "rez": "16:23",
+      "akc": "9 Avlijas Ugljesa skok u napadu"
+    },
+    {
+      "tip": "2",
+      "min": "14",
+      "rez": "16:23",
+      "akc": "10 Petrov Mihailo promašio za 3 poena (poz. 2)"
+    },
+    {
+      "tip": "2",
+      "min": "14",
+      "rez": "16:23",
+      "akc": "14 Avramovic Todor skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "14",
+      "rez": "16:23",
+      "akc": "10 Petrovic Petar promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "14",
+      "rez": "16:23",
+      "akc": "14 Avramovic Todor faul nad 10 Petrovic Petar"
+    },
+    {
+      "tip": "1",
+      "min": "14",
+      "rez": "16:23",
+      "akc": "7 Kovac Matija skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "14",
+      "rez": "16:23",
+      "akc": "9 Avlijas Ugljesa promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "3",
+      "min": "14",
+      "rez": "16:23",
+      "akc": "minut: 14"
+    },
+    {
+      "tip": "2",
+      "min": "13",
+      "rez": "16:23",
+      "akc": "10 Petrov Mihailo skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "13",
+      "rez": "16:23",
+      "akc": "5 Ranitovic Milutin promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "13",
+      "rez": "16:23",
+      "akc": "35 Grubovic Maksim ušao umesto 0 Regoje Matija"
+    },
+    {
+      "tip": "1",
+      "min": "13",
+      "rez": "16:23",
+      "akc": "8 Tatic Vojin ušao umesto 6 Petrovic Ilija"
+    },
+    {
+      "tip": "1",
+      "min": "13",
+      "rez": "16:23",
+      "akc": "tajm aut"
+    },
+    {
+      "tip": "2",
+      "min": "13",
+      "rez": "16:23",
+      "akc": "9 Avlijas Ugljesa pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "13",
+      "rez": "16:21",
+      "akc": "9 Avlijas Ugljesa osvojena lopta"
+    },
+    {
+      "tip": "1",
+      "min": "13",
+      "rez": "16:21",
+      "akc": "6 Petrovic Ilija izgubljena lopta (loše vođenje)"
+    },
+    {
+      "tip": "2",
+      "min": "13",
+      "rez": "16:21",
+      "akc": "17 Birisic Lazar asistencija"
+    },
+    {
+      "tip": "2",
+      "min": "13",
+      "rez": "16:21",
+      "akc": "10 Petrov Mihailo pogodio za 3 poena (poz. 4)"
+    },
+    {
+      "tip": "2",
+      "min": "13",
+      "rez": "16:18",
+      "akc": "9 Avlijas Ugljesa skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "13",
+      "rez": "16:18",
+      "akc": "5 Ranitovic Milutin promašio za 3 poena (poz. 2)"
+    },
+    {
+      "tip": "3",
+      "min": "13",
+      "rez": "16:18",
+      "akc": "minut: 13"
+    },
+    {
+      "tip": "1",
+      "min": "12",
+      "rez": "16:18",
+      "akc": "12 Zivkovic Lazar skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "12",
+      "rez": "16:18",
+      "akc": "10 Petrov Mihailo promašio slobodno bacanje"
+    },
+    {
+      "tip": "2",
+      "min": "12",
+      "rez": "16:18",
+      "akc": "10 Petrov Mihailo pogodio slobodno bacanje"
+    },
+    {
+      "tip": "1",
+      "min": "12",
+      "rez": "16:17",
+      "akc": "7 Kovac Matija faul nad 10 Petrov Mihailo"
+    },
+    {
+      "tip": "1",
+      "min": "12",
+      "rez": "16:17",
+      "akc": "10 Petrovic Petar izgubljena lopta (povratak na pola)"
+    },
+    {
+      "tip": "2",
+      "min": "12",
+      "rez": "16:17",
+      "akc": "0 Regoje Matija asistencija"
+    },
+    {
+      "tip": "2",
+      "min": "12",
+      "rez": "16:17",
+      "akc": "17 Birisic Lazar pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "12",
+      "rez": "16:15",
+      "akc": "12 Zivkovic Lazar ušao umesto 15 Pikulic Vukasin"
+    },
+    {
+      "tip": "1",
+      "min": "12",
+      "rez": "16:15",
+      "akc": "10 Petrovic Petar ušao umesto 9 Djinovic Njegos"
+    },
+    {
+      "tip": "2",
+      "min": "12",
+      "rez": "16:15",
+      "akc": "timski skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "12",
+      "rez": "16:15",
+      "akc": "5 Ranitovic Milutin promašio za 3 poena (poz. 3)"
+    },
+    {
+      "tip": "3",
+      "min": "12",
+      "rez": "16:15",
+      "akc": "minut: 12"
+    },
+    {
+      "tip": "1",
+      "min": "11",
+      "rez": "16:15",
+      "akc": "9 Djinovic Njegos skok u napadu"
+    },
+    {
+      "tip": "2",
+      "min": "11",
+      "rez": "16:15",
+      "akc": "10 Petrov Mihailo blokada nad 6 Petrovic Ilija"
+    },
+    {
+      "tip": "1",
+      "min": "11",
+      "rez": "16:15",
+      "akc": "6 Petrovic Ilija promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "11",
+      "rez": "16:15",
+      "akc": "6 Petrovic Ilija skok u napadu"
+    },
+    {
+      "tip": "1",
+      "min": "11",
+      "rez": "16:15",
+      "akc": "7 Kovac Matija promašio za 3 poena (poz. 3)"
+    },
+    {
+      "tip": "2",
+      "min": "11",
+      "rez": "16:15",
+      "akc": "10 Petrov Mihailo ušao umesto 7 Djordjevic Relja"
+    },
+    {
+      "tip": "2",
+      "min": "11",
+      "rez": "16:15",
+      "akc": "17 Birisic Lazar faul nad 5 Ranitovic Milutin"
+    },
+    {
+      "tip": "1",
+      "min": "11",
+      "rez": "16:15",
+      "akc": "5 Ranitovic Milutin osvojena lopta"
+    },
+    {
+      "tip": "2",
+      "min": "11",
+      "rez": "16:15",
+      "akc": "7 Djordjevic Relja izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "2",
+      "min": "11",
+      "rez": "16:15",
+      "akc": "14 Avramovic Todor osvojena lopta"
+    },
+    {
+      "tip": "1",
+      "min": "11",
+      "rez": "16:15",
+      "akc": "5 Ranitovic Milutin izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "2",
+      "min": "11",
+      "rez": "16:15",
+      "akc": "17 Birisic Lazar pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "3",
+      "min": "11",
+      "rez": "16:13",
+      "akc": "minut: 11"
+    },
+    {
+      "tip": "1",
+      "min": "10",
+      "rez": "16:13",
+      "akc": "7 Kovac Matija ušao umesto 11 Djokovic Matija"
+    },
+    {
+      "tip": "2",
+      "min": "10",
+      "rez": "16:13",
+      "akc": "14 Avramovic Todor ušao umesto 21 Maksimovic Pavle"
+    },
+    {
+      "tip": "2",
+      "min": "10",
+      "rez": "16:13",
+      "akc": "7 Djordjevic Relja ušao umesto 11 Milivojevic Aleksandar"
+    },
+    {
+      "tip": "3",
+      "min": "10",
+      "rez": "16:13",
+      "akc": "kraj 1. četvrtine"
+    },
+    {
+      "tip": "1",
+      "min": "10",
+      "rez": "16:13",
+      "akc": "9 Djinovic Njegos promašio za 3 poena (poz. 3)"
+    },
+    {
+      "tip": "1",
+      "min": "10",
+      "rez": "16:13",
+      "akc": "15 Pikulic Vukasin skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "10",
+      "rez": "16:13",
+      "akc": "9 Avlijas Ugljesa promašio za 3 poena (poz. 4)"
+    },
+    {
+      "tip": "1",
+      "min": "10",
+      "rez": "16:13",
+      "akc": "6 Petrovic Ilija ušao umesto 10 Petrovic Petar"
+    },
+    {
+      "tip": "1",
+      "min": "10",
+      "rez": "16:13",
+      "akc": "5 Ranitovic Milutin pogodio slobodno bacanje"
+    },
+    {
+      "tip": "1",
+      "min": "10",
+      "rez": "15:13",
+      "akc": "11 Djokovic Matija asistencija"
+    },
+    {
+      "tip": "1",
+      "min": "10",
+      "rez": "15:13",
+      "akc": "5 Ranitovic Milutin pogodio slobodno bacanje"
+    },
+    {
+      "tip": "2",
+      "min": "10",
+      "rez": "14:13",
+      "akc": "11 Milivojevic Aleksandar faul nad 5 Ranitovic Milutin"
+    },
+    {
+      "tip": "1",
+      "min": "10",
+      "rez": "14:13",
+      "akc": "11 Djokovic Matija skok u napadu"
+    },
+    {
+      "tip": "2",
+      "min": "10",
+      "rez": "14:13",
+      "akc": "17 Birisic Lazar blokada nad 15 Pikulic Vukasin"
+    },
+    {
+      "tip": "1",
+      "min": "10",
+      "rez": "14:13",
+      "akc": "15 Pikulic Vukasin promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "10",
+      "rez": "14:13",
+      "akc": "17 Birisic Lazar asistencija"
+    },
+    {
+      "tip": "2",
+      "min": "10",
+      "rez": "14:13",
+      "akc": "11 Milivojevic Aleksandar pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "3",
+      "min": "10",
+      "rez": "14:11",
+      "akc": "minut: 10"
+    },
+    {
+      "tip": "1",
+      "min": "9",
+      "rez": "14:11",
+      "akc": "15 Pikulic Vukasin pogodio slobodno bacanje"
+    },
+    {
+      "tip": "1",
+      "min": "9",
+      "rez": "13:11",
+      "akc": "15 Pikulic Vukasin promašio slobodno bacanje"
+    },
+    {
+      "tip": "2",
+      "min": "9",
+      "rez": "13:11",
+      "akc": "17 Birisic Lazar faul nad 15 Pikulic Vukasin"
+    },
+    {
+      "tip": "1",
+      "min": "9",
+      "rez": "13:11",
+      "akc": "15 Pikulic Vukasin skok u napadu"
+    },
+    {
+      "tip": "1",
+      "min": "9",
+      "rez": "13:11",
+      "akc": "9 Djinovic Njegos promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "9",
+      "rez": "13:11",
+      "akc": "21 Maksimovic Pavle ušao umesto 8 Krstic Nikola"
+    },
+    {
+      "tip": "2",
+      "min": "9",
+      "rez": "13:11",
+      "akc": "8 Krstic Nikola faul nad 15 Pikulic Vukasin"
+    },
+    {
+      "tip": "1",
+      "min": "9",
+      "rez": "13:11",
+      "akc": "11 Djokovic Matija osvojena lopta"
+    },
+    {
+      "tip": "2",
+      "min": "9",
+      "rez": "13:11",
+      "akc": "9 Avlijas Ugljesa izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "2",
+      "min": "9",
+      "rez": "13:11",
+      "akc": "11 Milivojevic Aleksandar skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "9",
+      "rez": "13:11",
+      "akc": "9 Djinovic Njegos promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "9",
+      "rez": "13:11",
+      "akc": "10 Petrovic Petar skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "9",
+      "rez": "13:11",
+      "akc": "17 Birisic Lazar promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "9",
+      "rez": "13:11",
+      "akc": "17 Birisic Lazar osvojena lopta"
+    },
+    {
+      "tip": "1",
+      "min": "9",
+      "rez": "13:11",
+      "akc": "10 Petrovic Petar izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "1",
+      "min": "9",
+      "rez": "13:11",
+      "akc": "5 Ranitovic Milutin ušao umesto 8 Tatic Vojin"
+    },
+    {
+      "tip": "2",
+      "min": "9",
+      "rez": "13:11",
+      "akc": "11 Milivojevic Aleksandar ušao umesto 10 Petrov Mihailo"
+    },
+    {
+      "tip": "2",
+      "min": "9",
+      "rez": "13:11",
+      "akc": "8 Krstic Nikola izgubljena lopta (koraci)"
+    },
+    {
+      "tip": "2",
+      "min": "9",
+      "rez": "13:11",
+      "akc": "10 Petrov Mihailo skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "9",
+      "rez": "13:11",
+      "akc": "11 Djokovic Matija promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "3",
+      "min": "9",
+      "rez": "13:11",
+      "akc": "minut: 9"
+    },
+    {
+      "tip": "1",
+      "min": "8",
+      "rez": "13:11",
+      "akc": "10 Petrovic Petar skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "8",
+      "rez": "13:11",
+      "akc": "8 Krstic Nikola promašio za 3 poena (poz. 2)"
+    },
+    {
+      "tip": "1",
+      "min": "8",
+      "rez": "13:11",
+      "akc": "15 Pikulic Vukasin pogodio slobodno bacanje"
+    },
+    {
+      "tip": "1",
+      "min": "8",
+      "rez": "12:11",
+      "akc": "15 Pikulic Vukasin pogodio slobodno bacanje"
+    },
+    {
+      "tip": "2",
+      "min": "8",
+      "rez": "11:11",
+      "akc": "10 Petrov Mihailo ušao umesto 12 Stojilkovic Djordje"
+    },
+    {
+      "tip": "2",
+      "min": "8",
+      "rez": "11:11",
+      "akc": "9 Avlijas Ugljesa ušao umesto 7 Djordjevic Relja"
+    },
+    {
+      "tip": "2",
+      "min": "8",
+      "rez": "11:11",
+      "akc": "8 Krstic Nikola ušao umesto 1 Djurovic Novak"
+    },
+    {
+      "tip": "2",
+      "min": "8",
+      "rez": "11:11",
+      "akc": "0 Regoje Matija faul nad 15 Pikulic Vukasin"
+    },
+    {
+      "tip": "1",
+      "min": "8",
+      "rez": "11:11",
+      "akc": "15 Pikulic Vukasin skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "8",
+      "rez": "11:11",
+      "akc": "17 Birisic Lazar promašio za 3 poena (poz. 2)"
+    },
+    {
+      "tip": "3",
+      "min": "8",
+      "rez": "11:11",
+      "akc": "minut: 8"
+    },
+    {
+      "tip": "2",
+      "min": "7",
+      "rez": "11:11",
+      "akc": "12 Stojilkovic Djordje skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "7",
+      "rez": "11:11",
+      "akc": "9 Djinovic Njegos promašio za 3 poena (poz. 6)"
+    },
+    {
+      "tip": "2",
+      "min": "7",
+      "rez": "11:11",
+      "akc": "7 Djordjevic Relja izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "1",
+      "min": "7",
+      "rez": "11:11",
+      "akc": "9 Djinovic Njegos pogodio slobodno bacanje"
+    },
+    {
+      "tip": "1",
+      "min": "7",
+      "rez": "10:11",
+      "akc": "9 Djinovic Njegos pogodio slobodno bacanje"
+    },
+    {
+      "tip": "2",
+      "min": "7",
+      "rez": "9:11",
+      "akc": "17 Birisic Lazar ušao umesto 14 Avramovic Todor"
+    },
+    {
+      "tip": "2",
+      "min": "7",
+      "rez": "9:11",
+      "akc": "1 Djurovic Novak faul nad 9 Djinovic Njegos"
+    },
+    {
+      "tip": "3",
+      "min": "7",
+      "rez": "9:11",
+      "akc": "minut: 7"
+    },
+    {
+      "tip": "1",
+      "min": "6",
+      "rez": "9:11",
+      "akc": "15 Pikulic Vukasin skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "6",
+      "rez": "9:11",
+      "akc": "1 Djurovic Novak promašio slobodno bacanje"
+    },
+    {
+      "tip": "2",
+      "min": "6",
+      "rez": "9:11",
+      "akc": "1 Djurovic Novak pogodio slobodno bacanje"
+    },
+    {
+      "tip": "2",
+      "min": "6",
+      "rez": "9:10",
+      "akc": "0 Regoje Matija ušao umesto 35 Grubovic Maksim"
+    },
+    {
+      "tip": "1",
+      "min": "6",
+      "rez": "9:10",
+      "akc": "11 Djokovic Matija faul nad 1 Djurovic Novak"
+    },
+    {
+      "tip": "2",
+      "min": "6",
+      "rez": "9:10",
+      "akc": "14 Avramovic Todor osvojena lopta"
+    },
+    {
+      "tip": "1",
+      "min": "6",
+      "rez": "9:10",
+      "akc": "9 Djinovic Njegos izgubljena lopta (loše vođenje)"
+    },
+    {
+      "tip": "1",
+      "min": "6",
+      "rez": "9:10",
+      "akc": "11 Djokovic Matija skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "6",
+      "rez": "9:10",
+      "akc": "14 Avramovic Todor promašio slobodno bacanje"
+    },
+    {
+      "tip": "2",
+      "min": "6",
+      "rez": "9:10",
+      "akc": "12 Stojilkovic Djordje ušao umesto 17 Birisic Lazar"
+    },
+    {
+      "tip": "1",
+      "min": "6",
+      "rez": "9:10",
+      "akc": "11 Djokovic Matija ušao umesto 7 Kovac Matija"
+    },
+    {
+      "tip": "1",
+      "min": "6",
+      "rez": "9:10",
+      "akc": "9 Djinovic Njegos ušao umesto 4 Ruzicic Jovan"
+    },
+    {
+      "tip": "1",
+      "min": "6",
+      "rez": "9:10",
+      "akc": "15 Pikulic Vukasin faul nad 14 Avramovic Todor"
+    },
+    {
+      "tip": "2",
+      "min": "6",
+      "rez": "9:10",
+      "akc": "14 Avramovic Todor pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "6",
+      "rez": "9:8",
+      "akc": "17 Birisic Lazar skok u napadu"
+    },
+    {
+      "tip": "2",
+      "min": "6",
+      "rez": "9:8",
+      "akc": "35 Grubovic Maksim promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "6",
+      "rez": "9:8",
+      "akc": "17 Birisic Lazar skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "6",
+      "rez": "9:8",
+      "akc": "10 Petrovic Petar promašio za 3 poena (poz. 2)"
+    },
+    {
+      "tip": "1",
+      "min": "6",
+      "rez": "9:8",
+      "akc": "15 Pikulic Vukasin osvojena lopta"
+    },
+    {
+      "tip": "2",
+      "min": "6",
+      "rez": "9:8",
+      "akc": "35 Grubovic Maksim izgubljena lopta (loše vođenje)"
+    },
+    {
+      "tip": "3",
+      "min": "6",
+      "rez": "9:8",
+      "akc": "minut: 6"
+    },
+    {
+      "tip": "1",
+      "min": "5",
+      "rez": "9:8",
+      "akc": "7 Kovac Matija asistencija"
+    },
+    {
+      "tip": "1",
+      "min": "5",
+      "rez": "9:8",
+      "akc": "10 Petrovic Petar pogodio za 3 poena (poz. 4)"
+    },
+    {
+      "tip": "3",
+      "min": "5",
+      "rez": "6:8",
+      "akc": "minut: 5"
+    },
+    {
+      "tip": "2",
+      "min": "4",
+      "rez": "6:8",
+      "akc": "35 Grubovic Maksim skok u napadu"
+    },
+    {
+      "tip": "2",
+      "min": "4",
+      "rez": "6:8",
+      "akc": "17 Birisic Lazar promašio slobodno bacanje"
+    },
+    {
+      "tip": "2",
+      "min": "4",
+      "rez": "6:8",
+      "akc": "17 Birisic Lazar promašio slobodno bacanje"
+    },
+    {
+      "tip": "2",
+      "min": "4",
+      "rez": "6:8",
+      "akc": "1 Djurovic Novak ušao umesto 9 Avlijas Ugljesa"
+    },
+    {
+      "tip": "1",
+      "min": "4",
+      "rez": "6:8",
+      "akc": "15 Pikulic Vukasin ušao umesto 12 Zivkovic Lazar"
+    },
+    {
+      "tip": "1",
+      "min": "4",
+      "rez": "6:8",
+      "akc": "7 Kovac Matija faul nad 17 Birisic Lazar"
+    },
+    {
+      "tip": "2",
+      "min": "4",
+      "rez": "6:8",
+      "akc": "14 Avramovic Todor skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "4",
+      "rez": "6:8",
+      "akc": "4 Ruzicic Jovan promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "4",
+      "rez": "6:8",
+      "akc": "17 Birisic Lazar pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "4",
+      "rez": "6:6",
+      "akc": "17 Birisic Lazar skok u napadu"
+    },
+    {
+      "tip": "2",
+      "min": "4",
+      "rez": "6:6",
+      "akc": "9 Avlijas Ugljesa promašio za 2 poena (poz. 4)"
+    },
+    {
+      "tip": "2",
+      "min": "4",
+      "rez": "6:6",
+      "akc": "17 Birisic Lazar skok u napadu"
+    },
+    {
+      "tip": "2",
+      "min": "4",
+      "rez": "6:6",
+      "akc": "9 Avlijas Ugljesa promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "3",
+      "min": "4",
+      "rez": "6:6",
+      "akc": "minut: 4"
+    },
+    {
+      "tip": "1",
+      "min": "3",
+      "rez": "6:6",
+      "akc": "8 Tatic Vojin pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "3",
+      "rez": "4:6",
+      "akc": "8 Tatic Vojin skok u napadu"
+    },
+    {
+      "tip": "1",
+      "min": "3",
+      "rez": "4:6",
+      "akc": "10 Petrovic Petar promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "3",
+      "rez": "4:6",
+      "akc": "10 Petrovic Petar osvojena lopta"
+    },
+    {
+      "tip": "2",
+      "min": "3",
+      "rez": "4:6",
+      "akc": "9 Avlijas Ugljesa izgubljena lopta (loše vođenje)"
+    },
+    {
+      "tip": "2",
+      "min": "3",
+      "rez": "4:6",
+      "akc": "35 Grubovic Maksim ušao umesto 10 Petrov Mihailo"
+    },
+    {
+      "tip": "2",
+      "min": "3",
+      "rez": "4:6",
+      "akc": "7 Djordjevic Relja ušao umesto 0 Regoje Matija"
+    },
+    {
+      "tip": "2",
+      "min": "3",
+      "rez": "4:6",
+      "akc": "timski skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "3",
+      "rez": "4:6",
+      "akc": "4 Ruzicic Jovan promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "3",
+      "rez": "4:6",
+      "akc": "4 Ruzicic Jovan skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "3",
+      "rez": "4:6",
+      "akc": "0 Regoje Matija promašio za 3 poena (poz. 3)"
+    },
+    {
+      "tip": "2",
+      "min": "3",
+      "rez": "4:6",
+      "akc": "17 Birisic Lazar osvojena lopta"
+    },
+    {
+      "tip": "1",
+      "min": "3",
+      "rez": "4:6",
+      "akc": "12 Zivkovic Lazar izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "1",
+      "min": "3",
+      "rez": "4:6",
+      "akc": "12 Zivkovic Lazar skok u napadu"
+    },
+    {
+      "tip": "1",
+      "min": "3",
+      "rez": "4:6",
+      "akc": "4 Ruzicic Jovan promašio za 3 poena (poz. 4)"
+    },
+    {
+      "tip": "3",
+      "min": "3",
+      "rez": "4:6",
+      "akc": "minut: 3"
+    },
+    {
+      "tip": "1",
+      "min": "2",
+      "rez": "4:6",
+      "akc": "7 Kovac Matija skok u odbrani"
+    },
+    {
+      "tip": "2",
+      "min": "2",
+      "rez": "4:6",
+      "akc": "10 Petrov Mihailo promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "2",
+      "rez": "4:6",
+      "akc": "10 Petrovic Petar pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "2",
+      "rez": "2:6",
+      "akc": "0 Regoje Matija pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "1",
+      "min": "2",
+      "rez": "2:4",
+      "akc": "8 Tatic Vojin faul nad 17 Birisic Lazar"
+    },
+    {
+      "tip": "2",
+      "min": "2",
+      "rez": "2:4",
+      "akc": "10 Petrov Mihailo skok u odbrani"
+    },
+    {
+      "tip": "1",
+      "min": "2",
+      "rez": "2:4",
+      "akc": "8 Tatic Vojin promašio za 3 poena (poz. 4)"
+    },
+    {
+      "tip": "1",
+      "min": "2",
+      "rez": "2:4",
+      "akc": "7 Kovac Matija osvojena lopta"
+    },
+    {
+      "tip": "2",
+      "min": "2",
+      "rez": "2:4",
+      "akc": "9 Avlijas Ugljesa izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "2",
+      "min": "2",
+      "rez": "2:4",
+      "akc": "9 Avlijas Ugljesa skok u napadu"
+    },
+    {
+      "tip": "1",
+      "min": "2",
+      "rez": "2:4",
+      "akc": "10 Petrovic Petar blokada nad 9 Avlijas Ugljesa"
+    },
+    {
+      "tip": "2",
+      "min": "2",
+      "rez": "2:4",
+      "akc": "9 Avlijas Ugljesa promašio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "2",
+      "min": "2",
+      "rez": "2:4",
+      "akc": "9 Avlijas Ugljesa skok u napadu"
+    },
+    {
+      "tip": "2",
+      "min": "2",
+      "rez": "2:4",
+      "akc": "14 Avramovic Todor promašio za 3 poena (poz. 6)"
+    },
+    {
+      "tip": "3",
+      "min": "2",
+      "rez": "2:4",
+      "akc": "minut: 2"
+    },
+    {
+      "tip": "1",
+      "min": "1",
+      "rez": "2:4",
+      "akc": "8 Tatic Vojin pogodio slobodno bacanje"
+    },
+    {
+      "tip": "1",
+      "min": "1",
+      "rez": "1:4",
+      "akc": "7 Kovac Matija asistencija"
+    },
+    {
+      "tip": "1",
+      "min": "1",
+      "rez": "1:4",
+      "akc": "8 Tatic Vojin pogodio slobodno bacanje"
+    },
+    {
+      "tip": "1",
+      "min": "1",
+      "rez": "0:4",
+      "akc": "8 Tatic Vojin promašio slobodno bacanje"
+    },
+    {
+      "tip": "2",
+      "min": "1",
+      "rez": "0:4",
+      "akc": "9 Avlijas Ugljesa faul nad 8 Tatic Vojin"
+    },
+    {
+      "tip": "2",
+      "min": "1",
+      "rez": "0:4",
+      "akc": "9 Avlijas Ugljesa asistencija"
+    },
+    {
+      "tip": "2",
+      "min": "1",
+      "rez": "0:4",
+      "akc": "14 Avramovic Todor pogodio za 2 poena (poz. 4)"
+    },
+    {
+      "tip": "1",
+      "min": "1",
+      "rez": "0:2",
+      "akc": "4 Ruzicic Jovan izgubljena lopta (loše dodavanje)"
+    },
+    {
+      "tip": "2",
+      "min": "1",
+      "rez": "0:2",
+      "akc": "9 Avlijas Ugljesa pogodio za 2 poena (poz. 5)"
+    },
+    {
+      "tip": "3",
+      "min": "1",
+      "rez": "0:0",
+      "akc": "minut: 1"
+    },
+    {
+      "tip": "2",
+      "min": "0",
+      "rez": "0:0",
+      "akc": "0 Regoje Matija starter"
+    },
+    {
+      "tip": "2",
+      "min": "0",
+      "rez": "0:0",
+      "akc": "10 Petrov Mihailo starter"
+    },
+    {
+      "tip": "2",
+      "min": "0",
+      "rez": "0:0",
+      "akc": "17 Birisic Lazar starter"
+    },
+    {
+      "tip": "2",
+      "min": "0",
+      "rez": "0:0",
+      "akc": "14 Avramovic Todor starter"
+    },
+    {
+      "tip": "2",
+      "min": "0",
+      "rez": "0:0",
+      "akc": "9 Avlijas Ugljesa starter"
+    },
+    {
+      "tip": "1",
+      "min": "0",
+      "rez": "0:0",
+      "akc": "12 Zivkovic Lazar starter"
+    },
+    {
+      "tip": "1",
+      "min": "0",
+      "rez": "0:0",
+      "akc": "8 Tatic Vojin starter"
+    },
+    {
+      "tip": "1",
+      "min": "0",
+      "rez": "0:0",
+      "akc": "4 Ruzicic Jovan starter"
+    },
+    {
+      "tip": "1",
+      "min": "0",
+      "rez": "0:0",
+      "akc": "10 Petrovic Petar starter"
+    },
+    {
+      "tip": "1",
+      "min": "0",
+      "rez": "0:0",
+      "akc": "7 Kovac Matija starter"
+    },
+    {
+      "tip": "3",
+      "min": "0",
+      "rez": "0:0",
+      "akc": "početak utakmice"
+    }
+  ],
+  "bsv_statistics_available": false,
+  "bsv_sync": null,
+  "console_clock": {
+    "schemaVersion": 1,
+    "contestId": 18328,
+    "enabled": false,
+    "state": "disabled",
+    "source": null,
+    "protocol": null,
+    "available": false,
+    "gameClockTenths": null,
+    "shotClockSeconds": null,
+    "shotClockTenths": null,
+    "period": null,
+    "gameClockPrecision": null,
+    "shotClockPrecision": null,
+    "sampleReceivedAt": null,
+    "receivedAt": null,
+    "ageMs": null,
+    "staleAfterMs": 2000,
+    "remainingFreshMs": 0,
+    "recommendedPollMs": 5000
+  }
+}
