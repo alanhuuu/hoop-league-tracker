@@ -1,4 +1,4 @@
-"""Validated models for DScore schedules and box scores."""
+"""Validated models for DScore schedules, box scores and KSS leaderboards."""
 
 import re
 from datetime import datetime
@@ -25,10 +25,14 @@ from ingestion.normalization.translations import (
 )
 
 
+# Shared validation types
+
 PositiveInteger = Annotated[int, Field(strict=True, gt=0)]
 NonNegativeInteger = Annotated[int, Field(strict=True, ge=0)]
 NonBlankString = Annotated[str, StringConstraints(strict=True, pattern=r"\S")]
 
+
+# DScore schedules: leagues, teams, games and scores
 
 class GameStatus(str, Enum):
     COMPLETED = "completed"
@@ -163,6 +167,8 @@ class LeagueSchedule(BaseModel):
         return contests
 
 
+# Box-score statistics: shared fields and DScore value parsing
+
 def _parse_box_score_integer(value: object) -> object:
     if isinstance(value, str) and re.fullmatch(r"-?[0-9]+", value):
         return int(value)
@@ -237,6 +243,8 @@ class BoxScore(BaseModel):
         return self
 
 
+# DScore game box scores: players, teams and game details
+
 class PlayerBoxScore(BoxScore):
     player_id: BoxScoreId
     player_name: NonBlankString
@@ -302,3 +310,29 @@ class GameBoxScore(BaseModel):
         if len(player_ids) != len(set(player_ids)):
             raise ValueError("player IDs must be unique within a box score")
         return self
+
+
+# KSS leaderboards: player season statistics
+
+class KSSPlayerStats(BoxScore):
+    """One leaderboard row: player identity and cumulative statistics."""
+
+    player_id: PositiveInteger
+    player_name: NonBlankString
+    free_throw_percentage: float = Field(strict=True, ge=0, le=100)
+    two_point_percentage: float = Field(strict=True, ge=0, le=100)
+    three_point_percentage: float = Field(strict=True, ge=0, le=100)
+    field_goal_percentage: float = Field(strict=True, ge=0, le=100)
+    total_rebounds: NonNegativeInteger
+
+    @model_validator(mode="after")
+    def validate_rebounds(self) -> "KSSPlayerStats":
+        if self.total_rebounds != self.offensive_rebounds + self.defensive_rebounds:
+            raise ValueError("total rebounds must match offensive and defensive rebounds")
+        return self
+
+
+class KSSLeaderboard(BaseModel):
+    """Player rows in the order reported by the KSS leaderboard."""
+
+    players: list[KSSPlayerStats]
