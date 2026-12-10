@@ -9,8 +9,8 @@ import pytest
 from pydantic import ValidationError
 
 from ingestion.models import BoxScore, Game, GameStatus, League, LeagueSchedule, Score, Team
-from ingestion.parsers import games, players, teams
-from ingestion.parsers.boxscore import parse_box_score
+from ingestion.parsers import games_parser, players_parser, teams_parser
+from ingestion.parsers.boxscore_parser import parse_box_score
 
 
 @pytest.fixture
@@ -73,10 +73,10 @@ def test_parse_box_score_reports_invalid_starter(statistics_json: bytes, value: 
 
 
 def test_parser_modules_are_available() -> None:
-    assert [module.__name__ for module in (players, teams, games)] == [
-        "ingestion.parsers.players",
-        "ingestion.parsers.teams",
-        "ingestion.parsers.games",
+    assert [module.__name__ for module in (players_parser, teams_parser, games_parser)] == [
+        "ingestion.parsers.players_parser",
+        "ingestion.parsers.teams_parser",
+        "ingestion.parsers.games_parser",
     ]
 
 
@@ -89,7 +89,7 @@ def test_parse_schedule_builds_nested_models(schedule_json: str, input_format: s
         "bytearray": bytearray(schedule_json, "utf-8"),
     }[input_format]
 
-    schedule = games.parse_schedule(payload)
+    schedule = games_parser.parse_schedule(payload)
 
     assert isinstance(schedule, LeagueSchedule)
     assert isinstance(schedule.league, League)
@@ -156,7 +156,7 @@ def test_parse_schedule_builds_nested_models(schedule_json: str, input_format: s
 
 
 def test_parse_schedule_classifies_full_fixture(schedule_json: str) -> None:
-    schedule = games.parse_schedule(schedule_json)
+    schedule = games_parser.parse_schedule(schedule_json)
 
     assert sum(
         game.status is GameStatus.COMPLETED for game in schedule.contests
@@ -170,7 +170,7 @@ def test_parse_schedule_preserves_input(schedule_json: str) -> None:
     payload = json.loads(schedule_json)
     original = copy.deepcopy(payload)
 
-    games.parse_schedule(payload)
+    games_parser.parse_schedule(payload)
 
     assert payload == original
 
@@ -183,7 +183,7 @@ def test_parse_schedule_rejects_entire_invalid_schedule(
     payload["contests"][1]["score"]["A1"] = -1
 
     with pytest.raises(ValidationError) as exc:
-        games.parse_schedule(json.dumps(payload) if as_json else payload)
+        games_parser.parse_schedule(json.dumps(payload) if as_json else payload)
 
     assert exc.value.errors()[0]["loc"] == ("A1",)
 
@@ -191,20 +191,20 @@ def test_parse_schedule_rejects_entire_invalid_schedule(
 @pytest.mark.parametrize("payload", ["{", b"{", bytearray(b"{")])
 def test_parse_schedule_rejects_malformed_json(payload: object) -> None:
     with pytest.raises(json.JSONDecodeError):
-        games.parse_schedule(payload)
+        games_parser.parse_schedule(payload)
 
 
 @pytest.mark.parametrize("payload", [None, [], "null", "[]"])
 def test_parse_schedule_rejects_invalid_response_shapes(payload: object) -> None:
     with pytest.raises(TypeError):
-        games.parse_schedule(payload)
+        games_parser.parse_schedule(payload)
 
 
 def test_parse_schedule_allows_empty_schedule(schedule_json: str) -> None:
     payload = json.loads(schedule_json)
     payload["contests"] = []
 
-    schedule = games.parse_schedule(payload)
+    schedule = games_parser.parse_schedule(payload)
 
     assert schedule.league.id == 290
     assert schedule.contests == []
@@ -216,7 +216,7 @@ def test_parse_schedule_requires_root_keys(schedule_json: str, key: str) -> None
     del payload[key]
 
     with pytest.raises(KeyError) as exc:
-        games.parse_schedule(payload)
+        games_parser.parse_schedule(payload)
 
     assert exc.value.args == (key,)
 
@@ -227,7 +227,7 @@ def test_parse_schedule_requires_nested_contest_keys(schedule_json: str, key: st
     del payload["contests"][0][key]
 
     with pytest.raises(KeyError) as exc:
-        games.parse_schedule(payload)
+        games_parser.parse_schedule(payload)
 
     assert exc.value.args == (key,)
 
@@ -238,7 +238,7 @@ def test_parse_schedule_requires_period_keys(schedule_json: str, key: str) -> No
     del payload["contests"][0]["score"][key]
 
     with pytest.raises(KeyError) as exc:
-        games.parse_schedule(payload)
+        games_parser.parse_schedule(payload)
 
     assert exc.value.args == (key,)
 
@@ -249,7 +249,7 @@ def test_parse_schedule_requires_contests_array(schedule_json: str, contests: ob
     payload["contests"] = contests
 
     with pytest.raises(TypeError, match="contests must be a JSON array"):
-        games.parse_schedule(payload)
+        games_parser.parse_schedule(payload)
 
 
 def test_parse_schedule_preserves_optional_values_and_ignores_metadata(schedule_json: str) -> None:
@@ -264,7 +264,7 @@ def test_parse_schedule_preserves_optional_values_and_ignores_metadata(schedule_
     payload["extra_metadata"] = {"league": {"id": 999}}
     contest["extra_metadata"] = {"score": {"A1": 999}}
 
-    schedule = games.parse_schedule(payload)
+    schedule = games_parser.parse_schedule(payload)
 
     assert schedule.league.genius_competition_id == 123
     game = schedule.contests[0]
@@ -286,7 +286,7 @@ def test_parse_schedule_defaults_only_optional_fields(schedule_json: str) -> Non
     del contest["first_team"]["logo"]
     del contest["second_team"]["logo"]
 
-    schedule = games.parse_schedule(payload)
+    schedule = games_parser.parse_schedule(payload)
 
     assert schedule.league.kss_live_slug is None
     assert schedule.league.genius_competition_id is None
@@ -303,7 +303,7 @@ def test_parse_schedule_still_checks_cross_field_consistency(schedule_json: str)
     payload["contests"][0]["first_team_id"] = 999
 
     with pytest.raises(ValidationError, match="first_team_id does not match"):
-        games.parse_schedule(payload)
+        games_parser.parse_schedule(payload)
 
 
 def test_parse_schedule_still_rejects_duplicate_contests(schedule_json: str) -> None:
@@ -311,4 +311,4 @@ def test_parse_schedule_still_rejects_duplicate_contests(schedule_json: str) -> 
     payload["contests"].append(copy.deepcopy(payload["contests"][0]))
 
     with pytest.raises(ValidationError, match="contest IDs must be unique"):
-        games.parse_schedule(payload)
+        games_parser.parse_schedule(payload)

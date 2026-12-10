@@ -4,7 +4,7 @@ import json
 from typing import Any
 
 from ingestion.models import Game, League, LeagueSchedule, Score
-from ingestion.parsers.teams import parse_team
+from ingestion.parsers.teams_parser import parse_team
 
 
 def _parse_score(data: dict[str, Any]) -> Score:

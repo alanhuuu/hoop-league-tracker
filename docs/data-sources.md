@@ -33,7 +33,7 @@ These are observed web application endpoints. The checks used ordinary HTTPS GET
 Parse the client's raw response into the Pydantic models in `ingestion.models`:
 
 ```python
-from ingestion.parsers.games import parse_schedule
+from ingestion.parsers.games_parser import parse_schedule
 from ingestion.sources.dscore import DScoreClient
 
 schedule = parse_schedule(DScoreClient().get_schedule(290))
