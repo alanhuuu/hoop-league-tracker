@@ -1,13 +1,13 @@
-"""Parse KSS leaderboard HTML into validated player statistics."""
+"""Parse KSS leaderboard HTML into validated cumulative player total count stats."""
 
 from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup, Tag
 
-from ingestion.models import KSSLeaderboard, KSSPlayerStats
+from ingestion.models import KSSLeaderboard, KSSPlayerTotalCountStats
 
 
-def _parse_player_stats(row: Tag) -> KSSPlayerStats:
+def _parse_player_total_count_stats(row: Tag) -> KSSPlayerTotalCountStats:
     cells = row.find_all("td", recursive=False)
     if len(cells) != 17:
         raise ValueError("KSS player rows must contain 17 cells")
@@ -29,7 +29,7 @@ def _parse_player_stats(row: Tag) -> KSSPlayerStats:
     blocks, blocks_received = map(int, values[14].split("/"))
     fouls_committed, fouls_drawn = map(int, values[15].split("/"))
 
-    return KSSPlayerStats(
+    return KSSPlayerTotalCountStats(
         player_id=int(player_ids[0]),
         player_name=player_stat_link.get_text(" ", strip=True),
         efficiency_index=int(values[1]),
@@ -61,7 +61,7 @@ def _parse_player_stats(row: Tag) -> KSSPlayerStats:
 
 
 def parse_kss_leaderboard(html: str) -> KSSLeaderboard:
-    """Parse leaderboard HTML, raising on missing structure or invalid player rows."""
+    """Parse cumulative total count stats, raising on missing structure or invalid player rows."""
     soup = BeautifulSoup(html, "html.parser")
     table = soup.select_one("table.table-stats")
     body = table.find("tbody", recursive=False) if table is not None else None
@@ -69,5 +69,5 @@ def parse_kss_leaderboard(html: str) -> KSSLeaderboard:
         raise ValueError("KSS leaderboard table or tbody is missing")
 
     return KSSLeaderboard(
-        players=[_parse_player_stats(row) for row in body.find_all("tr", recursive=False)]
+        total_count_stats=[_parse_player_total_count_stats(row) for row in body.find_all("tr", recursive=False)]
     )

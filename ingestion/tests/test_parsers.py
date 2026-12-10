@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from ingestion.models import BoxScore, Game, GameStatus, KSSLeaderboard, KSSPlayerStats, League, LeagueSchedule, Score, Team
+from ingestion.models import BoxScore, Game, GameStatus, KSSLeaderboard, KSSPlayerTotalCountStats, League, LeagueSchedule, Score, Team
 from ingestion.parsers import games_parser, players_parser, teams_parser
 from ingestion.parsers.boxscore_parser import parse_box_score
 
@@ -32,15 +32,15 @@ def kss_html() -> str:
     return path.read_text(encoding="utf-8")
 
 
-def test_parse_kss_leaderboard_maps_all_player_stats(kss_html: str) -> None:
+def test_parse_kss_leaderboard_maps_all_total_count_stats(kss_html: str) -> None:
     leaderboard = players_parser.parse_kss_leaderboard(kss_html)
 
     assert isinstance(leaderboard, KSSLeaderboard)
-    assert len(leaderboard.players) == 173
-    assert [player.player_id for player in leaderboard.players[:2]] == [15, 36]
-    player = leaderboard.players[0]
-    assert isinstance(player, KSSPlayerStats)
-    assert player.model_dump() == {
+    assert len(leaderboard.total_count_stats) == 173
+    assert [total_count_stats.player_id for total_count_stats in leaderboard.total_count_stats[:2]] == [15, 36]
+    total_count_stats = leaderboard.total_count_stats[0]
+    assert isinstance(total_count_stats, KSSPlayerTotalCountStats)
+    assert total_count_stats.model_dump() == {
         "player_id": 15,
         "player_name": "Avdalovic Marko",
         "minutes": 174,
@@ -73,8 +73,8 @@ def test_parse_kss_leaderboard_maps_all_player_stats(kss_html: str) -> None:
 
 def test_parse_kss_leaderboard_handles_entities_and_nested_text(kss_html: str) -> None:
     html = kss_html.replace("Avdalovic Marko", "  <span>Željko</span> &amp; Marko  ")
-    player = players_parser.parse_kss_leaderboard(html).players[0]
-    assert player.player_name == "Željko & Marko"
+    total_count_stats = players_parser.parse_kss_leaderboard(html).total_count_stats[0]
+    assert total_count_stats.player_name == "Željko & Marko"
 
 
 def test_parse_kss_leaderboard_preserves_zeros_and_negative_efficiency() -> None:
@@ -87,10 +87,10 @@ def test_parse_kss_leaderboard_preserves_zeros_and_negative_efficiency() -> None
     row = "<tr>" + "".join(f"<td>{value}</td>" for value in cells) + "</tr>"
     html = f"<table class='table-stats'><tbody>{row}</tbody></table>"
 
-    player = players_parser.parse_kss_leaderboard(html).players[0]
-    assert player.efficiency_index == -1
-    assert player.points == player.minutes == player.total_rebounds == 0
-    assert player.field_goal_percentage == 0
+    total_count_stats = players_parser.parse_kss_leaderboard(html).total_count_stats[0]
+    assert total_count_stats.efficiency_index == -1
+    assert total_count_stats.points == total_count_stats.minutes == total_count_stats.total_rebounds == 0
+    assert total_count_stats.field_goal_percentage == 0
 
 
 @pytest.mark.parametrize("html", ["", "<html>Access denied</html>", "<table class='table-stats'></table>"])
@@ -122,7 +122,7 @@ def test_parse_kss_leaderboard_applies_model_validation(kss_html: str) -> None:
 
 def test_parse_kss_leaderboard_allows_empty_table() -> None:
     html = "<table class='table-stats'><tbody></tbody></table>"
-    assert players_parser.parse_kss_leaderboard(html).players == []
+    assert players_parser.parse_kss_leaderboard(html).total_count_stats == []
 
 
 def test_parse_box_score_translates_players_and_team_totals(statistics_json: bytes) -> None:

@@ -312,10 +312,10 @@ class GameBoxScore(BaseModel):
         return self
 
 
-# KSS leaderboards: player season statistics
+# KSS leaderboards: cumulative player total count stats
 
-class KSSPlayerStats(BoxScore):
-    """One leaderboard row: player identity and cumulative statistics."""
+class KSSPlayerTotalCountStats(BoxScore):
+    """Player identity, cumulative counts and minutes, and shooting percentages."""
 
     player_id: PositiveInteger
     player_name: NonBlankString
@@ -326,13 +326,13 @@ class KSSPlayerStats(BoxScore):
     total_rebounds: NonNegativeInteger
 
     @model_validator(mode="after")
-    def validate_rebounds(self) -> "KSSPlayerStats":
+    def validate_rebounds(self) -> "KSSPlayerTotalCountStats":
         if self.total_rebounds != self.offensive_rebounds + self.defensive_rebounds:
             raise ValueError("total rebounds must match offensive and defensive rebounds")
         return self
 
 
 class KSSLeaderboard(BaseModel):
-    """Player rows in the order reported by the KSS leaderboard."""
+    """Cumulative player total count stats in the order reported by the KSS leaderboard."""
 
-    players: list[KSSPlayerStats]
+    total_count_stats: list[KSSPlayerTotalCountStats]
