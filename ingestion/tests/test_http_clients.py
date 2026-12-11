@@ -1,5 +1,6 @@
 """Exercise source requests and shared retry behavior without network access."""
 
+import copy
 from pathlib import Path
 from urllib.parse import parse_qs
 
@@ -8,6 +9,7 @@ import pytest
 from bs4 import BeautifulSoup
 
 from ingestion import http_client
+from ingestion.models import PlayerSeasonStats
 from ingestion.sources.dscore import DScoreClient
 from ingestion.sources.kss_live import KSSClient
 from ingestion.player_stats import fetch_player_season_stats
@@ -57,6 +59,10 @@ def test_fetch_player_season_stats_uses_discovery_and_individual_summaries(mock_
             # Discovery must not take statistics from this page.
             for cell in row.find_all("td")[1:]:
                 cell.string = "unavailable"
+    # A repeated discovery row must not cause another player request or record.
+    leaderboard.select_one("table.table-stats tbody").append(
+        copy.deepcopy(leaderboard.select_one("table.table-stats tbody tr"))
+    )
 
     player_html = (fixtures / "kss_player_15.html").read_text(encoding="utf-8")
     # Model a listed player with no appearances using a modified test response.
@@ -68,10 +74,14 @@ def test_fetch_player_season_stats_uses_discovery_and_individual_summaries(mock_
         for cell in row.find_all("td")[1:]:
             cell.string = "/".join("0" for _ in cell.get_text().split("/"))
     requested_ids = []
+    leaderboard_requests = []
 
     def handler(request):
         if request.method == "POST":
+            assert request.url.path == "/s2627/kls/statistika_igraci.php"
+            leaderboard_requests.append(request)
             return httpx.Response(200, text=str(leaderboard))
+        assert request.method == "GET"
         assert request.url.path == "/s2627/kls/igrac_stat.php"
         player_id = int(request.url.params["igrac"])
         requested_ids.append(player_id)
@@ -81,15 +91,71 @@ def test_fetch_player_season_stats_uses_discovery_and_individual_summaries(mock_
     mock_http(handler)
     snapshots = fetch_player_season_stats(league_id=290, season="2026-27")
 
+    assert len(leaderboard_requests) == 1
     assert requested_ids == [15, 105]
+    assert all(isinstance(snapshot, PlayerSeasonStats) for snapshot in snapshots)
     assert [(snapshot.player_id, snapshot.league_id, snapshot.season) for snapshot in snapshots] == [
         (15, 290, "2026-27"), (105, 290, "2026-27"),
     ]
     assert snapshots[0].totals.points == 108
     assert snapshots[0].averages.points == 18
+    assert snapshots[0].player_name == "Avdalovic Marko"
+    assert snapshots[0].team_name == "MEGA SUPER"
+    assert [game.kss_live_id for game in snapshots[0].games] == [2, 12, 13, 24, 26, 35]
+    assert snapshots[0].totals.total_rebounds == 69
     assert snapshots[1].player_name == "Krsmanovic Kosta"
     assert snapshots[1].games_played == snapshots[1].totals.points == 0
     assert snapshots[1].games == []
+
+
+def test_fetch_player_season_stats_returns_empty_list_for_empty_leaderboard(mock_http):
+    requests = []
+
+    def handler(request):
+        requests.append(request)
+        assert request.method == "POST"
+        return httpx.Response(200, text="<table class='table-stats'><tbody></tbody></table>")
+
+    mock_http(handler)
+
+    assert fetch_player_season_stats(league_id=290, season="2026-27") == []
+    assert len(requests) == 1
+
+
+@pytest.mark.parametrize("stage, failure, error, message", [
+    ("leaderboard", "http", httpx.HTTPStatusError, "404"),
+    ("leaderboard", "html", ValueError, "leaderboard table or tbody is missing"),
+    ("player", "http", httpx.HTTPStatusError, "404"),
+    ("player", "html", ValueError, "heading, table body or footer is missing"),
+    ("player", "stats", ValueError, "points must match made shots"),
+])
+def test_fetch_player_season_stats_stops_on_failure(mock_http, stage, failure, error, message):
+    player_html = (Path(__file__).parent / "fixtures" / "kss_player_15.html").read_text(encoding="utf-8")
+    leaderboard = """<table class='table-stats'><tbody>
+        <tr><td><a href='igrac_stat.php?igrac=15'>Player A</a></td></tr>
+        <tr><td><a href='igrac_stat.php?igrac=105'>Player B</a></td></tr>
+        <tr><td><a href='igrac_stat.php?igrac=109'>Player C</a></td></tr>
+    </tbody></table>"""
+    requested = []
+
+    def handler(request):
+        is_leaderboard = request.method == "POST"
+        player_id = None if is_leaderboard else int(request.url.params["igrac"])
+        requested.append("leaderboard" if is_leaderboard else player_id)
+        if (stage == "leaderboard" and is_leaderboard) or (stage == "player" and player_id == 105):
+            if failure == "http":
+                return httpx.Response(404)
+            if failure == "stats":
+                return httpx.Response(200, text=player_html.replace("<td>108</td>", "<td>109</td>"))
+            return httpx.Response(200, text="<html>Unavailable</html>")
+        return httpx.Response(200, text=leaderboard if is_leaderboard else player_html)
+
+    mock_http(handler)
+
+    with pytest.raises(error, match=message):
+        fetch_player_season_stats(league_id=290, season="2026-27")
+
+    assert requested == (["leaderboard"] if stage == "leaderboard" else ["leaderboard", 15, 105])
 
 
 def test_kss_individual_request_needs_only_player_id(mock_http):

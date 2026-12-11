@@ -245,8 +245,9 @@ print(snapshot.totals.points, snapshot.averages.points)
 
 `parse_league_players` reads the expanded leaderboard and returns a plain
 `dict[int, str]` mapping player IDs to names, including listed players with zero
-statistics. It ignores the statistical columns and requires unique positive IDs
-and nonblank names. `KSSClient.get_league_player_stats()` requests the expanded
+statistics. It ignores the statistical columns and requires positive IDs and
+nonblank names. Repeated IDs are deduplicated, keeping the first name and
+discovery order. `KSSClient.get_league_player_stats()` requests the expanded
 page with `max_broj=999`; the full saved response is retained as
 `ingestion/tests/fixtures/kss_leaderboard.html`.
 
@@ -260,7 +261,10 @@ snapshots = fetch_player_season_stats(league_id=290, season="2026-27")
 ```
 
 This returns one `PlayerSeasonStats` per discovered player, with statistics from
-their individual page. It does not fetch DScore box scores to discover players.
+their individual page. Each unique player ID is fetched once, sequentially in
+leaderboard order. An empty leaderboard returns an empty list. HTTP and parsing
+errors propagate immediately, so a failed run does not return a partial list.
+It does not fetch DScore box scores to discover players.
 League and season context are supplied by the caller; the KSS client currently
 targets only the 2026–27 Triglav KLS competition. Cross-season identity remains
 unverified.

@@ -14,7 +14,7 @@ from ingestion.models import (
 
 
 def parse_league_players(html: str) -> dict[int, str]:
-    """Return player IDs and names from the leaderboard, ignoring its statistics."""
+    """Return unique player IDs and first-seen names, ignoring leaderboard stats."""
     soup = BeautifulSoup(html, "html.parser")
     table = soup.select_one("table.table-stats")
     body = table.find("tbody", recursive=False) if table is not None else None
@@ -34,9 +34,7 @@ def parse_league_players(html: str) -> dict[int, str]:
         player_name = link.get_text(" ", strip=True)
         if player_id <= 0 or not player_name:
             raise ValueError("KSS player ID must be positive and name must not be blank")
-        if player_id in players:
-            raise ValueError("KSS leaderboard player IDs must be unique")
-        players[player_id] = player_name
+        players.setdefault(player_id, player_name)
     return players
 
 

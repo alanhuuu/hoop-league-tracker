@@ -79,9 +79,17 @@ def test_parse_league_players_rejects_invalid_identity(link: str) -> None:
         players_parser.parse_league_players(html)
 
 
-def test_parse_league_players_rejects_duplicate_ids(kss_leaderboard_html: str) -> None:
-    with pytest.raises(ValueError, match="IDs must be unique"):
-        players_parser.parse_league_players(kss_leaderboard_html.replace("igrac=36&", "igrac=15&"))
+def test_parse_league_players_deduplicates_ids_and_keeps_first_name(kss_leaderboard_html: str) -> None:
+    expected = players_parser.parse_league_players(kss_leaderboard_html)
+    del expected[36]
+
+    players = players_parser.parse_league_players(
+        kss_leaderboard_html.replace("igrac=36&", "igrac=15&")
+    )
+
+    assert players == expected
+    assert list(players)[0] == 15
+    assert players[15] == "Avdalovic Marko"
 
 
 def test_parse_league_players_allows_empty_table() -> None:

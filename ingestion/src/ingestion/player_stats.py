@@ -6,7 +6,11 @@ from ingestion.sources.kss_live import KSSClient
 
 
 def fetch_player_season_stats(*, league_id: int, season: str) -> list[PlayerSeasonStats]:
-    """Discover listed KSS players and fetch each one's published season snapshot."""
+    """Fetch one normalized snapshot per unique player, in leaderboard order.
+
+    Fetch and parse pages sequentially. HTTP and validation errors propagate;
+    an empty leaderboard returns an empty list.
+    """
     client = KSSClient()
     players = parse_league_players(client.get_league_player_stats())
     return [
