@@ -10,7 +10,7 @@ class KSSClient:
     """Fetch raw KSS HTML using the shared HTTP client."""
 
     def get_league_player_stats(self) -> str:
-        """Return the expanded leaderboard for all played rounds (up to 999 players)."""
+        """Return the expanded leaderboard HTML for player discovery."""
         return request(
             "POST",
             f"{_BASE_URL}/statistika_igraci.php",

@@ -6,9 +6,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
+from bs4 import BeautifulSoup
 from pydantic import ValidationError
 
-from ingestion.models import BoxScore, Game, GameStatus, KSSLeaderboard, KSSPlayerTotalCountStats, League, LeagueSchedule, Score, Team
+from ingestion.models import BoxScore, Game, GameStatus, League, LeagueSchedule, Score, Team
 from ingestion.parsers import games_parser, players_parser, teams_parser
 from ingestion.parsers.boxscore_parser import parse_box_score
 
@@ -27,102 +28,171 @@ def statistics_json() -> bytes:
 
 @pytest.fixture
 def kss_html() -> str:
-    # Unmodified December 10, 2026 POST response with max_broj=999.
+    path = Path(__file__).parent / "fixtures" / "kss_player_15.html"
+    return path.read_text(encoding="utf-8")
+
+
+@pytest.fixture
+def kss_leaderboard_html() -> str:
     path = Path(__file__).parent / "fixtures" / "kss_leaderboard.html"
     return path.read_text(encoding="utf-8")
 
 
-def test_parse_kss_leaderboard_maps_all_total_count_stats(kss_html: str) -> None:
-    leaderboard = players_parser.parse_kss_leaderboard(kss_html)
+def test_parse_league_players_includes_zero_stat_players(kss_leaderboard_html: str) -> None:
+    players = players_parser.parse_league_players(kss_leaderboard_html)
 
-    assert isinstance(leaderboard, KSSLeaderboard)
-    assert len(leaderboard.total_count_stats) == 173
-    assert [total_count_stats.player_id for total_count_stats in leaderboard.total_count_stats[:2]] == [15, 36]
-    total_count_stats = leaderboard.total_count_stats[0]
-    assert isinstance(total_count_stats, KSSPlayerTotalCountStats)
-    assert total_count_stats.model_dump() == {
-        "player_id": 15,
-        "player_name": "Avdalovic Marko",
-        "minutes": 174,
-        "points": 108,
-        "efficiency_index": 167,
-        "free_throws_made": 18,
-        "free_throws_attempted": 29,
-        "free_throw_percentage": 62.1,
-        "two_pointers_made": 42,
-        "two_pointers_attempted": 57,
-        "two_point_percentage": 73.7,
-        "three_pointers_made": 2,
-        "three_pointers_attempted": 10,
-        "three_point_percentage": 20,
-        "field_goals_made": 44,
-        "field_goals_attempted": 67,
-        "field_goal_percentage": 65.7,
-        "offensive_rebounds": 28,
-        "defensive_rebounds": 41,
-        "total_rebounds": 69,
-        "steals": 8,
-        "turnovers": 16,
-        "assists": 21,
-        "blocks": 2,
-        "blocks_received": 1,
-        "fouls_committed": 12,
-        "fouls_drawn": 22,
-    }
+    assert len(players) == 173
+    assert list(players.items())[:2] == [(15, "Avdalovic Marko"), (36, "Ustic Jovan")]
+    assert players[105] == "Krsmanovic Kosta"
+    assert players[109] == "Pesic Nikola"
 
 
-def test_parse_kss_leaderboard_handles_entities_and_nested_text(kss_html: str) -> None:
-    html = kss_html.replace("Avdalovic Marko", "  <span>Željko</span> &amp; Marko  ")
-    total_count_stats = players_parser.parse_kss_leaderboard(html).total_count_stats[0]
-    assert total_count_stats.player_name == "Željko & Marko"
+def test_parse_league_players_ignores_stats_and_handles_nested_names(kss_leaderboard_html: str) -> None:
+    soup = BeautifulSoup(kss_leaderboard_html, "html.parser")
+    for row in soup.select("table.table-stats tbody tr"):
+        for cell in row.find_all("td", recursive=False)[1:]:
+            cell.decompose()
+    html = str(soup).replace("Avdalovic Marko", "<span>Željko</span> &amp; Marko")
 
+    players = players_parser.parse_league_players(html)
 
-def test_parse_kss_leaderboard_preserves_zeros_and_negative_efficiency() -> None:
-    cells = ["<a href='igrac_stat.php?igrac=2'>Player</a>", "-1"] + ["0"] * 15
-    for index, value in {
-        3: "0/0", 5: "0/0", 7: "0/0", 9: "0/0", 11: "0/0/0",
-        12: "0/0", 14: "0/0", 15: "0/0",
-    }.items():
-        cells[index] = value
-    row = "<tr>" + "".join(f"<td>{value}</td>" for value in cells) + "</tr>"
-    html = f"<table class='table-stats'><tbody>{row}</tbody></table>"
-
-    total_count_stats = players_parser.parse_kss_leaderboard(html).total_count_stats[0]
-    assert total_count_stats.efficiency_index == -1
-    assert total_count_stats.points == total_count_stats.minutes == total_count_stats.total_rebounds == 0
-    assert total_count_stats.field_goal_percentage == 0
+    assert len(players) == 173
+    assert players[15] == "Željko & Marko"
 
 
 @pytest.mark.parametrize("html", ["", "<html>Access denied</html>", "<table class='table-stats'></table>"])
-def test_parse_kss_leaderboard_requires_table_body(html: str) -> None:
+def test_parse_league_players_requires_table_body(html: str) -> None:
     with pytest.raises(ValueError, match="table or tbody is missing"):
-        players_parser.parse_kss_leaderboard(html)
+        players_parser.parse_league_players(html)
+
+
+@pytest.mark.parametrize("link", [
+    "", "<a>Player</a>", "<a href='igrac_stat.php'>Player</a>",
+    "<a href='igrac_stat.php?igrac=1&igrac=2'>Player</a>",
+    "<a href='igrac_stat.php?igrac=0'>Player</a>",
+    "<a href='igrac_stat.php?igrac=unknown'>Player</a>",
+    "<a href='igrac_stat.php?igrac=1'> </a>",
+])
+def test_parse_league_players_rejects_invalid_identity(link: str) -> None:
+    html = f"<table class='table-stats'><tbody><tr><td>{link}</td></tr></tbody></table>"
+    with pytest.raises(ValueError):
+        players_parser.parse_league_players(html)
+
+
+def test_parse_league_players_rejects_duplicate_ids(kss_leaderboard_html: str) -> None:
+    with pytest.raises(ValueError, match="IDs must be unique"):
+        players_parser.parse_league_players(kss_leaderboard_html.replace("igrac=36&", "igrac=15&"))
+
+
+def test_parse_league_players_allows_empty_table() -> None:
+    assert players_parser.parse_league_players("<table class='table-stats'><tbody></tbody></table>") == {}
+
+
+def test_parse_player_stats_maps_games_totals_and_averages(kss_html: str) -> None:
+    snapshot = players_parser.parse_player_stats(
+        kss_html, 15, league_id=290, season="2026-27"
+    )
+
+    assert snapshot.player_id == 15
+    assert snapshot.player_name == "Avdalovic Marko"
+    assert (snapshot.league_id, snapshot.season, snapshot.team_name) == (
+        290, "2026-27", "MEGA SUPER"
+    )
+    assert snapshot.games_played == len(snapshot.games) == 6
+    assert [game.kss_live_id for game in snapshot.games] == [2, 12, 13, 24, 26, 35]
+    first = snapshot.games[0]
+    assert (first.matchup, first.points, first.minutes) == ("MEG-VOJ", 14, 28)
+    assert (first.free_throws_made, first.free_throws_attempted) == (2, 3)
+    assert (first.offensive_rebounds, first.defensive_rebounds, first.total_rebounds) == (6, 3, 9)
+    assert snapshot.totals.model_dump() == {
+        "minutes": 174, "points": 108, "efficiency_index": 167,
+        "free_throws_made": 18, "free_throws_attempted": 29, "free_throw_percentage": 62,
+        "two_pointers_made": 42, "two_pointers_attempted": 57, "two_point_percentage": 74,
+        "three_pointers_made": 2, "three_pointers_attempted": 10, "three_point_percentage": 20,
+        "field_goals_made": 44, "field_goals_attempted": 67, "field_goal_percentage": 66,
+        "offensive_rebounds": 28, "defensive_rebounds": 41, "total_rebounds": 69,
+        "steals": 8, "turnovers": 16, "assists": 21,
+        "blocks": 2, "blocks_received": 1, "fouls_committed": 12, "fouls_drawn": 22,
+    }
+    assert snapshot.averages.model_dump() == {
+        "minutes": 29, "points": 18, "efficiency_index": 27.8,
+        "free_throws_made": 3, "free_throws_attempted": 4.8, "free_throw_percentage": 62,
+        "two_pointers_made": 7, "two_pointers_attempted": 9.5, "two_point_percentage": 74,
+        "three_pointers_made": 0.3, "three_pointers_attempted": 1.7, "three_point_percentage": 20,
+        "field_goals_made": 7.3, "field_goals_attempted": 11.2, "field_goal_percentage": 66,
+        "offensive_rebounds": 4.7, "defensive_rebounds": 6.8, "total_rebounds": 11.5,
+        "steals": 1.3, "turnovers": 2.7, "assists": 3.5,
+        "blocks": 0.3, "blocks_received": 0.2, "fouls_committed": 2, "fouls_drawn": 3.7,
+    }
+
+
+def test_parse_player_stats_preserves_published_summary_when_history_differs(kss_html: str) -> None:
+    soup = BeautifulSoup(kss_html, "html.parser")
+    soup.select_one("tbody tr").decompose()
+    snapshot = players_parser.parse_player_stats(
+        str(soup), 15, league_id=290, season="2026-27"
+    )
+
+    assert len(snapshot.games) == 5
+    assert snapshot.games_played == 6
+    assert snapshot.totals.points == 108
+    assert snapshot.averages.efficiency_index == 27.8
+
+
+def test_parse_player_stats_handles_entities_and_nested_names(kss_html: str) -> None:
+    html = kss_html.replace("Avdalovic Marko", "<span>Željko</span> &amp; Marko")
+    snapshot = players_parser.parse_player_stats(html, 15, league_id=290, season="2026-27")
+    assert snapshot.player_name == "Željko & Marko"
+
+
+@pytest.mark.parametrize("html", ["", "<html>Access denied</html>", "<table class='table-stats'></table>"])
+def test_parse_player_stats_requires_complete_structure(html: str) -> None:
+    with pytest.raises(ValueError, match="heading, table body or footer is missing"):
+        players_parser.parse_player_stats(html, 15, league_id=290, season="2026-27")
 
 
 @pytest.mark.parametrize(
     ("original", "replacement"),
     [
-        ("<td>162</td>", ""),
-        ("igrac=36", "missing=36"),
-        ("19/27", "19/27/1"),
-        ("70.4", "unknown"),
+        ("<td>18</td>", ""),
+        ("box.php?id=2&", "box.php?missing=2&"),
+        ("2/3", "2/3/1"),
+        ("67%", "unknown"),
+        ("Ukupno: (6 ut.)", "Ukupno:"),
+        ("Prosek:", "Missing:"),
     ],
 )
-def test_parse_kss_leaderboard_rejects_entire_invalid_response(
+def test_parse_player_stats_rejects_incomplete_rows(
     kss_html: str, original: str, replacement: str
 ) -> None:
     with pytest.raises(ValueError):
-        players_parser.parse_kss_leaderboard(kss_html.replace(original, replacement))
+        players_parser.parse_player_stats(
+            kss_html.replace(original, replacement), 15, league_id=290, season="2026-27"
+        )
 
 
-def test_parse_kss_leaderboard_applies_model_validation(kss_html: str) -> None:
+def test_parse_player_stats_rejects_invalid_shooting(kss_html: str) -> None:
     with pytest.raises(ValidationError, match="points must match made shots"):
-        players_parser.parse_kss_leaderboard(kss_html.replace("<td>108</td>", "<td>109</td>"))
+        players_parser.parse_player_stats(
+            kss_html.replace("<td>108</td>", "<td>109</td>"),
+            15, league_id=290, season="2026-27",
+        )
 
 
-def test_parse_kss_leaderboard_allows_empty_table() -> None:
-    html = "<table class='table-stats'><tbody></tbody></table>"
-    assert players_parser.parse_kss_leaderboard(html).total_count_stats == []
+def test_parse_player_stats_handles_no_appearances(kss_html: str) -> None:
+    soup = BeautifulSoup(kss_html, "html.parser")
+    soup.select_one("tbody").clear()
+    soup.select_one("tfoot tr td").string = "Ukupno: (0 ut.)"
+    for row in soup.select("tfoot tr"):
+        for cell in row.find_all("td")[1:]:
+            cell.string = "/".join("0" for _ in cell.get_text().split("/"))
+    snapshot = players_parser.parse_player_stats(
+        str(soup), 2, league_id=290, season="2026-27"
+    )
+
+    assert snapshot.games == []
+    assert snapshot.games_played == 0
+    assert snapshot.totals.points == snapshot.averages.total_rebounds == 0
 
 
 def test_parse_box_score_translates_players_and_team_totals(statistics_json: bytes) -> None:

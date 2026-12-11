@@ -1,4 +1,4 @@
-"""Validated models for DScore schedules, box scores and KSS leaderboards."""
+"""Validated models for DScore games and KSS player statistics."""
 
 import re
 from datetime import datetime
@@ -312,13 +312,11 @@ class GameBoxScore(BaseModel):
         return self
 
 
-# KSS leaderboards: cumulative player total count stats
+# KSS individual players: game history and published season summaries
 
-class KSSPlayerTotalCountStats(BoxScore):
-    """Player identity, cumulative counts and minutes, and shooting percentages."""
+class PlayerCountStats(BoxScore):
+    """Integer statistics shared by player games and season totals."""
 
-    player_id: PositiveInteger
-    player_name: NonBlankString
     free_throw_percentage: float = Field(strict=True, ge=0, le=100)
     two_point_percentage: float = Field(strict=True, ge=0, le=100)
     three_point_percentage: float = Field(strict=True, ge=0, le=100)
@@ -326,13 +324,62 @@ class KSSPlayerTotalCountStats(BoxScore):
     total_rebounds: NonNegativeInteger
 
     @model_validator(mode="after")
-    def validate_rebounds(self) -> "KSSPlayerTotalCountStats":
+    def validate_rebounds(self) -> "PlayerCountStats":
         if self.total_rebounds != self.offensive_rebounds + self.defensive_rebounds:
             raise ValueError("total rebounds must match offensive and defensive rebounds")
         return self
 
 
-class KSSLeaderboard(BaseModel):
-    """Cumulative player total count stats in the order reported by the KSS leaderboard."""
+NonNegativeAverage = Annotated[float, Field(strict=True, ge=0, allow_inf_nan=False)]
+ShootingPercentage = Annotated[float, Field(strict=True, ge=0, le=100)]
 
-    total_count_stats: list[KSSPlayerTotalCountStats]
+
+class PlayerSeasonAverages(BaseModel):
+    """Published decimal averages; rounded values need not satisfy box-score math."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    minutes: NonNegativeAverage
+    points: NonNegativeAverage
+    efficiency_index: float = Field(strict=True, allow_inf_nan=False)
+    free_throws_made: NonNegativeAverage
+    free_throws_attempted: NonNegativeAverage
+    free_throw_percentage: ShootingPercentage
+    two_pointers_made: NonNegativeAverage
+    two_pointers_attempted: NonNegativeAverage
+    two_point_percentage: ShootingPercentage
+    three_pointers_made: NonNegativeAverage
+    three_pointers_attempted: NonNegativeAverage
+    three_point_percentage: ShootingPercentage
+    field_goals_made: NonNegativeAverage
+    field_goals_attempted: NonNegativeAverage
+    field_goal_percentage: ShootingPercentage
+    offensive_rebounds: NonNegativeAverage
+    defensive_rebounds: NonNegativeAverage
+    total_rebounds: NonNegativeAverage
+    steals: NonNegativeAverage
+    turnovers: NonNegativeAverage
+    assists: NonNegativeAverage
+    blocks: NonNegativeAverage
+    blocks_received: NonNegativeAverage
+    fouls_committed: NonNegativeAverage
+    fouls_drawn: NonNegativeAverage
+
+
+class PlayerGameStats(PlayerCountStats):
+    kss_live_id: PositiveInteger
+    matchup: NonBlankString
+
+
+class PlayerSeasonStats(BaseModel):
+    """One player's season snapshot; leaderboards read its totals directly."""
+
+    player_id: PositiveInteger
+    player_name: NonBlankString
+    league_id: PositiveInteger
+    season: NonBlankString
+    team_name: NonBlankString
+    games_played: NonNegativeInteger
+    games: list[PlayerGameStats]
+    totals: PlayerCountStats
+    averages: PlayerSeasonAverages

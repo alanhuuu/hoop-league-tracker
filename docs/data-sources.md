@@ -4,7 +4,7 @@ Last updated: December 10, 2026.
 
 ## Source strategy
 
-Proposed MVP architecture: use DScore for schedules and finalized game box scores, and KSS Live for published player-season statistics. The December 10 browser captures establish that KSS exposes season totals, games played and per-game averages without reconstructing participation from DScore play-by-play. This is a technical feasibility finding, not confirmation of permission for automated retrieval or redisplay. The hybrid architecture is recommended pending the remaining access and coverage checks below. Live tracking is outside the MVP.
+MVP architecture: use DScore for schedules and finalized game box scores, the expanded KSS leaderboard for player discovery, and KSS individual player pages for published player-season statistics. Our leaderboard reads those same player-season totals; the upstream leaderboard supplies only player IDs and names. This discovers listed players independently of whether their teams have completed games. The December 10 browser captures establish that KSS exposes season totals, games played and per-game averages without reconstructing participation from DScore play-by-play. This is a technical feasibility finding, not confirmation of permission for automated retrieval or redisplay. The hybrid architecture is recommended pending the remaining access and coverage checks below. Live tracking is outside the MVP.
 
 ## DScore assessment
 
@@ -209,7 +209,7 @@ The table uses `table.table-stats` with a header and player rows in `tbody`. The
 | `LG (n/na)` | Fouls committed/fouls drawn |
 | `Min.` | Whole minutes |
 
-Split slash-separated values into their individual fields. Leaderboard percentages are numeric text, sometimes with one decimal, without a percent sign in the supplied HTML. The leaderboard does not expose GP, games started, team name or per-game averages.
+These mappings describe the source table; the discovery parser reads only the player IDs and names. Leaderboard percentages are numeric text, sometimes with one decimal, without a percent sign in the supplied HTML. The leaderboard does not expose GP, games started, team name or per-game averages.
 
 ### Individual player pages
 
@@ -222,6 +222,63 @@ The page header (`h6.team-meta__name`) contains the player name and reported tea
 The individual page exposes cumulative counts, whole minutes, signed efficiency, GP and averages for the same categories. Shooting percentages are displayed as whole-percent strings such as `66%`, whereas the leaderboard provides finer displayed precision. Average makes/attempts and paired statistics can contain decimals. The displayed percentages in the average row represent the source's shooting ratios, not an arithmetic mean of game percentages. Preserve source precision and do not average rounded percentages. Games started are not shown. The team label is a reported association, not proof of current registration or transfer history.
 
 Observed example: player ID 15, six games, 108 points, 174 minutes, 21 assists, efficiency 167; the average row reports 18 points, 29 minutes, 3.5 assists and 27.8 efficiency per game. The leaderboard and individual summary agree on these cumulative counts. Total rebounds can be derived by adding the offensive and defensive counts (28 + 41 = 69). The source's GP can be read directly from the footer without counting game rows.
+
+### Player parser and models
+
+`parse_player_stats` in `ingestion.parsers.players_parser` returns a
+`PlayerSeasonStats` containing `player_id`, `player_name`, competition context,
+reported team, games played, game history, totals and averages:
+
+```python
+from ingestion.parsers.players_parser import parse_player_stats
+from ingestion.sources.kss_live import KSSClient
+
+snapshot = parse_player_stats(
+    KSSClient().get_player_stats(15),
+    15,
+    league_id=290,
+    season="2026-27",
+)
+print(snapshot.player_name, snapshot.games_played)
+print(snapshot.totals.points, snapshot.averages.points)
+```
+
+`parse_league_players` reads the expanded leaderboard and returns a plain
+`dict[int, str]` mapping player IDs to names, including listed players with zero
+statistics. It ignores the statistical columns and requires unique positive IDs
+and nonblank names. `KSSClient.get_league_player_stats()` requests the expanded
+page with `max_broj=999`; the full saved response is retained as
+`ingestion/tests/fixtures/kss_leaderboard.html`.
+
+`fetch_player_season_stats` in `ingestion.player_stats` connects
+discovery to individual-page fetching and parsing:
+
+```python
+from ingestion.player_stats import fetch_player_season_stats
+
+snapshots = fetch_player_season_stats(league_id=290, season="2026-27")
+```
+
+This returns one `PlayerSeasonStats` per discovered player, with statistics from
+their individual page. It does not fetch DScore box scores to discover players.
+League and season context are supplied by the caller; the KSS client currently
+targets only the 2026–27 Triglav KLS competition. Cross-season identity remains
+unverified.
+
+`PlayerCountStats` covers game and season counting statistics;
+`PlayerGameStats` adds the KSS game ID and matchup label. `PlayerSeasonAverages`
+accepts decimal statistics without enforcing exact integer box-score equations
+on rounded values. Published footer totals, GP and averages are preserved even
+when game history differs. Combined rebound counts are derived from offensive
+plus defensive rebounds; average total rebounds are derived from published total
+rebounds divided by GP, rounded to one decimal (zero when GP is zero).
+Shooting percentages retain the individual page's displayed precision.
+
+Leaderboard consumers use `snapshot.player_id`, `snapshot.player_name` and
+`snapshot.totals`; no separate totals are populated from the upstream leaderboard.
+The full, unmodified player-page HTML response is saved as
+`ingestion/tests/fixtures/kss_player_15.html` for offline parser tests.
+Persistence and scheduled synchronization remain unimplemented.
 
 ### Statistical discrepancy and participation limitations
 
@@ -243,12 +300,12 @@ Use the KSS footer as the source-reported season summary if adopting the hybrid 
 |---|---|
 | Schedule, upcoming fixtures and final scores | DScore schedule |
 | Completed game player and team box scores | DScore statistics |
-| Player discovery and precise published season shooting percentages | KSS expanded leaderboard |
+| Player discovery | IDs and names from the expanded KSS leaderboard, scoped to league and season |
 | Published season totals, GP, averages and reported team | KSS individual player footer and header |
-| Individual game history in Courtside | DScore game records |
+| Individual game history | KSS player page for the player snapshot; DScore records for full game details |
 | Additional advanced metrics | Explicitly defined derived calculations, only where inputs are reliable |
 
-A full refresh of the December 10 KSS snapshot would require one leaderboard POST and 173 player GETs (174 requests), in addition to DScore requests. This is a workload estimate, not a permitted polling rate. Prefer a simple permitted refresh strategy initially; optimize only if necessary. A leaderboard-change-only refresh can miss changes to GP when counting totals remain unchanged. If selective refresh is introduced, include affected player IDs from newly completed or corrected games and periodically reconcile all players, subject to permission and request limits.
+A full refresh requires one expanded KSS leaderboard POST and one individual-page GET per listed player, in addition to any DScore game requests. This is a workload description, not a permitted polling rate. Prefer a simple permitted refresh strategy initially; optimize only if necessary. Discovery includes all players listed in the expanded response, including zero-stat rows; complete coverage of every registered player remains unverified. The current request caps the result at 999 players.
 
 Persist the source-published season snapshot instead of incrementing or rebuilding season totals as the primary ingestion path. Record the source and retrieval time separately for season and game data. Keep the previous validated snapshot on a failed or incomplete fetch; do not overwrite fields with zeros or delete players solely because one response is incomplete. The two sources may update at different times. Use same-season ID crosswalks and compare names and contest context, rather than matching solely by names or assuming permanent global ID equivalence.
 
@@ -280,6 +337,6 @@ These checks do not require reimplementing the December 3 research utilities. Of
 2. Store normalized game status and final box-score eligibility separately. Keep nullable scores, timestamp precision information, source revision or fingerprint where available, and last successful retrieval time. Do not infer live, cancelled or postponed states from missing results.
 3. Key `player_game_stats` by game and internal player ID. Preserve game-time team, jersey, starter flag, and reported counting statistics and whole-minute precision. Retain unknown participation rather than treating all-zero rows as definitive nonappearances. Custom participation classification is not required for KSS-published season aggregates.
 4. Retain source-reported team totals in the ingestion models for reconciliation. A separate team box-score table is optional, depending on whether the UI needs persisted source totals rather than derived team summaries.
-5. Key `player_season_stats` by competition-season and internal player ID. Store KSS-published GP, cumulative counts, signed efficiency, averages and shooting percentages with their source and precision. Prefer the leaderboard's finer shooting percentage display when it reconciles with the individual footer; retain null for mathematically undefined derived ratios and distinguish that from source-displayed zero. Preserve the reported team label and resolve it through verified mappings. Do not make game-derived counters the authority for published season statistics.
+5. Key `player_season_stats` by competition-season and internal player ID. Store KSS-published GP, cumulative counts, signed efficiency, averages and shooting percentages from the individual player page with their source and displayed precision. Leaderboards query these same season totals. Retain null for mathematically undefined derived ratios and distinguish that from source-displayed zero. Preserve the reported team label and resolve it through verified mappings. Do not make game-derived counters the authority for published season statistics.
 6. Apply validated game corrections and season snapshot replacements transactionally, retaining the last good records on partial or failed responses. Track separate source freshness; flag disagreements without silently adjusting published values. No incremental season aggregation or full batch rebuild is required for the proposed primary path. The historical DScore audit remains useful for optional reconciliation.
 7. Under the $0 constraint, begin with low-frequency scheduled synchronization only after both providers' access and redisplay permissions are confirmed. Keep frontend queries independent of external retrieval. No live polling infrastructure is required.
