@@ -83,13 +83,16 @@ contest at midnight. Tests modify copies explicitly to exercise invalid inputs.
 
 `ingestion.fetcher.schedule_and_box_scores_fetcher` provides two independent operations: `fetch_schedule`
 returns a normalized `LeagueSchedule`; `fetch_game_stats` takes parsed `Game`
-records and returns normalized `GameBoxScore` records for completed games only.
+records and returns an `IngestionResult[GameBoxScore]` for completed games only.
 
 ```python
 from ingestion.fetcher.schedule_and_box_scores_fetcher import fetch_game_stats, fetch_schedule
 
 schedule = fetch_schedule(league_id=290)
-box_scores = fetch_game_stats(games=schedule.contests)
+result = fetch_game_stats(games=schedule.contests)
+box_scores = result.records
+if result.status != "success":
+    print(result.status, result.failures)
 ```
 
 Schedule ingestion makes no statistics requests. Box-score ingestion makes no
@@ -97,11 +100,22 @@ schedule requests. It checks each supplied game's status and fetches statistics
 only for `COMPLETED` games, sequentially in input order. Unplayed and unknown
 games make no statistics requests. Requests use each game's DScore `id`,
 preserving the separate `kss_live_id` references in the schedule. An empty list
-or one without completed games returns an empty list without requests.
+or one without completed games returns a successful result with no records or
+failures, without making requests.
 Existing parsers validate required fields and
 statistical math; orchestration does not compare responses with the schedule.
-HTTP and parsing errors propagate without returning partial results. Tests cover
-each operation independently and together using mocked HTTP and saved JSON.
+Expected HTTP, parsing and validation failures are collected per game; later
+games continue. Each failure includes `record_id` (the DScore contest ID),
+`error_type` and `message`. The schedule remains available unchanged even if
+every box score fails. `result.status` is `success` with no failures, `partial`
+with successes and failures, or `failed` when every attempted record fails.
+Callers must check this status before reporting a fully successful run.
+
+Schedule retrieval or parsing failures raise `IngestionWorkflowError` from
+`ingestion.fetcher.exceptions`, with the original exception chained as `__cause__`.
+No box scores can be fetched from a failed schedule ingestion. Unexpected
+exceptions propagate. Tests cover each operation independently and together
+using mocked HTTP and saved JSON.
 
 ### Statistics response and box-score mapping
 
@@ -281,13 +295,20 @@ discovery to individual-page fetching and parsing:
 ```python
 from ingestion.fetcher.player_season_stats_fetcher import fetch_player_season_stats
 
-snapshots = fetch_player_season_stats(league_id=290, season="2026-27")
+result = fetch_player_season_stats(league_id=290, season="2026-27")
+snapshots = result.records
+if result.status != "success":
+    print(result.status, result.failures)
 ```
 
-This returns one `PlayerSeasonStats` per discovered player, with statistics from
-their individual page. Each unique player ID is fetched once, sequentially in
-leaderboard order. An empty leaderboard returns an empty list. HTTP and parsing
-errors propagate immediately, so a failed run does not return a partial list.
+This returns an `IngestionResult[PlayerSeasonStats]` containing successful
+snapshots and explicit failures, using the same status rules as box scores.
+Each unique player ID is fetched sequentially in leaderboard order, with
+statistics from their individual page. An empty leaderboard is successful
+with no records or failures. Expected individual-page retrieval, parsing and
+validation errors produce a failure with the KSS player ID, exception type and
+message; later players continue. Leaderboard retrieval or parsing errors raise
+`IngestionWorkflowError` with the original exception chained as `__cause__`.
 It does not fetch DScore box scores to discover players.
 League and season context are supplied by the caller; the KSS client currently
 targets only the 2026–27 Triglav KLS competition. Cross-season identity remains

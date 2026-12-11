@@ -10,6 +10,7 @@ import pytest
 from bs4 import BeautifulSoup
 
 from ingestion import http_client
+from ingestion.fetcher.exceptions import IngestionWorkflowError
 from ingestion.fetcher.schedule_and_box_scores_fetcher import fetch_game_stats, fetch_schedule
 from ingestion.models import GameBoxScore, GameStatus, PlayerSeasonStats
 from ingestion.parsers.games_parser import parse_schedule
@@ -92,7 +93,10 @@ def test_fetch_player_season_stats_uses_discovery_and_individual_summaries(mock_
         return httpx.Response(200, text=player_html if player_id == 15 else str(zero_player))
 
     mock_http(handler)
-    snapshots = fetch_player_season_stats(league_id=290, season="2026-27")
+    result = fetch_player_season_stats(league_id=290, season="2026-27")
+    assert result.status == "success"
+    assert result.failures == []
+    snapshots = result.records
 
     assert len(leaderboard_requests) == 1
     assert requested_ids == [15, 105]
@@ -111,7 +115,7 @@ def test_fetch_player_season_stats_uses_discovery_and_individual_summaries(mock_
     assert snapshots[1].games == []
 
 
-def test_fetch_player_season_stats_returns_empty_list_for_empty_leaderboard(mock_http):
+def test_fetch_player_season_stats_succeeds_for_empty_leaderboard(mock_http):
     requests = []
 
     def handler(request):
@@ -121,7 +125,9 @@ def test_fetch_player_season_stats_returns_empty_list_for_empty_leaderboard(mock
 
     mock_http(handler)
 
-    assert fetch_player_season_stats(league_id=290, season="2026-27") == []
+    result = fetch_player_season_stats(league_id=290, season="2026-27")
+    assert result.records == result.failures == []
+    assert result.status == "success"
     assert len(requests) == 1
 
 
@@ -132,7 +138,9 @@ def test_fetch_player_season_stats_returns_empty_list_for_empty_leaderboard(mock
     ("player", "html", ValueError, "heading, table body or footer is missing"),
     ("player", "stats", ValueError, "points must match made shots"),
 ])
-def test_fetch_player_season_stats_stops_on_failure(mock_http, stage, failure, error, message):
+def test_fetch_player_season_stats_distinguishes_workflow_and_record_failures(
+    mock_http, stage, failure, error, message
+):
     player_html = (Path(__file__).parent / "fixtures" / "kss_player_15.html").read_text(encoding="utf-8")
     leaderboard = """<table class='table-stats'><tbody>
         <tr><td><a href='igrac_stat.php?igrac=15'>Player A</a></td></tr>
@@ -155,10 +163,21 @@ def test_fetch_player_season_stats_stops_on_failure(mock_http, stage, failure, e
 
     mock_http(handler)
 
-    with pytest.raises(error, match=message):
-        fetch_player_season_stats(league_id=290, season="2026-27")
-
-    assert requested == (["leaderboard"] if stage == "leaderboard" else ["leaderboard", 15, 105])
+    if stage == "leaderboard":
+        with pytest.raises(IngestionWorkflowError, match="KSS player discovery failed") as exc:
+            fetch_player_season_stats(league_id=290, season="2026-27")
+        assert isinstance(exc.value.__cause__, error)
+        assert message in str(exc.value.__cause__)
+        assert requested == ["leaderboard"]
+    else:
+        result = fetch_player_season_stats(league_id=290, season="2026-27")
+        assert result.status == "partial"
+        assert [record.player_id for record in result.records] == [15, 109]
+        assert len(result.failures) == 1
+        assert result.failures[0].record_id == 105
+        assert result.failures[0].error_type == ("ValidationError" if failure == "stats" else error.__name__)
+        assert message in result.failures[0].message
+        assert requested == ["leaderboard", 15, 105, 109]
 
 
 def test_kss_individual_request_needs_only_player_id(mock_http):
@@ -171,6 +190,28 @@ def test_kss_individual_request_needs_only_player_id(mock_http):
 
     mock_http(handler)
     assert KSSClient().get_player_stats(15) == html
+
+
+def test_all_player_records_fail_without_reporting_success(mock_http):
+    requested = []
+    leaderboard = """<table class='table-stats'><tbody>
+        <tr><td><a href='igrac_stat.php?igrac=15'>Player A</a></td></tr>
+        <tr><td><a href='igrac_stat.php?igrac=105'>Player B</a></td></tr>
+    </tbody></table>"""
+
+    def handler(request):
+        if request.method == "POST":
+            return httpx.Response(200, text=leaderboard)
+        requested.append(int(request.url.params["igrac"]))
+        return httpx.Response(404)
+
+    mock_http(handler)
+    result = fetch_player_season_stats(league_id=290, season="2026-27")
+
+    assert result.status == "failed"
+    assert result.records == []
+    assert [failure.record_id for failure in result.failures] == requested == [15, 105]
+    assert all(failure.error_type == "HTTPStatusError" and "404" in failure.message for failure in result.failures)
 
 
 def test_dscore_still_returns_decoded_json(mock_http):
@@ -212,7 +253,10 @@ def test_fetch_game_stats_uses_dscore_ids_and_preserves_schedule(mock_http, dsco
 
     mock_http(handler)
     schedule = fetch_schedule(league_id=290)
-    box_scores = fetch_game_stats(games=schedule.contests)
+    result = fetch_game_stats(games=schedule.contests)
+    assert result.status == "success"
+    assert result.failures == []
+    box_scores = result.records
 
     assert requested == [
         "/leagues/290/public-schedule", "/contests/18328/statistics", "/contests/99999/statistics",
@@ -249,7 +293,8 @@ def test_fetch_game_stats_does_not_request_unfinished_games(mock_http, dscore_pa
 
     assert requested == ["/leagues/290/public-schedule"]
     assert len(schedule.contests) == (0 if state == "empty" else 1)
-    assert box_scores == []
+    assert box_scores.records == box_scores.failures == []
+    assert box_scores.status == "success"
 
 
 @pytest.mark.parametrize("failure, error, message", [
@@ -257,43 +302,72 @@ def test_fetch_game_stats_does_not_request_unfinished_games(mock_http, dscore_pa
     ("schedule_json", ValueError, "Expecting value"),
     ("schedule_duplicate", ValueError, "contest IDs must be unique"),
     ("statistics_http", httpx.HTTPStatusError, "404"),
+    ("statistics_timeout", httpx.ReadTimeout, "timed out"),
+    ("statistics_json", ValueError, "Expecting value"),
+    ("statistics_shape", TypeError, "boxscore must be a JSON object"),
     ("statistics_missing", KeyError, "boxscore"),
     ("statistics_math", ValueError, "points must match made shots"),
 ])
-def test_fetch_game_stats_stops_on_failure(mock_http, dscore_payloads, failure, error, message):
+def test_fetch_game_stats_distinguishes_workflow_and_record_failures(
+    mock_http, monkeypatch, dscore_payloads, failure, error, message
+):
     schedule_payload, statistics = dscore_payloads
-    # Leave another completed game after the first, to verify failure stops fetching.
+    # A failed box score must not prevent fetching the next completed game.
     second = copy.deepcopy(schedule_payload["contests"][0])
     second.update(id=99999, kss_live_id=999)
     schedule_payload["contests"].append(second)
     if failure == "schedule_duplicate":
         schedule_payload["contests"].append(copy.deepcopy(second))
-    elif failure == "statistics_math":
-        statistics["boxscore"]["d_igraci"][0]["po"] = "999"
     requested = []
 
     def handler(request):
         requested.append(request.url.path)
         is_schedule = request.url.path == "/leagues/290/public-schedule"
-        if failure == ("schedule_http" if is_schedule else "statistics_http"):
+        is_failed_game = request.url.path == "/contests/18328/statistics"
+        if (is_schedule and failure == "schedule_http") or (is_failed_game and failure == "statistics_http"):
             return httpx.Response(404)
+        if is_failed_game and failure == "statistics_timeout":
+            raise httpx.ReadTimeout("timed out", request=request)
         if is_schedule and failure == "schedule_json":
             return httpx.Response(200, text="<html>Unavailable</html>")
-        if not is_schedule and failure == "statistics_missing":
+        if is_failed_game and failure == "statistics_json":
+            return httpx.Response(200, text="not JSON")
+        if is_failed_game and failure == "statistics_shape":
+            return httpx.Response(200, json={"boxscore": []})
+        if is_failed_game and failure == "statistics_missing":
             return httpx.Response(200, json={"id": 18328})
-        return httpx.Response(200, json=schedule_payload if is_schedule else statistics)
+        if is_failed_game and failure == "statistics_math":
+            invalid = copy.deepcopy(statistics)
+            invalid["boxscore"]["d_igraci"][0]["po"] = "999"
+            return httpx.Response(200, json=invalid)
+        if is_schedule:
+            return httpx.Response(200, json=schedule_payload)
+        return httpx.Response(200, json={**statistics, "id": int(request.url.path.split("/")[2])})
 
     mock_http(handler)
+    monkeypatch.setattr(http_client.time, "sleep", lambda _: None)
 
-    with pytest.raises(error, match=message):
-        if failure.startswith("schedule_"):
+    if failure.startswith("schedule_"):
+        with pytest.raises(IngestionWorkflowError, match="DScore schedule ingestion failed") as exc:
             fetch_schedule(league_id=290)
-        else:
-            fetch_game_stats(games=parse_schedule(schedule_payload).contests)
-
-    assert requested == (["/leagues/290/public-schedule"] if failure.startswith("schedule_") else [
-        "/contests/18328/statistics",
-    ])
+        assert isinstance(exc.value.__cause__, error)
+        assert message in str(exc.value.__cause__)
+        assert requested == ["/leagues/290/public-schedule"]
+    else:
+        schedule = parse_schedule(schedule_payload)
+        original = schedule.model_dump()
+        result = fetch_game_stats(games=schedule.contests)
+        assert result.status == "partial"
+        assert [record.contest_id for record in result.records] == [99999]
+        assert len(result.failures) == 1
+        assert result.failures[0].record_id == 18328
+        expected_type = {"statistics_math": "ValidationError", "statistics_json": "JSONDecodeError"}.get(failure, error.__name__)
+        assert result.failures[0].error_type == expected_type
+        assert message in result.failures[0].message
+        assert schedule.model_dump() == original
+        assert requested == ["/contests/18328/statistics"] * (3 if failure == "statistics_timeout" else 1) + [
+            "/contests/99999/statistics",
+        ]
 
 
 def test_fetch_schedule_only_requests_schedule(mock_http, dscore_payloads):
@@ -314,6 +388,54 @@ def test_fetch_schedule_only_requests_schedule(mock_http, dscore_payloads):
     assert schedule.contests[0].kss_live_id == 5
 
 
+def test_all_box_scores_fail_without_losing_schedule(mock_http, dscore_payloads):
+    schedule_payload, _ = dscore_payloads
+    second = copy.deepcopy(schedule_payload["contests"][0])
+    second["id"] = 99999
+    schedule_payload["contests"].append(second)
+    requested = []
+
+    def handler(request):
+        if request.url.path == "/leagues/290/public-schedule":
+            return httpx.Response(200, json=schedule_payload)
+        requested.append(int(request.url.path.split("/")[2]))
+        return httpx.Response(404)
+
+    mock_http(handler)
+    schedule = fetch_schedule(league_id=290)
+    original = schedule.model_dump()
+    result = fetch_game_stats(games=schedule.contests)
+
+    assert result.status == "failed"
+    assert result.records == []
+    assert [failure.record_id for failure in result.failures] == requested == [18328, 99999]
+    assert all(failure.error_type == "HTTPStatusError" and "404" in failure.message for failure in result.failures)
+    assert schedule.model_dump() == original
+
+
+@pytest.mark.parametrize("source", ["players", "box_scores"])
+@pytest.mark.parametrize("stage", ["workflow", "record"])
+def test_unexpected_errors_propagate(mock_http, dscore_payloads, source, stage):
+    schedule_payload, _ = dscore_payloads
+
+    def handler(request):
+        if source == "players" and stage == "record" and request.method == "POST":
+            return httpx.Response(200, text="""<table class='table-stats'><tbody>
+                <tr><td><a href='igrac_stat.php?igrac=15'>Player</a></td></tr>
+            </tbody></table>""")
+        raise RuntimeError("unexpected bug")
+
+    mock_http(handler)
+    with pytest.raises(RuntimeError, match="^unexpected bug$") as exc:
+        if source == "players":
+            fetch_player_season_stats(league_id=290, season="2026-27")
+        elif stage == "workflow":
+            fetch_schedule(league_id=290)
+        else:
+            fetch_game_stats(games=parse_schedule(schedule_payload).contests)
+    assert not isinstance(exc.value, IngestionWorkflowError)
+
+
 def test_fetch_game_stats_only_requests_completed_supplied_games(mock_http, dscore_payloads):
     schedule_payload, statistics = dscore_payloads
     schedule = parse_schedule(schedule_payload)
@@ -329,7 +451,9 @@ def test_fetch_game_stats_only_requests_completed_supplied_games(mock_http, dsco
         return httpx.Response(200, json={**statistics, "id": contest_id})
 
     mock_http(handler)
-    box_scores = fetch_game_stats(games=[second, unplayed, completed])
+    result = fetch_game_stats(games=[second, unplayed, completed])
+    assert result.status == "success"
+    box_scores = result.records
 
     assert requested == ["/contests/99999/statistics", "/contests/18328/statistics"]
     assert [box_score.contest_id for box_score in box_scores] == [99999, 18328]
@@ -340,7 +464,9 @@ def test_fetch_game_stats_empty_games_makes_no_requests(mock_http):
         pytest.fail(f"unexpected request: {request.url}")
 
     mock_http(handler)
-    assert fetch_game_stats(games=[]) == []
+    result = fetch_game_stats(games=[])
+    assert result.records == result.failures == []
+    assert result.status == "success"
 
 
 def test_shared_request_retries_post_with_same_form(mock_http, monkeypatch):

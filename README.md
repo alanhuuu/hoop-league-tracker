@@ -38,6 +38,14 @@ The ingestion package fetches and validates DScore schedules and completed-game
 box scores, plus KSS player-season statistics. Database persistence is not yet
 implemented. The default test suite uses saved responses and mocked HTTP.
 
+Player and box-score fetchers return `IngestionResult` with `records`, `failures`
+and a `status` of `success`, `partial` or `failed`. Expected individual failures
+do not stop later records; each failure includes its record ID, exception type
+and message. Check `status` before reporting a successful run. Schedule and
+player-discovery failures raise `IngestionWorkflowError` with the original cause.
+Box-score failures leave the separately fetched schedule intact. See
+[data-source examples](docs/data-sources.md) for usage.
+
 To test the full fetch-and-parse flows against the live 2026–27 Triglav KLS
 sources (DScore league 290 and KSS `s2627/kls`), run:
 

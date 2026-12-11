@@ -80,7 +80,9 @@ def test_live_dscore_schedule_and_all_completed_box_scores(live_capture):
 
     completed = [game for game in schedule.contests if game.status == GameStatus.COMPLETED]
     assert completed, "Expected completed games in this season"
-    box_scores = fetch_game_stats(games=schedule.contests)
+    result = fetch_game_stats(games=schedule.contests)
+    assert result.status == "success", result.failures
+    box_scores = result.records
     save_json(directory, "box-scores.json", [box.model_dump(mode="json") for box in box_scores])
     assert [box.contest_id for box in box_scores] == [game.id for game in completed]
     assert len(responses) == 1 + len(completed)
@@ -118,7 +120,9 @@ def test_live_dscore_schedule_and_all_completed_box_scores(live_capture):
 
 def test_live_kss_discovery_and_all_player_season_snapshots(live_capture):
     directory, responses = live_capture
-    snapshots = fetch_player_season_stats(league_id=290, season="2026-27")
+    result = fetch_player_season_stats(league_id=290, season="2026-27")
+    assert result.status == "success", result.failures
+    snapshots = result.records
     save_json(directory, "player-seasons.json", [snapshot.model_dump(mode="json") for snapshot in snapshots])
     discovered = parse_league_players(responses[0].text)
     assert discovered, "Live leaderboard unexpectedly empty"

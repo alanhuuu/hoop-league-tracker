@@ -1,5 +1,10 @@
 """Fetch and parse league schedules and completed-game box scores from DScore."""
 
+from ingestion.fetcher.exceptions import (
+    EXPECTED_INGESTION_ERRORS,
+    IngestionWorkflowError,
+)
+from ingestion.fetcher.results import IngestionResult, RecordFailure
 from ingestion.models import Game, GameBoxScore, GameStatus, LeagueSchedule
 from ingestion.parsers.boxscore_parser import parse_box_score
 from ingestion.parsers.games_parser import parse_schedule
@@ -7,20 +12,32 @@ from ingestion.sources.dscore import DScoreClient
 
 
 def fetch_schedule(*, league_id: int) -> LeagueSchedule:
-    """Fetch and parse a league's full schedule."""
+    """Fetch a full schedule, raising IngestionWorkflowError on source failure."""
     client = DScoreClient()
-    return parse_schedule(client.get_schedule(league_id))
+    try:
+        return parse_schedule(client.get_schedule(league_id))
+    except EXPECTED_INGESTION_ERRORS as exc:
+        raise IngestionWorkflowError(
+            f"DScore schedule ingestion failed for league {league_id}: {exc}"
+        ) from exc
 
 
-def fetch_game_stats(*, games: list[Game]) -> list[GameBoxScore]:
+def fetch_game_stats(*, games: list[Game]) -> IngestionResult[GameBoxScore]:
     """Fetch and parse completed games' box scores sequentially, in input order.
 
-    Skip unplayed and unknown games without requesting statistics. HTTP and
-    parsing errors propagate without returning partial results.
+    Skip unplayed and unknown games without requesting statistics. Expected
+    record failures are returned alongside successes; later games continue.
+    The supplied schedule games are retained unchanged, including failed games.
     """
     client = DScoreClient()
-    return [
-        parse_box_score(client.get_context_stats(game.id))
-        for game in games
-        if game.status == GameStatus.COMPLETED
-    ]
+    result = IngestionResult[GameBoxScore]()
+    for game in games:
+        if game.status != GameStatus.COMPLETED:
+            continue
+        try:
+            record = parse_box_score(client.get_context_stats(game.id))
+        except EXPECTED_INGESTION_ERRORS as exc:
+            result.failures.append(RecordFailure(game.id, type(exc).__name__, str(exc)))
+        else:
+            result.records.append(record)
+    return result
