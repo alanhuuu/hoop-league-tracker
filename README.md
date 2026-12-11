@@ -12,6 +12,28 @@ Python data-ingestion package.
 
 ## Getting started
 
+### Local PostgreSQL
+
+With Docker running, start PostgreSQL 17 from the repository root:
+
+```sh
+docker compose up -d
+```
+
+The database is available at `127.0.0.1:5432`, with `courtside` as the database
+name, username and password. These credentials are for local development.
+The connection URL is already set in `.env.example`.
+
+Open a SQL shell:
+
+```sh
+docker compose exec postgres psql -U courtside -d courtside
+```
+
+Stop it with `docker compose down`. Data persists in the `postgres_data` volume
+across restarts. To delete all local database data and start fresh, run
+`docker compose down -v`.
+
 ### Web app
 
 ```sh
