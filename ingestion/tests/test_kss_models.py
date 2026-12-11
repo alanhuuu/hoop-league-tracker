@@ -3,7 +3,13 @@
 import pytest
 from pydantic import ValidationError
 
-from ingestion.models import BoxScore, PlayerCountStats, PlayerSeasonAverages
+from ingestion.models import (
+    BoxScore,
+    PlayerBoxScore,
+    PlayerCountStats,
+    PlayerGameStats,
+    PlayerSeasonAverages,
+)
 
 
 @pytest.fixture
@@ -36,6 +42,73 @@ def total_count_stats_data() -> dict:
         "fouls_committed": 12,
         "fouls_drawn": 22,
     }
+
+
+@pytest.fixture(params=[BoxScore, PlayerBoxScore, PlayerCountStats, PlayerGameStats])
+def count_stats_model(request, total_count_stats_data: dict):
+    """Exercise the shared rules for team totals, players, and season totals."""
+    model = request.param
+    data = total_count_stats_data.copy()
+    if not issubclass(model, PlayerCountStats):
+        data.pop("total_rebounds")
+    if model is PlayerBoxScore:
+        data.update(player_id=15, player_name="Player", jersey_number="4", is_starter=True)
+    if model is PlayerGameStats:
+        data.update(kss_live_id=1, matchup="Team A - Team B")
+    return model, data
+
+
+@pytest.mark.parametrize("shot_type", [
+    "free_throws", "two_pointers", "three_pointers", "field_goals",
+])
+@pytest.mark.parametrize("zero_attempts", [False, True])
+def test_count_stats_reject_made_above_attempted(count_stats_model, shot_type, zero_attempts):
+    model, data = count_stats_model
+    if zero_attempts:
+        data[f"{shot_type}_attempted"] = 0
+    data[f"{shot_type}_made"] = data[f"{shot_type}_attempted"] + 1
+
+    with pytest.raises(ValidationError, match="made shots cannot exceed attempted shots"):
+        model.model_validate(data)
+
+
+@pytest.mark.parametrize("field", ["field_goals_made", "field_goals_attempted"])
+def test_count_stats_reject_inconsistent_field_goal_totals(count_stats_model, field):
+    model, data = count_stats_model
+    data[field] += 1
+
+    with pytest.raises(ValidationError, match="field goals must match"):
+        model.model_validate(data)
+
+
+def test_count_stats_reject_inconsistent_points(count_stats_model):
+    model, data = count_stats_model
+    data["points"] += 1
+
+    with pytest.raises(ValidationError, match="points must match made shots"):
+        model.model_validate(data)
+
+
+def test_count_stats_accept_all_shots_made(count_stats_model):
+    model, data = count_stats_model
+    for shot_type in ("free_throws", "two_pointers", "three_pointers", "field_goals"):
+        data[f"{shot_type}_attempted"] = data[f"{shot_type}_made"]
+        data[{
+            "free_throws": "free_throw_percentage",
+            "two_pointers": "two_point_percentage",
+            "three_pointers": "three_point_percentage",
+            "field_goals": "field_goal_percentage",
+        }[shot_type]] = 100
+
+    model.model_validate(data)
+
+
+def test_count_stats_accept_zero_shots(count_stats_model, total_count_stats_data):
+    model, data = count_stats_model
+    data.update({field: 0 for field in total_count_stats_data if field in data})
+    data["efficiency_index"] = -1
+
+    model.model_validate(data)
 
 
 def test_player_totals_reuse_box_score_validation(total_count_stats_data: dict):
@@ -80,6 +153,25 @@ def test_averages_allow_decimals_rounding_and_negative_efficiency(total_count_st
     assert averages.three_pointers_made == 0.3
     assert averages.field_goals_made == 7.3
     assert averages.points == 18
+
+
+@pytest.mark.parametrize("shot_type", [
+    "free_throws", "two_pointers", "three_pointers", "field_goals",
+])
+def test_averages_reject_made_above_attempted(total_count_stats_data: dict, shot_type: str):
+    data = {
+        key: value if key.endswith("_percentage") else round(value / 6, 1)
+        for key, value in total_count_stats_data.items()
+    }
+    data[f"{shot_type}_made"] = data[f"{shot_type}_attempted"] + 0.1
+
+    with pytest.raises(ValidationError, match="made shots cannot exceed attempted shots"):
+        PlayerSeasonAverages.model_validate(data)
+
+
+def test_averages_accept_zero_attempts(total_count_stats_data: dict):
+    data = {key: 0 for key in total_count_stats_data}
+    PlayerSeasonAverages.model_validate(data)
 
 
 @pytest.mark.parametrize("value", [-0.1, True, None, float("nan"), float("inf")])

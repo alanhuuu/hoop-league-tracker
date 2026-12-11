@@ -228,6 +228,7 @@ class BoxScore(BaseModel):
             self.free_throws_made > self.free_throws_attempted
             or self.two_pointers_made > self.two_pointers_attempted
             or self.three_pointers_made > self.three_pointers_attempted
+            or self.field_goals_made > self.field_goals_attempted
         ):
             raise ValueError("made shots cannot exceed attempted shots")
         if (
@@ -364,6 +365,18 @@ class PlayerSeasonAverages(BaseModel):
     blocks_received: NonNegativeAverage
     fouls_committed: NonNegativeAverage
     fouls_drawn: NonNegativeAverage
+
+    @model_validator(mode="after")
+    def validate_shooting(self) -> "PlayerSeasonAverages":
+        # Rounding can affect sums, but preserves made <= attempted.
+        if (
+            self.free_throws_made > self.free_throws_attempted
+            or self.two_pointers_made > self.two_pointers_attempted
+            or self.three_pointers_made > self.three_pointers_attempted
+            or self.field_goals_made > self.field_goals_attempted
+        ):
+            raise ValueError("made shots cannot exceed attempted shots")
+        return self
 
 
 class PlayerGameStats(PlayerCountStats):
