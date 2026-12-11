@@ -1,4 +1,4 @@
-"""Fetch player season statistics using KSS discovery and individual pages."""
+"""Discover players and fetch their normalized season statistics from KSS."""
 
 from ingestion.models import PlayerSeasonStats
 from ingestion.parsers.players_parser import parse_league_players, parse_player_stats

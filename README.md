@@ -34,5 +34,21 @@ python -m pip install -e "./ingestion[test]"
 python -m pytest ingestion/tests
 ```
 
-The source adapters and parsers are placeholders; no external data is fetched
-by this scaffold.
+The ingestion package fetches and validates DScore schedules and completed-game
+box scores, plus KSS player-season statistics. Database persistence is not yet
+implemented. The default test suite uses saved responses and mocked HTTP.
+
+To test the full fetch-and-parse flows against the live 2026–27 Triglav KLS
+sources (DScore league 290 and KSS `s2627/kls`), run:
+
+```sh
+RUN_LIVE_INGESTION=1 .venv/bin/python -m pytest \
+  ingestion/tests/test_live_ingestion.py -v -s
+```
+
+These opt-in tests retrieve every completed game's box score and every listed
+player's season page, sequentially with at least 1.5 seconds between request
+starts. They can take several minutes. Raw responses, normalized JSON, request
+manifests and summaries are saved in the pytest temporary directories printed
+during the run. KSS footer/history discrepancies are reported in its summary;
+the published season totals are preserved.

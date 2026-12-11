@@ -79,6 +79,30 @@ The schedule test fixture contains three trimmed rows from a public league 290
 response: a scored contest, a scored contest with null overtime, and an unscored
 contest at midnight. Tests modify copies explicitly to exercise invalid inputs.
 
+### DScore orchestration
+
+`ingestion.fetcher.schedule_and_box_scores_fetcher` provides two independent operations: `fetch_schedule`
+returns a normalized `LeagueSchedule`; `fetch_game_stats` takes parsed `Game`
+records and returns normalized `GameBoxScore` records for completed games only.
+
+```python
+from ingestion.fetcher.schedule_and_box_scores_fetcher import fetch_game_stats, fetch_schedule
+
+schedule = fetch_schedule(league_id=290)
+box_scores = fetch_game_stats(games=schedule.contests)
+```
+
+Schedule ingestion makes no statistics requests. Box-score ingestion makes no
+schedule requests. It checks each supplied game's status and fetches statistics
+only for `COMPLETED` games, sequentially in input order. Unplayed and unknown
+games make no statistics requests. Requests use each game's DScore `id`,
+preserving the separate `kss_live_id` references in the schedule. An empty list
+or one without completed games returns an empty list without requests.
+Existing parsers validate required fields and
+statistical math; orchestration does not compare responses with the schedule.
+HTTP and parsing errors propagate without returning partial results. Tests cover
+each operation independently and together using mocked HTTP and saved JSON.
+
 ### Statistics response and box-score mapping
 
 All 29 finals had the same root fields `id`, `source`, `round`, `time`, `league`, `first_team`, `second_team`, `boxscore`, `pbp`, `bsv_statistics_available`, `bsv_sync` and `console_clock`. The source was `archive` in all 29. Root `id`, `league.id` and `round` were integers. The root team objects provided names and logos. The `pbp` array held events with `tip`, `min`, `rez`, `akc` for event type, displayed minute, displayed score and action text, respectively.
@@ -251,11 +275,11 @@ discovery order. `KSSClient.get_league_player_stats()` requests the expanded
 page with `max_broj=999`; the full saved response is retained as
 `ingestion/tests/fixtures/kss_leaderboard.html`.
 
-`fetch_player_season_stats` in `ingestion.player_stats` connects
+`fetch_player_season_stats` in `ingestion.fetcher.player_season_stats_fetcher` connects
 discovery to individual-page fetching and parsing:
 
 ```python
-from ingestion.player_stats import fetch_player_season_stats
+from ingestion.fetcher.player_season_stats_fetcher import fetch_player_season_stats
 
 snapshots = fetch_player_season_stats(league_id=290, season="2026-27")
 ```
