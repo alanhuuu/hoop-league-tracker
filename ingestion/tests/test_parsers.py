@@ -9,7 +9,8 @@ import pytest
 from bs4 import BeautifulSoup
 from pydantic import ValidationError
 
-from ingestion.models import BoxScore, Game, GameStatus, League, LeagueSchedule, Score, Team
+from ingestion.fetcher.results import ScheduleResult
+from ingestion.models import BoxScore, Game, GameStatus, League, Score, Team
 from ingestion.parsers import games_parser, players_parser, teams_parser
 from ingestion.parsers.boxscore_parser import parse_box_score
 
@@ -39,7 +40,10 @@ def kss_leaderboard_html() -> str:
 
 
 def test_parse_league_players_includes_zero_stat_players(kss_leaderboard_html: str) -> None:
-    players = players_parser.parse_league_players(kss_leaderboard_html)
+    result = players_parser.parse_league_players(kss_leaderboard_html)
+    assert result.status == "success"
+    assert result.failures == []
+    players = dict(result.records)
 
     assert len(players) == 173
     assert list(players.items())[:2] == [(15, "Avdalovic Marko"), (36, "Ustic Jovan")]
@@ -54,7 +58,9 @@ def test_parse_league_players_ignores_stats_and_handles_nested_names(kss_leaderb
             cell.decompose()
     html = str(soup).replace("Avdalovic Marko", "<span>Željko</span> &amp; Marko")
 
-    players = players_parser.parse_league_players(html)
+    result = players_parser.parse_league_players(html)
+    assert result.status == "success"
+    players = dict(result.records)
 
     assert len(players) == 173
     assert players[15] == "Željko & Marko"
@@ -66,26 +72,36 @@ def test_parse_league_players_requires_table_body(html: str) -> None:
         players_parser.parse_league_players(html)
 
 
-@pytest.mark.parametrize("link", [
-    "", "<a>Player</a>", "<a href='igrac_stat.php'>Player</a>",
-    "<a href='igrac_stat.php?igrac=1&igrac=2'>Player</a>",
-    "<a href='igrac_stat.php?igrac=0'>Player</a>",
-    "<a href='igrac_stat.php?igrac=unknown'>Player</a>",
-    "<a href='igrac_stat.php?igrac=1'> </a>",
+@pytest.mark.parametrize("link, record_id", [
+    ("", None),
+    ("<a>Player</a>", None),
+    ("<a href='igrac_stat.php'>Player</a>", None),
+    ("<a href='igrac_stat.php?igrac=1&igrac=2'>Player</a>", None),
+    ("<a href='igrac_stat.php?igrac=0'>Player</a>", None),
+    ("<a href='igrac_stat.php?igrac=unknown'>Player</a>", None),
+    ("<a href='igrac_stat.php?igrac=1'> </a>", 1),
 ])
-def test_parse_league_players_rejects_invalid_identity(link: str) -> None:
+def test_parse_league_players_records_invalid_identity(link: str, record_id: int | None) -> None:
     html = f"<table class='table-stats'><tbody><tr><td>{link}</td></tr></tbody></table>"
-    with pytest.raises(ValueError):
-        players_parser.parse_league_players(html)
+    result = players_parser.parse_league_players(html)
+    assert result.status == "failed"
+    assert result.records == []
+    assert len(result.failures) == 1
+    assert result.failures[0].record_id == record_id
+    assert result.failures[0].row_number == 1
+    assert result.failures[0].error_type == "ValueError"
+    assert result.failures[0].message
 
 
 def test_parse_league_players_deduplicates_ids_and_keeps_first_name(kss_leaderboard_html: str) -> None:
-    expected = players_parser.parse_league_players(kss_leaderboard_html)
+    expected = dict(players_parser.parse_league_players(kss_leaderboard_html).records)
     del expected[36]
 
-    players = players_parser.parse_league_players(
+    result = players_parser.parse_league_players(
         kss_leaderboard_html.replace("igrac=36&", "igrac=15&")
     )
+    assert result.status == "success"
+    players = dict(result.records)
 
     assert players == expected
     assert list(players)[0] == 15
@@ -93,7 +109,9 @@ def test_parse_league_players_deduplicates_ids_and_keeps_first_name(kss_leaderbo
 
 
 def test_parse_league_players_allows_empty_table() -> None:
-    assert players_parser.parse_league_players("<table class='table-stats'><tbody></tbody></table>") == {}
+    result = players_parser.parse_league_players("<table class='table-stats'><tbody></tbody></table>")
+    assert result.records == result.failures == []
+    assert result.status == "success"
 
 
 def test_parse_player_stats_maps_games_totals_and_averages(kss_html: str) -> None:
@@ -269,7 +287,9 @@ def test_parse_schedule_builds_nested_models(schedule_json: str, input_format: s
 
     schedule = games_parser.parse_schedule(payload)
 
-    assert isinstance(schedule, LeagueSchedule)
+    assert isinstance(schedule, ScheduleResult)
+    assert schedule.status == "success"
+    assert schedule.failures == []
     assert isinstance(schedule.league, League)
     assert schedule.league.model_dump() == {
         "id": 290,
@@ -278,11 +298,11 @@ def test_parse_schedule_builds_nested_models(schedule_json: str, input_format: s
         "kss_live_slug": "kls",
         "genius_competition_id": None,
     }
-    assert len(schedule.contests) == 132
-    assert [contest.id for contest in schedule.contests] == [
+    assert len(schedule.records) == 132
+    assert [contest.id for contest in schedule.records] == [
         contest["id"] for contest in json.loads(schedule_json)["contests"]
     ]
-    contest = schedule.contests[0]
+    contest = schedule.records[0]
     assert isinstance(contest, Game)
     assert isinstance(contest.first_team, Team)
     assert isinstance(contest.second_team, Team)
@@ -323,11 +343,11 @@ def test_parse_schedule_builds_nested_models(schedule_json: str, input_format: s
     assert contest.genius_match_id is None
     assert contest.is_forfeit is None
     assert contest.status is GameStatus.COMPLETED
-    score = next(contest for contest in schedule.contests if contest.id == 18333).score
+    score = next(contest for contest in schedule.records if contest.id == 18333).score
     assert score.first_team_overtime is None
     assert score.second_team_overtime is None
     assert (score.first_team_total_pts, score.second_team_total_pts) == (86, 69)
-    upcoming = next(contest for contest in schedule.contests if contest.id == 18361)
+    upcoming = next(contest for contest in schedule.records if contest.id == 18361)
     assert upcoming.score is None
     assert upcoming.winner is None
     assert upcoming.time == datetime(2026, 12, 12, tzinfo=timezone.utc)
@@ -337,10 +357,10 @@ def test_parse_schedule_classifies_full_fixture(schedule_json: str) -> None:
     schedule = games_parser.parse_schedule(schedule_json)
 
     assert sum(
-        game.status is GameStatus.COMPLETED for game in schedule.contests
+        game.status is GameStatus.COMPLETED for game in schedule.records
     ) == 35
     assert sum(
-        game.status is GameStatus.UNPLAYED for game in schedule.contests
+        game.status is GameStatus.UNPLAYED for game in schedule.records
     ) == 97
 
 
@@ -354,16 +374,22 @@ def test_parse_schedule_preserves_input(schedule_json: str) -> None:
 
 
 @pytest.mark.parametrize("as_json", [False, True])
-def test_parse_schedule_rejects_entire_invalid_schedule(
+def test_parse_schedule_keeps_valid_games_when_one_is_invalid(
     schedule_json: str, as_json: bool
 ) -> None:
     payload = json.loads(schedule_json)
     payload["contests"][1]["score"]["A1"] = -1
 
-    with pytest.raises(ValidationError) as exc:
-        games_parser.parse_schedule(json.dumps(payload) if as_json else payload)
-
-    assert exc.value.errors()[0]["loc"] == ("A1",)
+    result = games_parser.parse_schedule(json.dumps(payload) if as_json else payload)
+    assert result.status == "partial"
+    assert [game.id for game in result.records] == [
+        game["id"] for index, game in enumerate(payload["contests"]) if index != 1
+    ]
+    assert len(result.failures) == 1
+    assert result.failures[0].record_id == payload["contests"][1]["id"]
+    assert result.failures[0].row_number == 2
+    assert result.failures[0].error_type == "ValidationError"
+    assert "A1" in result.failures[0].message
 
 
 @pytest.mark.parametrize("payload", ["{", b"{", bytearray(b"{")])
@@ -385,7 +411,34 @@ def test_parse_schedule_allows_empty_schedule(schedule_json: str) -> None:
     schedule = games_parser.parse_schedule(payload)
 
     assert schedule.league.id == 290
-    assert schedule.contests == []
+    assert schedule.records == []
+    assert schedule.status == "success"
+    assert schedule.failures == []
+
+
+@pytest.mark.parametrize("entry", [None, [], "game", 1, {}, {"id": True}, {"id": "bad"}])
+def test_parse_schedule_reports_malformed_entries(schedule_json: str, entry: object) -> None:
+    payload = json.loads(schedule_json)
+    first, last = payload["contests"][:2]
+    payload["contests"] = [first, entry, last]
+
+    result = games_parser.parse_schedule(payload)
+
+    assert result.status == "partial"
+    assert [game.id for game in result.records] == [first["id"], last["id"]]
+    assert len(result.failures) == 1
+    assert result.failures[0].record_id is None
+    assert result.failures[0].row_number == 2
+    assert result.failures[0].error_type in ("KeyError", "TypeError")
+
+
+@pytest.mark.parametrize("league", [None, [], "league", {}, {"id": 0, "name": "League", "type": 0}])
+def test_parse_schedule_rejects_unusable_league(schedule_json: str, league: object) -> None:
+    payload = json.loads(schedule_json)
+    payload["league"] = league
+
+    with pytest.raises((TypeError, KeyError, ValidationError)):
+        games_parser.parse_schedule(payload)
 
 
 @pytest.mark.parametrize("key", ["league", "contests"])
@@ -404,10 +457,12 @@ def test_parse_schedule_requires_nested_contest_keys(schedule_json: str, key: st
     payload = json.loads(schedule_json)
     del payload["contests"][0][key]
 
-    with pytest.raises(KeyError) as exc:
-        games_parser.parse_schedule(payload)
-
-    assert exc.value.args == (key,)
+    result = games_parser.parse_schedule(payload)
+    assert result.status == "partial"
+    assert len(result.records) == len(payload["contests"]) - 1
+    assert result.failures[0].error_type == "KeyError"
+    assert result.failures[0].message == repr(key)
+    assert result.failures[0].row_number == 1
 
 
 @pytest.mark.parametrize("key", ["A1", "B4", "A_extra", "B_extra"])
@@ -415,10 +470,12 @@ def test_parse_schedule_requires_period_keys(schedule_json: str, key: str) -> No
     payload = json.loads(schedule_json)
     del payload["contests"][0]["score"][key]
 
-    with pytest.raises(KeyError) as exc:
-        games_parser.parse_schedule(payload)
-
-    assert exc.value.args == (key,)
+    result = games_parser.parse_schedule(payload)
+    assert result.status == "partial"
+    assert len(result.records) == len(payload["contests"]) - 1
+    assert result.failures[0].error_type == "KeyError"
+    assert result.failures[0].message == repr(key)
+    assert result.failures[0].row_number == 1
 
 
 @pytest.mark.parametrize("contests", [{}, None, "", 0])
@@ -445,7 +502,7 @@ def test_parse_schedule_preserves_optional_values_and_ignores_metadata(schedule_
     schedule = games_parser.parse_schedule(payload)
 
     assert schedule.league.genius_competition_id == 123
-    game = schedule.contests[0]
+    game = schedule.records[0]
     assert game.genius_match_id == 456
     assert game.is_forfeit is True
     assert game.score.first_team_q1 == 16
@@ -468,7 +525,7 @@ def test_parse_schedule_defaults_only_optional_fields(schedule_json: str) -> Non
 
     assert schedule.league.kss_live_slug is None
     assert schedule.league.genius_competition_id is None
-    game = schedule.contests[0]
+    game = schedule.records[0]
     assert game.kss_live_id is None
     assert game.genius_match_id is None
     assert game.is_forfeit is None
@@ -480,13 +537,19 @@ def test_parse_schedule_still_checks_cross_field_consistency(schedule_json: str)
     payload = json.loads(schedule_json)
     payload["contests"][0]["first_team_id"] = 999
 
-    with pytest.raises(ValidationError, match="first_team_id does not match"):
-        games_parser.parse_schedule(payload)
+    result = games_parser.parse_schedule(payload)
+    assert result.status == "partial"
+    assert len(result.records) == len(payload["contests"]) - 1
+    assert "first_team_id does not match" in result.failures[0].message
 
 
 def test_parse_schedule_still_rejects_duplicate_contests(schedule_json: str) -> None:
     payload = json.loads(schedule_json)
     payload["contests"].append(copy.deepcopy(payload["contests"][0]))
 
-    with pytest.raises(ValidationError, match="contest IDs must be unique"):
-        games_parser.parse_schedule(payload)
+    result = games_parser.parse_schedule(payload)
+    assert result.status == "partial"
+    assert len(result.records) == len(payload["contests"]) - 1
+    assert result.failures[0].record_id == payload["contests"][0]["id"]
+    assert result.failures[0].row_number == len(payload["contests"])
+    assert "contest IDs must be unique" in result.failures[0].message

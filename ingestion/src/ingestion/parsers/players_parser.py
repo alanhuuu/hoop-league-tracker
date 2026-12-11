@@ -5,6 +5,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup, Tag
 
+from ingestion.fetcher.results import IngestionResult, RecordFailure
 from ingestion.models import (
     PlayerCountStats,
     PlayerGameStats,
@@ -13,29 +14,44 @@ from ingestion.models import (
 )
 
 
-def parse_league_players(html: str) -> dict[int, str]:
-    """Return unique player IDs and first-seen names, ignoring leaderboard stats."""
+def parse_league_players(html: str) -> IngestionResult[tuple[int, str]]:
+    """Discover unique (ID, name) pairs and report malformed leaderboard rows.
+
+    A missing table/body raises ValueError; individual row failures do not stop
+    discovery. Statistical columns are ignored and first-seen names are kept.
+    """
     soup = BeautifulSoup(html, "html.parser")
     table = soup.select_one("table.table-stats")
     body = table.find("tbody", recursive=False) if table is not None else None
     if body is None:
         raise ValueError("KSS leaderboard table or tbody is missing")
 
-    players = {}
-    for row in body.find_all("tr", recursive=False):
-        cell = row.find("td", recursive=False)
-        link = cell.find("a", href=True) if cell is not None else None
-        if link is None:
-            raise ValueError("KSS player row is missing a player link")
-        player_ids = parse_qs(urlsplit(link["href"]).query).get("igrac")
-        if not player_ids or len(player_ids) != 1:
-            raise ValueError("KSS player link must contain one igrac ID")
-        player_id = int(player_ids[0])
-        player_name = link.get_text(" ", strip=True)
-        if player_id <= 0 or not player_name:
-            raise ValueError("KSS player ID must be positive and name must not be blank")
-        players.setdefault(player_id, player_name)
-    return players
+    result = IngestionResult[tuple[int, str]]()
+    seen = set()
+    for row_number, row in enumerate(body.find_all("tr", recursive=False), start=1):
+        player_id = None
+        try:
+            cell = row.find("td", recursive=False)
+            link = cell.find("a", href=True) if cell is not None else None
+            if link is None:
+                raise ValueError("KSS player row is missing a player link")
+            player_ids = parse_qs(urlsplit(link["href"]).query).get("igrac")
+            if not player_ids or len(player_ids) != 1:
+                raise ValueError("KSS player link must contain one igrac ID")
+            player_id = int(player_ids[0])
+            player_name = link.get_text(" ", strip=True)
+            if player_id <= 0 or not player_name:
+                raise ValueError("KSS player ID must be positive and name must not be blank")
+        except (ValueError, KeyError, TypeError) as exc:
+            result.failures.append(RecordFailure(
+                player_id if player_id is not None and player_id > 0 else None,
+                type(exc).__name__, str(exc), row_number,
+            ))
+        else:
+            if player_id not in seen:
+                seen.add(player_id)
+                result.records.append((player_id, player_name))
+    return result
 
 
 def _parse_stat_line(row: Tag, *, averages: bool = False) -> dict[str, int | float]:

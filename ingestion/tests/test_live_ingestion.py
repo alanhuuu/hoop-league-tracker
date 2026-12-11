@@ -72,7 +72,9 @@ def save_json(directory, name, data):
 
 def test_live_dscore_schedule_and_all_completed_box_scores(live_capture):
     directory, responses = live_capture
-    schedule = fetch_schedule(league_id=290)
+    schedule_result = fetch_schedule(league_id=290)
+    assert schedule_result.status == "success", schedule_result.failures
+    schedule = LeagueSchedule(league=schedule_result.league, contests=schedule_result.records)
     save_json(directory, "schedule.json", schedule.model_dump(mode="json", by_alias=True))
     assert schedule.league.id == 290
     assert schedule.contests, "Live schedule unexpectedly empty"
@@ -124,7 +126,9 @@ def test_live_kss_discovery_and_all_player_season_snapshots(live_capture):
     assert result.status == "success", result.failures
     snapshots = result.records
     save_json(directory, "player-seasons.json", [snapshot.model_dump(mode="json") for snapshot in snapshots])
-    discovered = parse_league_players(responses[0].text)
+    discovery = parse_league_players(responses[0].text)
+    assert discovery.status == "success", discovery.failures
+    discovered = dict(discovery.records)
     assert discovered, "Live leaderboard unexpectedly empty"
     assert [snapshot.player_id for snapshot in snapshots] == list(discovered)
     assert len(responses) == 1 + len(discovered)

@@ -3,7 +3,8 @@
 import json
 from typing import Any
 
-from ingestion.models import Game, League, LeagueSchedule, Score
+from ingestion.fetcher.results import RecordFailure, ScheduleResult
+from ingestion.models import Game, League, Score
 from ingestion.parsers.teams_parser import parse_team
 
 
@@ -44,13 +45,11 @@ def _parse_game(data: dict[str, Any]) -> Game:
     )
 
 
-def parse_schedule(payload: object) -> LeagueSchedule:
+def parse_schedule(payload: object) -> ScheduleResult:
     """Parse decoded response data or JSON text/bytes.
 
-    Read the root league object and contests array, then extract each model's
-    fields explicitly. Missing required keys raise KeyError; invalid containers
-    raise TypeError; invalid field values raise Pydantic's ValidationError.
-    Malformed JSON raises json.JSONDecodeError. No invalid contest is skipped.
+    Root/league failures raise exceptions because the schedule is unusable.
+    Invalid or duplicate contests are reported individually; later games continue.
     """
     if isinstance(payload, (str, bytes, bytearray)):
         payload = json.loads(payload)
@@ -62,7 +61,10 @@ def parse_schedule(payload: object) -> LeagueSchedule:
     if not isinstance(contests, list):
         raise TypeError("contests must be a JSON array")
 
-    return LeagueSchedule(
+    if not isinstance(league, dict):
+        raise TypeError("league must be a JSON object")
+
+    result = ScheduleResult(
         league=League(
             id=league["id"],
             name=league["name"],
@@ -70,5 +72,21 @@ def parse_schedule(payload: object) -> LeagueSchedule:
             kss_live_slug=league.get("kss_live_slug"),
             genius_competition_id=league.get("genius_competition_id"),
         ),
-        contests=[_parse_game(contest) for contest in contests],
     )
+    seen = set()
+    for row_number, contest in enumerate(contests, start=1):
+        contest_id = contest.get("id") if isinstance(contest, dict) else None
+        if type(contest_id) is not int or contest_id <= 0:
+            contest_id = None
+        try:
+            game = _parse_game(contest)
+            if game.id in seen:
+                raise ValueError("contest IDs must be unique within a schedule")
+        except (ValueError, KeyError, TypeError) as exc:
+            result.failures.append(RecordFailure(
+                contest_id, type(exc).__name__, str(exc), row_number,
+            ))
+        else:
+            seen.add(game.id)
+            result.records.append(game)
+    return result

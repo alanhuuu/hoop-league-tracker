@@ -39,11 +39,14 @@ box scores, plus KSS player-season statistics. Database persistence is not yet
 implemented. The default test suite uses saved responses and mocked HTTP.
 
 Player and box-score fetchers return `IngestionResult` with `records`, `failures`
-and a `status` of `success`, `partial` or `failed`. Expected individual failures
-do not stop later records; each failure includes its record ID, exception type
-and message. Check `status` before reporting a successful run. Schedule and
-player-discovery failures raise `IngestionWorkflowError` with the original cause.
-Box-score failures leave the separately fetched schedule intact. See
+and a `status` of `success`, `partial` or `failed`. The schedule fetcher returns
+`ScheduleResult`, which adds `league` metadata and holds valid games in `records`.
+Malformed leaderboard rows, schedule entries and individual statistics are
+reported without stopping later records. Failures include the exception type,
+message, record ID when available, and source row number when applicable.
+Check each result's `status` before reporting a successful run. Unavailable or
+unusable top-level schedule/leaderboard responses raise `IngestionWorkflowError`
+with the original cause. Box-score failures leave the schedule intact. See
 [data-source examples](docs/data-sources.md) for usage.
 
 To test the full fetch-and-parse flows against the live 2026–27 Triglav KLS

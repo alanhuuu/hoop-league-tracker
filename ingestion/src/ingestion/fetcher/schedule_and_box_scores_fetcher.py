@@ -4,15 +4,15 @@ from ingestion.fetcher.exceptions import (
     EXPECTED_INGESTION_ERRORS,
     IngestionWorkflowError,
 )
-from ingestion.fetcher.results import IngestionResult, RecordFailure
-from ingestion.models import Game, GameBoxScore, GameStatus, LeagueSchedule
+from ingestion.fetcher.results import IngestionResult, RecordFailure, ScheduleResult
+from ingestion.models import Game, GameBoxScore, GameStatus
 from ingestion.parsers.boxscore_parser import parse_box_score
 from ingestion.parsers.games_parser import parse_schedule
 from ingestion.sources.dscore import DScoreClient
 
 
-def fetch_schedule(*, league_id: int) -> LeagueSchedule:
-    """Fetch a full schedule, raising IngestionWorkflowError on source failure."""
+def fetch_schedule(*, league_id: int) -> ScheduleResult:
+    """Return valid games and failures; unusable responses raise a workflow error."""
     client = DScoreClient()
     try:
         return parse_schedule(client.get_schedule(league_id))

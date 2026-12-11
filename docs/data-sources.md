@@ -43,7 +43,9 @@ from ingestion.parsers.games_parser import parse_schedule
 from ingestion.sources.dscore import DScoreClient
 
 schedule = parse_schedule(DScoreClient().get_schedule(290))
-contest = schedule.contests[0]
+if schedule.status != "success":
+    print(schedule.status, schedule.failures)
+contest = schedule.records[0]  # When at least one valid game was returned.
 print(contest.first_team.name, contest.time)
 if contest.score is not None:
     print(contest.score.first_team_total_pts, contest.score.second_team_total_pts)
@@ -52,7 +54,10 @@ if contest.score is not None:
 `parse_schedule` accepts decoded response data or raw JSON as `str`, `bytes`, or
 `bytearray`. It reads the root `league` object and `contests` array, explicitly
 extracts their fields, and constructs the league, game, team, and score models.
-It never skips invalid contests.
+It returns a `ScheduleResult` with validated league metadata, valid games in
+`records`, individual `failures`, and a `success`/`partial`/`failed` status.
+Invalid contests are reported and skipped so later games can still be parsed.
+Duplicate contest IDs retain the first valid game and report later duplicates.
 The nested models cover league, team, contest and period scores. `A1`–`A4` map to
 `first_team_q1`–`first_team_q4`; B fields map to the second team. Overtime maps to
 `first_team_overtime` and `second_team_overtime`. All period keys are required;
@@ -70,10 +75,14 @@ partial results. The `status: GameStatus` field is set during model validation
 and included in model serialization. Unplayed means no recorded result and
 includes overdue fixtures. This schedule-based classification does not establish
 box-score finality or distinguish live, postponed or cancelled games.
-Malformed JSON raises `json.JSONDecodeError`;
-missing required fields raise `KeyError`, invalid containers raise `TypeError`,
-and invalid model values raise `pydantic.ValidationError`.
-Use `model_dump(mode="json", by_alias=True)` to serialize with source score keys.
+Malformed JSON and unusable root/league fields raise exceptions. Missing required
+game fields, invalid containers and invalid model values produce per-game failure
+details. Each includes the exception type/message, a valid contest ID if available
+and a one-based source `row_number`.
+The individual Pydantic models remain strict. To serialize a complete normalized
+schedule with source score keys, construct
+`LeagueSchedule(league=schedule.league, contests=schedule.records)` and call
+`model_dump(mode="json", by_alias=True)` on it.
 
 The schedule test fixture contains three trimmed rows from a public league 290
 response: a scored contest, a scored contest with null overtime, and an unscored
@@ -82,14 +91,16 @@ contest at midnight. Tests modify copies explicitly to exercise invalid inputs.
 ### DScore orchestration
 
 `ingestion.fetcher.schedule_and_box_scores_fetcher` provides two independent operations: `fetch_schedule`
-returns a normalized `LeagueSchedule`; `fetch_game_stats` takes parsed `Game`
+returns a `ScheduleResult`; `fetch_game_stats` takes parsed `Game`
 records and returns an `IngestionResult[GameBoxScore]` for completed games only.
 
 ```python
 from ingestion.fetcher.schedule_and_box_scores_fetcher import fetch_game_stats, fetch_schedule
 
 schedule = fetch_schedule(league_id=290)
-result = fetch_game_stats(games=schedule.contests)
+if schedule.status != "success":
+    print(schedule.status, schedule.failures)
+result = fetch_game_stats(games=schedule.records)
 box_scores = result.records
 if result.status != "success":
     print(result.status, result.failures)
@@ -111,11 +122,14 @@ every box score fails. `result.status` is `success` with no failures, `partial`
 with successes and failures, or `failed` when every attempted record fails.
 Callers must check this status before reporting a fully successful run.
 
-Schedule retrieval or parsing failures raise `IngestionWorkflowError` from
+Schedule retrieval failures or unusable root/league data raise `IngestionWorkflowError` from
 `ingestion.fetcher.exceptions`, with the original exception chained as `__cause__`.
-No box scores can be fetched from a failed schedule ingestion. Unexpected
-exceptions propagate. Tests cover each operation independently and together
-using mocked HTTP and saved JSON.
+Malformed individual schedule entries are recorded in `schedule.failures`; valid
+games remain available for box-score ingestion. An all-invalid schedule returns
+`failed` with no games and retains its league metadata. Check the schedule's
+status as well as the box-score result's status: successfully fetching all valid
+games' statistics does not make an incomplete schedule successful. Unexpected
+exceptions propagate. Tests use mocked HTTP and saved JSON.
 
 ### Statistics response and box-score mapping
 
@@ -281,9 +295,10 @@ print(snapshot.player_name, snapshot.games_played)
 print(snapshot.totals.points, snapshot.averages.points)
 ```
 
-`parse_league_players` reads the expanded leaderboard and returns a plain
-`dict[int, str]` mapping player IDs to names, including listed players with zero
-statistics. It ignores the statistical columns and requires positive IDs and
+`parse_league_players` reads the expanded leaderboard and returns an
+`IngestionResult[tuple[int, str]]` with unique `(player_id, player_name)` pairs in
+`records` and explicit row failures. It includes listed players with zero
+statistics, ignores the statistical columns, and requires positive IDs and
 nonblank names. Repeated IDs are deduplicated, keeping the first name and
 discovery order. `KSSClient.get_league_player_stats()` requests the expanded
 page with `max_broj=999`; the full saved response is retained as
@@ -307,8 +322,12 @@ Each unique player ID is fetched sequentially in leaderboard order, with
 statistics from their individual page. An empty leaderboard is successful
 with no records or failures. Expected individual-page retrieval, parsing and
 validation errors produce a failure with the KSS player ID, exception type and
-message; later players continue. Leaderboard retrieval or parsing errors raise
-`IngestionWorkflowError` with the original exception chained as `__cause__`.
+message; later players continue. Malformed leaderboard rows are also collected
+in the final result's failures, with their one-based `row_number` and a player ID
+when available (`None` otherwise). An all-invalid leaderboard returns `failed`
+without fetching player pages. Only leaderboard retrieval failures or a missing
+table/body raise `IngestionWorkflowError`, with the original exception chained
+as `__cause__`.
 It does not fetch DScore box scores to discover players.
 League and season context are supplied by the caller; the KSS client currently
 targets only the 2026–27 Triglav KLS competition. Cross-season identity remains
