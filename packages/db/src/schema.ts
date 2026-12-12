@@ -1,5 +1,6 @@
 import {
   boolean,
+  doublePrecision,
   integer,
   jsonb,
   pgEnum,
@@ -66,3 +67,49 @@ export const playerSeasonStats = pgTable(
 
 export type PlayerSeasonStats = typeof playerSeasonStats.$inferSelect;
 export type NewPlayerSeasonStats = typeof playerSeasonStats.$inferInsert;
+
+export const playerGameStats = pgTable(
+  "player_game_stats",
+  {
+    // Player and competition context come from the parent PlayerSeasonStats.
+    playerId: integer("player_id").notNull(),
+    leagueId: integer("league_id").notNull(),
+    season: text("season").notNull(),
+    // KSS game IDs are distinct from the DScore contest IDs in games.
+    kssLiveId: integer("kss_live_id").notNull(),
+    matchup: text("matchup").notNull(),
+    minutes: integer("minutes").notNull(),
+    points: integer("points").notNull(),
+    efficiencyIndex: integer("efficiency_index").notNull(),
+    freeThrowsMade: integer("free_throws_made").notNull(),
+    freeThrowsAttempted: integer("free_throws_attempted").notNull(),
+    freeThrowPercentage: doublePrecision("free_throw_percentage").notNull(),
+    twoPointersMade: integer("two_pointers_made").notNull(),
+    twoPointersAttempted: integer("two_pointers_attempted").notNull(),
+    twoPointPercentage: doublePrecision("two_point_percentage").notNull(),
+    threePointersMade: integer("three_pointers_made").notNull(),
+    threePointersAttempted: integer("three_pointers_attempted").notNull(),
+    threePointPercentage: doublePrecision("three_point_percentage").notNull(),
+    fieldGoalsMade: integer("field_goals_made").notNull(),
+    fieldGoalsAttempted: integer("field_goals_attempted").notNull(),
+    fieldGoalPercentage: doublePrecision("field_goal_percentage").notNull(),
+    offensiveRebounds: integer("offensive_rebounds").notNull(),
+    defensiveRebounds: integer("defensive_rebounds").notNull(),
+    totalRebounds: integer("total_rebounds").notNull(),
+    steals: integer("steals").notNull(),
+    turnovers: integer("turnovers").notNull(),
+    assists: integer("assists").notNull(),
+    blocks: integer("blocks").notNull(),
+    blocksReceived: integer("blocks_received").notNull(),
+    foulsCommitted: integer("fouls_committed").notNull(),
+    foulsDrawn: integer("fouls_drawn").notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.playerId, table.leagueId, table.season, table.kssLiveId],
+    }),
+  ],
+);
+
+export type PlayerGameStats = typeof playerGameStats.$inferSelect;
+export type NewPlayerGameStats = typeof playerGameStats.$inferInsert;

@@ -207,6 +207,209 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
+    },
+    "public.player_game_stats": {
+      "name": "player_game_stats",
+      "schema": "",
+      "columns": {
+        "player_id": {
+          "name": "player_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "league_id": {
+          "name": "league_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "season": {
+          "name": "season",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kss_live_id": {
+          "name": "kss_live_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "matchup": {
+          "name": "matchup",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "minutes": {
+          "name": "minutes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "points": {
+          "name": "points",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "efficiency_index": {
+          "name": "efficiency_index",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "free_throws_made": {
+          "name": "free_throws_made",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "free_throws_attempted": {
+          "name": "free_throws_attempted",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "free_throw_percentage": {
+          "name": "free_throw_percentage",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "two_pointers_made": {
+          "name": "two_pointers_made",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "two_pointers_attempted": {
+          "name": "two_pointers_attempted",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "two_point_percentage": {
+          "name": "two_point_percentage",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "three_pointers_made": {
+          "name": "three_pointers_made",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "three_pointers_attempted": {
+          "name": "three_pointers_attempted",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "three_point_percentage": {
+          "name": "three_point_percentage",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "field_goals_made": {
+          "name": "field_goals_made",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "field_goals_attempted": {
+          "name": "field_goals_attempted",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "field_goal_percentage": {
+          "name": "field_goal_percentage",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "offensive_rebounds": {
+          "name": "offensive_rebounds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "defensive_rebounds": {
+          "name": "defensive_rebounds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "total_rebounds": {
+          "name": "total_rebounds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "steals": {
+          "name": "steals",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "turnovers": {
+          "name": "turnovers",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assists": {
+          "name": "assists",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "blocks": {
+          "name": "blocks",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "blocks_received": {
+          "name": "blocks_received",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fouls_committed": {
+          "name": "fouls_committed",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fouls_drawn": {
+          "name": "fouls_drawn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "player_game_stats_player_id_league_id_season_kss_live_id_pk": {
+          "name": "player_game_stats_player_id_league_id_season_kss_live_id_pk",
+          "columns": [
+            "player_id",
+            "league_id",
+            "season",
+            "kss_live_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
     }
   },
   "enums": {

@@ -98,8 +98,14 @@ use the SQL column names in snake case; Drizzle properties use camel case.
 The `player_season_stats` table stores the season summary from `PlayerSeasonStats`,
 with a composite primary key on `player_id`, `league_id` and `season`. Its required
 `totals` and `averages` JSONB columns preserve the nested Pydantic models using
-their English field names (`model_dump(mode="json", by_alias=False)`). Per-game
-statistics will be stored in a separate table.
+their English field names (`model_dump(mode="json", by_alias=False)`).
+
+The `player_game_stats` table stores each `PlayerGameStats` as individual columns,
+with `player_id`, `league_id` and `season` supplied by its parent season snapshot.
+Its composite primary key adds `kss_live_id` to those three fields. Counts use
+integers (including signed efficiency), and shooting percentages use double
+precision to preserve decimals. `kss_live_id` is the KSS game identifier, separate
+from the DScore `games.contest_id`.
 
 ### Ingestion package
 
