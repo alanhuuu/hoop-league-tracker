@@ -58,7 +58,6 @@ export const playerSeasonStats = pgTable(
     teamName: text("team_name").notNull(),
     gamesPlayed: integer("games_played").notNull(),
     // Nested statistics use the Pydantic model's English field names.
-    games: jsonb("games").notNull(),
     totals: jsonb("totals").notNull(),
     averages: jsonb("averages").notNull(),
   },

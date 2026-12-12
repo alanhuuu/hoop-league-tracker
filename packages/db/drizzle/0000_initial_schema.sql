@@ -28,7 +28,6 @@ CREATE TABLE "player_season_stats" (
 	"season" text NOT NULL,
 	"team_name" text NOT NULL,
 	"games_played" integer NOT NULL,
-	"games" jsonb NOT NULL,
 	"totals" jsonb NOT NULL,
 	"averages" jsonb NOT NULL,
 	CONSTRAINT "player_season_stats_player_id_league_id_season_pk" PRIMARY KEY("player_id","league_id","season")

@@ -178,12 +178,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "games": {
-          "name": "games",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
         "totals": {
           "name": "totals",
           "type": "jsonb",
