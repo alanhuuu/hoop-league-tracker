@@ -1,0 +1,163 @@
+{
+  "id": "f37e6d47-b4b7-409e-8493-df096336378a",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.games": {
+      "name": "games",
+      "schema": "",
+      "columns": {
+        "contest_id": {
+          "name": "contest_id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "round": {
+          "name": "round",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "time": {
+          "name": "time",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "first_team_id": {
+          "name": "first_team_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "second_team_id": {
+          "name": "second_team_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "game_status": {
+          "name": "game_status",
+          "type": "game_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "score": {
+          "name": "score",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "winner_id": {
+          "name": "winner_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kss_live_id": {
+          "name": "kss_live_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "genius_match_id": {
+          "name": "genius_match_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "is_forfeit": {
+          "name": "is_forfeit",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "message": {
+          "name": "message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "first_referee": {
+          "name": "first_referee",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "second_referee": {
+          "name": "second_referee",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "third_referee": {
+          "name": "third_referee",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "delegate": {
+          "name": "delegate",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "spectators": {
+          "name": "spectators",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "first_team": {
+          "name": "first_team",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "second_team": {
+          "name": "second_team",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.game_status": {
+      "name": "game_status",
+      "schema": "public",
+      "values": [
+        "completed",
+        "unplayed",
+        "unknown"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

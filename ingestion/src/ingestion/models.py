@@ -263,7 +263,11 @@ class PlayerBoxScore(BoxScore):
 
 
 class TeamBoxScore(BaseModel):
-    """Box-score team identity, period scores, player rows, and team totals."""
+    """Box-score team identity, period scores, player rows, and team totals.
+
+    ``id`` preserves DScore's ``d_id``/``g_id`` in the box-score namespace,
+    distinct from schedule team IDs. Match teams by contest ID and team side.
+    """
 
     model_config = ConfigDict(
         alias_generator=lambda field: TEAM_BOX_SCORE_ALIASES.get(field, field),

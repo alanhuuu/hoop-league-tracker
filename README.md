@@ -5,7 +5,9 @@ Python data-ingestion package.
 
 ## Project layout
 
-- `apps/web` contains the Next.js application and Drizzle database setup.
+- `apps/web` contains the Next.js application.
+- `packages/db` contains the independent TypeScript database package, Drizzle
+  schema and migrations.
 - `ingestion` contains the Python package for data sources, parsing, and
   normalization.
 - `docs` describes the system architecture and planned data sources.
@@ -44,8 +46,54 @@ npm run dev
 ```
 
 Set `DATABASE_URL` in `apps/web/.env.local` for the web app. Provide it in the
-environment when running Drizzle migrations. The database schema and ingestion
-pipeline are starter scaffolds.
+environment when creating a database connection.
+
+### Database package
+
+With Node.js 22 or newer installed:
+
+```sh
+cd packages/db
+npm install
+cp ../../.env.example .env
+npm run build
+```
+
+`@courtside/db` builds independently of the web app. It exports `createDb(url)`
+and a `Database` type; schema definitions are available through
+`@courtside/db/schema`. Call `db.$client.end()` when closing a connection.
+
+During initial schema design, edit `packages/db/src/schema.ts` directly. Generate
+migrations at deliberate checkpoints rather than after every small edit. When
+ready, generate and apply migrations from `packages/db`:
+
+```sh
+npm run db:generate
+npm run db:migrate
+```
+
+The migration commands load `DATABASE_URL` from `packages/db/.env` or the shell
+environment. Generated migrations belong in `packages/db/drizzle` and should be
+committed. See the [Drizzle PostgreSQL documentation](https://orm.drizzle.team/docs/get-started/postgresql-new)
+for the database tooling.
+
+The `games` table mirrors `GameBoxScore` in `ingestion/src/ingestion/models.py`, with the
+DScore `contest_id` as its primary key (`Game.id` in the schedule). It adds the
+schedule's round, timezone-aware time, team IDs, winner ID, game status and
+optional KSS/Genius IDs and forfeit flag. `game_status` holds the schedule's
+`completed`, `unplayed` or `unknown` classification; `status` preserves the
+box-score source value such as `F`.
+
+The nullable `score` JSONB column preserves `Game.score` independently of the
+box score, including the source score ID, quarter scores and overtime scores.
+Use Pydantic's English field names when serializing it; store SQL `NULL` when
+the schedule has no score.
+
+`first_team` and `second_team` are JSONB columns containing each complete
+`TeamBoxScore`, including players and totals, using Pydantic's English field
+names (`model_dump(mode="json", by_alias=False)`). Box-score columns are nullable
+so unplayed games can be stored before statistics are available. Python writes
+use the SQL column names in snake case; Drizzle properties use camel case.
 
 ### Ingestion package
 

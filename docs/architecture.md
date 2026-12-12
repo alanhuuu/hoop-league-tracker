@@ -1,9 +1,10 @@
 # Architecture
 
-Courtside is split into two parts:
+Courtside is split into three parts:
 
 - The Next.js application in `apps/web` serves player, game, and landing pages.
-  Drizzle is configured to manage the PostgreSQL schema and SQL migrations.
+- The independent TypeScript package in `packages/db` owns the PostgreSQL
+  connection factory, Drizzle schema and SQL migrations.
 - The Python package in `ingestion` will fetch source data, parse and normalize
   it, and persist it for the web application.
 
