@@ -95,6 +95,11 @@ names (`model_dump(mode="json", by_alias=False)`). Box-score columns are nullabl
 so unplayed games can be stored before statistics are available. Python writes
 use the SQL column names in snake case; Drizzle properties use camel case.
 
+The `player_season_stats` table mirrors `PlayerSeasonStats`, with a composite
+primary key on `player_id`, `league_id` and `season`. Its required `games`,
+`totals` and `averages` JSONB columns preserve the nested Pydantic models using
+their English field names (`model_dump(mode="json", by_alias=False)`).
+
 ### Ingestion package
 
 ```sh

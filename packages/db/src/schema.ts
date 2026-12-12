@@ -4,6 +4,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
@@ -46,3 +47,23 @@ export const games = pgTable("games", {
 
 export type Game = typeof games.$inferSelect;
 export type NewGame = typeof games.$inferInsert;
+
+export const playerSeasonStats = pgTable(
+  "player_season_stats",
+  {
+    playerId: integer("player_id").notNull(),
+    playerName: text("player_name").notNull(),
+    leagueId: integer("league_id").notNull(),
+    season: text("season").notNull(),
+    teamName: text("team_name").notNull(),
+    gamesPlayed: integer("games_played").notNull(),
+    // Nested statistics use the Pydantic model's English field names.
+    games: jsonb("games").notNull(),
+    totals: jsonb("totals").notNull(),
+    averages: jsonb("averages").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.playerId, table.leagueId, table.season] })],
+);
+
+export type PlayerSeasonStats = typeof playerSeasonStats.$inferSelect;
+export type NewPlayerSeasonStats = typeof playerSeasonStats.$inferInsert;
