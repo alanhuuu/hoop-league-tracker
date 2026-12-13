@@ -5,6 +5,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import psycopg
+from bs4 import BeautifulSoup
 from psycopg import sql
 from psycopg.rows import dict_row
 import pytest
@@ -18,6 +19,7 @@ from ingestion.parsers.games_parser import parse_schedule
 from ingestion.parsers.players_parser import parse_player_stats
 from ingestion.persistence.database import connect
 from ingestion.sources.dscore import DScoreClient
+from ingestion.sources.kss_live import KSSClient
 
 
 pytestmark = pytest.mark.skipif(
@@ -259,6 +261,40 @@ def test_fetch_failures_preserve_existing_records(database, fetched, schedule, p
     assert box_result.status == player_result.status == "failed"
     assert box_result.failures == boxes.failures
     assert player_result.failures == players.failures
+    assert {table: read_rows(database, table) for table in TABLES} == saved
+
+
+@pytest.mark.parametrize("missing_value", ["blank", "missing_cell"])
+def test_missing_player_game_stat_preserves_previous_snapshot(
+    database, monkeypatch, schedule, missing_value,
+):
+    monkeypatch.setattr(workflows, "fetch_schedule", lambda **kwargs: schedule)
+    workflows.refresh_schedule(league_id=290)
+    html = (FIXTURES / "kss_player_15.html").read_text(encoding="utf-8")
+    leaderboard = (
+        '<table class="table-stats"><tbody><tr><td>'
+        '<a href="igrac_stat.php?igrac=15">Avdalovic Marko</a>'
+        '</td></tr></tbody></table>'
+    )
+    monkeypatch.setattr(KSSClient, "get_league_player_stats", lambda self: leaderboard)
+    monkeypatch.setattr(KSSClient, "get_player_stats", lambda self, player_id: html)
+    result = workflows.refresh_player_season_stats(league_id=290, season="2026-27")
+    assert result.status == "success"
+    saved = {table: read_rows(database, table) for table in TABLES}
+
+    soup = BeautifulSoup(html, "html.parser")
+    minutes = soup.select_one("tbody tr").find_all("td", recursive=False)[16]
+    if missing_value == "blank":
+        minutes.clear()
+    else:
+        minutes.decompose()
+    html = str(soup)
+    result = workflows.refresh_player_season_stats(league_id=290, season="2026-27")
+    assert result.status == "failed"
+    assert result.records == []
+    assert [(failure.record_id, failure.error_type) for failure in result.failures] == [
+        (15, "ValueError"),
+    ]
     assert {table: read_rows(database, table) for table in TABLES} == saved
 
 

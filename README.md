@@ -267,6 +267,8 @@ use temporary copies of the migrated `games`, `player_season_stats` and
 `player_game_stats` tables and verify stored values with SQL, without changing
 application records. Workflow tests use isolated copies in a temporary test
 schema to verify commits across independent connections and remove it afterward.
+See the [integration coverage matrix](docs/integration-tests.md) for the 16
+persistence and transaction acceptance cases and the current missing-value rules.
 
 Player and box-score fetchers return `IngestionResult` with `records`, `failures`
 and a `status` of `success`, `partial` or `failed`. The schedule fetcher returns

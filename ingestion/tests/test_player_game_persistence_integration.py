@@ -111,6 +111,67 @@ def test_zero_minute_and_zero_stat_rows_are_preserved(conn, games, player, effic
     assert read_rows(conn) == expected_rows(snapshot)
 
 
+def test_zero_performance_is_distinct_from_missing_history(conn, games, player):
+    upsert_schedule(conn, games)
+    zero = player.games[0].model_dump()
+    zero.update({field: 0 for field in zero if field not in ("kss_live_id", "matchup")})
+    snapshot = player.model_copy(update={"games": [PlayerGameStats.model_validate(zero)]})
+    upsert_player_game_stats(conn, snapshot)
+
+    with conn.cursor(row_factory=dict_row) as cursor:
+        rows = cursor.execute(
+            """
+            SELECT g.kss_live_id, p.player_id, p.minutes, p.points
+            FROM games AS g
+            LEFT JOIN player_game_stats AS p
+                ON p.kss_live_id = g.kss_live_id
+                AND p.player_id = %s AND p.league_id = %s AND p.season = %s
+            WHERE g.kss_live_id = ANY(%s)
+            """,
+            (player.player_id, player.league_id, player.season,
+             [player.games[0].kss_live_id, player.games[1].kss_live_id]),
+        ).fetchall()
+    by_id = {row["kss_live_id"]: row for row in rows}
+    assert by_id == {
+        player.games[0].kss_live_id: {
+            "kss_live_id": player.games[0].kss_live_id,
+            "player_id": player.player_id, "minutes": 0, "points": 0,
+        },
+        player.games[1].kss_live_id: {
+            "kss_live_id": player.games[1].kss_live_id,
+            "player_id": None, "minutes": None, "points": None,
+        },
+    }
+    assert len(rows) == 2
+    assert read_rows(conn) == expected_rows(snapshot)
+
+
+def test_game_history_joins_to_correct_dscore_contests(conn, games, player):
+    upsert_schedule(conn, games)
+    # A DScore contest ID equal to a KSS ID must not be used as the match.
+    decoy = games[0].model_copy(update={"id": player.games[0].kss_live_id, "kss_live_id": 999999})
+    upsert_schedule(conn, [decoy])
+    upsert_player_game_stats(conn, player)
+
+    expected_contests = {game.kss_live_id: game.id for game in games}
+    rows = conn.execute(
+        """
+        SELECT p.kss_live_id, g.contest_id, p.matchup, p.points
+        FROM player_game_stats AS p
+        JOIN games AS g ON g.kss_live_id = p.kss_live_id
+        WHERE p.player_id = %s AND p.league_id = %s AND p.season = %s
+        ORDER BY p.kss_live_id
+        """,
+        (player.player_id, player.league_id, player.season),
+    ).fetchall()
+    assert rows == [
+        (game.kss_live_id, expected_contests[game.kss_live_id], game.matchup, game.points)
+        for game in sorted(player.games, key=lambda game: game.kss_live_id)
+    ]
+    assert len(rows) == len(player.games)
+    assert all(contest_id != decoy.id for _, contest_id, _, _ in rows)
+
+
 @pytest.mark.parametrize("context", [
     {"player_id": 16}, {"league_id": 291}, {"season": "2027-28"},
 ])

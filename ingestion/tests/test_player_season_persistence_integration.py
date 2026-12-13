@@ -102,7 +102,12 @@ def test_zero_values_replace_existing_statistics(conn, player, efficiency):
     {"player_id": 16}, {"league_id": 291}, {"season": "2027-28"},
 ])
 def test_composite_key_keeps_player_and_competition_rows_separate(conn, player, context):
-    other = player.model_copy(update=context)
+    other = player.model_copy(update={
+        **context,
+        "team_name": "Other season or competition team",
+        "totals": player.totals.model_copy(update={"assists": 99}),
+        "averages": player.averages.model_copy(update={"assists": 16.5}),
+    })
     upsert_player_season_stats(conn, player)
     upsert_player_season_stats(conn, other)
     upsert_player_season_stats(conn, player)

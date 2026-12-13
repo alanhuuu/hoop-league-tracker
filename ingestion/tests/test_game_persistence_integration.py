@@ -129,6 +129,10 @@ def test_box_score_updates_preserve_schedule_and_schedule_preserves_box_score(
     payload["spectators"] += 1
     payload["first_team"]["name"] = "Corrected team name"
     payload["second_team"]["name"] = "Radnički's team"
+    for side in ("first_team", "second_team"):
+        payload[side]["totals"]["assists"] += 2
+        payload[side]["totals"]["offensive_rebounds"] += 1
+        payload[side]["totals"]["efficiency_index"] -= 3
     corrected = GameBoxScore.model_validate(payload)
     save_box_score(conn, corrected)
     save_box_score(conn, corrected)
@@ -145,6 +149,40 @@ def test_box_score_updates_preserve_schedule_and_schedule_preserves_box_score(
     for column in ("score", "winner_id", "kss_live_id", "genius_match_id", "is_forfeit"):
         assert row[column] is None
     assert {column: row[column] for column in payload} == payload
+    assert conn.execute("SELECT count(*) FROM games").fetchone() == (1,)
+
+
+def test_scheduled_game_becomes_completed_and_accepts_score_corrections(conn, games):
+    completed = next(game for game in games if game.status.value == "completed")
+    payload = completed.model_dump(by_alias=True)
+    payload.update(score=None, winner=None)
+    unplayed = Game.model_validate(payload)
+    upsert_schedule(conn, [unplayed])
+    row = read_game(conn, completed.id)
+    assert (row["game_status"], row["score"], row["winner_id"]) == ("unplayed", None, None)
+
+    # An incomplete result is retained as unknown, rather than marked completed.
+    payload["score"] = completed.score.model_dump(by_alias=True)
+    unknown = Game.model_validate(payload)
+    upsert_schedule(conn, [unknown])
+    assert read_game(conn, completed.id)["game_status"] == "unknown"
+
+    upsert_schedule(conn, [completed])
+    row = read_game(conn, completed.id)
+    assert row["game_status"] == "completed"
+    assert row["score"] == completed.score.model_dump()
+    assert row["winner_id"] == completed.winner.id
+
+    payload = completed.model_dump(by_alias=True)
+    winning_quarter = "A1" if completed.winner.id == completed.first_team_id else "B1"
+    payload["score"][winning_quarter] += 1
+    corrected = Game.model_validate(payload)
+    upsert_schedule(conn, [corrected, corrected])
+    row = read_game(conn, completed.id)
+    assert row["game_status"] == "completed"
+    assert row["score"] == corrected.score.model_dump()
+    assert row["score"] != completed.score.model_dump()
+    assert row["winner_id"] == corrected.winner.id
     assert conn.execute("SELECT count(*) FROM games").fetchone() == (1,)
 
 
