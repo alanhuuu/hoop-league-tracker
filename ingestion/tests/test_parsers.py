@@ -221,7 +221,7 @@ def test_parse_player_stats_handles_no_appearances(kss_html: str) -> None:
     assert snapshot.totals.points == snapshot.averages.total_rebounds == 0
 
 
-def test_parse_box_score_translates_players_and_team_totals(statistics_json: bytes) -> None:
+def test_parse_box_score_translates_teams_and_totals(statistics_json: bytes) -> None:
     box_score = parse_box_score(statistics_json)
 
     assert box_score.contest_id == 18328
@@ -231,40 +231,46 @@ def test_parse_box_score_translates_players_and_team_totals(statistics_json: byt
     assert (first.score, second.score) == (61, 77)
     assert (first.second_quarter_points, second.second_quarter_points) == (13, 26)
     assert first.overtime_points is None
-    assert (len(first.players), len(second.players)) == (12, 12)
-    assert isinstance(first.players[0], BoxScore)
     assert isinstance(first.totals, BoxScore)
     assert (first.totals.points, second.totals.points) == (61, 77)
     assert (first.totals.offensive_rebounds, first.totals.defensive_rebounds) == (16, 27)
     assert first.totals.free_throw_percentage == 71
     assert first.totals.fouls_drawn == 21
     assert "player_id" not in first.totals.model_dump()
-    player = first.players[0]
-    assert (player.player_id, player.jersey_number, player.efficiency_index) == (63, "9", -2)
-    assert player.is_starter is False
-    assert first.players[1].is_starter is True
+    for team in (first, second):
+        assert "players" not in team.model_dump()
+        assert "igraci" not in team.model_dump(by_alias=True)
 
 
 @pytest.mark.parametrize(
     ("key", "value"),
     [("min", True), ("po", None), ("1p%", "101%"), ("1pu", "3")],
 )
-def test_parse_box_score_rejects_invalid_player_stats(
+def test_parse_box_score_rejects_invalid_team_totals(
     statistics_json: bytes, key: str, value: object
 ) -> None:
     payload = json.loads(statistics_json)
-    payload["boxscore"]["d_igraci"][0][key] = value
+    payload["boxscore"]["d_ukupno"][key] = value
 
     with pytest.raises(ValidationError):
         parse_box_score(payload)
 
 
-@pytest.mark.parametrize("value", ["yes", 1])
-def test_parse_box_score_reports_invalid_starter(statistics_json: bytes, value: object) -> None:
+@pytest.mark.parametrize("player_rows", [None, "invalid", [{"po": "invalid"}], []])
+def test_parse_box_score_ignores_player_rows(statistics_json: bytes, player_rows: object) -> None:
     payload = json.loads(statistics_json)
-    payload["boxscore"]["d_igraci"][0]["starter"] = value
+    expected = parse_box_score(payload)
+    payload["boxscore"]["d_igraci"] = player_rows
+    del payload["boxscore"]["g_igraci"]
 
-    with pytest.raises(ValidationError, match="starter must be a boolean"):
+    assert parse_box_score(payload) == expected
+
+
+def test_parse_box_score_rejects_duplicate_teams(statistics_json: bytes) -> None:
+    payload = json.loads(statistics_json)
+    payload["boxscore"]["g_id"] = payload["boxscore"]["d_id"]
+
+    with pytest.raises(ValidationError, match="two different teams"):
         parse_box_score(payload)
 
 

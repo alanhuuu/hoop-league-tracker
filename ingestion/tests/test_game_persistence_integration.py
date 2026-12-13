@@ -120,12 +120,14 @@ def test_box_score_updates_preserve_schedule_and_schedule_preserves_box_score(
     assert row == {**schedule_row, **expected_box}
     assert row["first_team_id"] != row["first_team"]["id"]
     assert row["second_team_id"] != row["second_team"]["id"]
+    assert "players" not in row["first_team"]
+    assert "players" not in row["second_team"]
 
     # A corrected snapshot replaces JSON, retaining strings as parameter values.
     payload = box_score.model_dump(mode="json", by_alias=False)
     payload["message"] = "Željko's correction; DROP TABLE games; --"
     payload["spectators"] += 1
-    payload["first_team"]["players"].pop()
+    payload["first_team"]["name"] = "Corrected team name"
     payload["second_team"]["name"] = "Radnički's team"
     corrected = GameBoxScore.model_validate(payload)
     save_box_score(conn, corrected)

@@ -1,4 +1,4 @@
-"""Parse the box score from a DScore contest statistics response."""
+"""Parse DScore game details and team totals, ignoring individual player rows."""
 
 import json
 

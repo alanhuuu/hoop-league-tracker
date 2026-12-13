@@ -320,7 +320,6 @@ def test_fetch_game_stats_uses_dscore_ids_and_preserves_schedule(mock_http, dsco
     assert [box_score.contest_id for box_score in box_scores] == [18328, 99999]
     assert box_scores[0].status == "F"
     assert (box_scores[0].first_team.score, box_scores[0].second_team.score) == (61, 77)
-    assert box_scores[0].first_team.players[0].player_id == 63
     assert box_scores[0].first_team.totals.points == 61
 
 
@@ -392,7 +391,7 @@ def test_fetch_game_stats_distinguishes_workflow_and_record_failures(
             return httpx.Response(200, json={"id": 18328})
         if is_failed_game and failure == "statistics_math":
             invalid = copy.deepcopy(statistics)
-            invalid["boxscore"]["d_igraci"][0]["po"] = "999"
+            invalid["boxscore"]["d_ukupno"]["po"] = "999"
             return httpx.Response(200, json=invalid)
         if is_schedule:
             return httpx.Response(200, json=schedule_payload)

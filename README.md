@@ -90,9 +90,11 @@ Use Pydantic's English field names when serializing it; store SQL `NULL` when
 the schedule has no score.
 
 `first_team` and `second_team` are JSONB columns containing each complete
-`TeamBoxScore`, including players and totals, using Pydantic's English field
-names (`model_dump(mode="json", by_alias=False)`). Box-score columns are nullable
-so unplayed games can be stored before statistics are available. Python writes
+`TeamBoxScore`, including team identity, period scores and totals, using
+Pydantic's English field names (`model_dump(mode="json", by_alias=False)`).
+DScore player rows are ignored; KSS supplies individual player game statistics.
+Box-score columns are nullable so unplayed games can be stored before statistics
+are available. Python writes
 use the SQL column names in snake case; Drizzle properties use camel case.
 
 The `player_season_stats` table stores the season summary from `PlayerSeasonStats`,
@@ -157,8 +159,8 @@ with connect() as conn:
 
 `upsert_schedule` inserts or updates schedule fields by contest ID without
 changing stored box scores. `save_box_score` replaces game details and both team
-JSONB values, including players and totals. It raises `ValueError` if the contest
-has no schedule row. Both functions use parameterized SQL and leave commits,
+JSONB values, including team scores and totals. It raises `ValueError` if the
+contest has no schedule row. Both functions use parameterized SQL and leave commits,
 rollbacks, connection cleanup and database errors to the caller.
 
 After starting local PostgreSQL and applying the Drizzle migrations, verify

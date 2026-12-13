@@ -53,9 +53,9 @@ def upsert_schedule(conn: Connection, games: Iterable[Game]) -> None:
 
 
 def save_box_score(conn: Connection, box_score: GameBoxScore) -> None:
-    """Replace game details and both complete team box scores by contest ID.
+    """Replace game details and both team box scores by contest ID.
 
-    Persist the schedule first. Team JSON includes players and source totals,
+    Persist the schedule first. Team JSON includes identity, scores and totals,
     using English field names and preserving the separate box-score team IDs.
     Connection and transaction management belong to the caller.
     """

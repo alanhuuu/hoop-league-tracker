@@ -1,10 +1,6 @@
 """English field names and their DScore box-score aliases."""
 
 BOX_SCORE_ROW_ALIASES = {
-    "player_id": "igrac_id",
-    "player_name": "igrac_ime",
-    "jersey_number": "dres",
-    "is_starter": "starter",
     "minutes": "min",
     "points": "po",
     "efficiency_index": "ind",
@@ -40,7 +36,6 @@ TEAM_BOX_SCORE_ALIASES = {
     "third_quarter_points": "3c",
     "fourth_quarter_points": "4c",
     "overtime_points": "pr",
-    "players": "igraci",
     "totals": "ukupno",
 }
 

@@ -101,19 +101,16 @@ def test_live_dscore_schedule_and_all_completed_box_scores(live_capture):
             ("second_team", box.second_team, game.score.second_team_total_pts),
         ):
             assert context[side]["name"] == getattr(game, side).name
-            assert team.players, f"Contest {game.id}: {side} has no player rows"
             assert team.score == team.totals.points == score
             assert sum((team.first_quarter_points, team.second_quarter_points,
                         team.third_quarter_points, team.fourth_quarter_points,
                         team.overtime_points or 0)) == score
-            assert sum(player.points for player in team.players) == score
 
     summary = {
         "league_id": schedule.league.id,
         "schedule_games": len(schedule.contests),
         "statuses": dict(Counter(game.status.value for game in schedule.contests)),
         "final_box_scores": len(box_scores),
-        "player_rows": sum(len(team.players) for box in box_scores for team in (box.first_team, box.second_team)),
         "requests": len(responses),
     }
     save_json(directory, "summary.json", summary)

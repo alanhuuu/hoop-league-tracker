@@ -5,7 +5,6 @@ from pydantic import ValidationError
 
 from ingestion.models import (
     BoxScore,
-    PlayerBoxScore,
     PlayerCountStats,
     PlayerGameStats,
     PlayerSeasonAverages,
@@ -44,15 +43,13 @@ def total_count_stats_data() -> dict:
     }
 
 
-@pytest.fixture(params=[BoxScore, PlayerBoxScore, PlayerCountStats, PlayerGameStats])
+@pytest.fixture(params=[BoxScore, PlayerCountStats, PlayerGameStats])
 def count_stats_model(request, total_count_stats_data: dict):
     """Exercise the shared rules for team totals, players, and season totals."""
     model = request.param
     data = total_count_stats_data.copy()
     if not issubclass(model, PlayerCountStats):
         data.pop("total_rebounds")
-    if model is PlayerBoxScore:
-        data.update(player_id=15, player_name="Player", jersey_number="4", is_starter=True)
     if model is PlayerGameStats:
         data.update(kss_live_id=1, matchup="Team A - Team B")
     return model, data

@@ -244,29 +244,15 @@ class BoxScore(BaseModel):
         return self
 
 
-# DScore game box scores: players, teams and game details
-
-class PlayerBoxScore(BoxScore):
-    player_id: BoxScoreId
-    player_name: NonBlankString
-    jersey_number: str
-    is_starter: bool = Field(strict=True)
-
-    @field_validator("is_starter", mode="before")
-    @classmethod
-    def parse_starter(cls, value: object) -> bool:
-        if isinstance(value, bool):
-            return value
-        if isinstance(value, str) and value in ("", "*"):
-            return value == "*"
-        raise ValueError("starter must be a boolean, '*', or an empty string")
+# DScore game box scores: teams and game details
 
 
 class TeamBoxScore(BaseModel):
-    """Box-score team identity, period scores, player rows, and team totals.
+    """Box-score team identity, period scores, and team totals.
 
     ``id`` preserves DScore's ``d_id``/``g_id`` in the box-score namespace,
     distinct from schedule team IDs. Match teams by contest ID and team side.
+    DScore player rows are ignored; individual player statistics come from KSS.
     """
 
     model_config = ConfigDict(
@@ -282,7 +268,6 @@ class TeamBoxScore(BaseModel):
     third_quarter_points: BoxScoreCount
     fourth_quarter_points: BoxScoreCount
     overtime_points: BoxScoreCount | None
-    players: list[PlayerBoxScore]
     totals: BoxScore
 
 
@@ -304,16 +289,9 @@ class GameBoxScore(BaseModel):
     second_team: TeamBoxScore
 
     @model_validator(mode="after")
-    def validate_players_and_teams(self) -> "GameBoxScore":
+    def validate_teams(self) -> "GameBoxScore":
         if self.first_team.id == self.second_team.id:
             raise ValueError("a box score must have two different teams")
-        player_ids = [
-            player.player_id
-            for team in (self.first_team, self.second_team)
-            for player in team.players
-        ]
-        if len(player_ids) != len(set(player_ids)):
-            raise ValueError("player IDs must be unique within a box score")
         return self
 
 
