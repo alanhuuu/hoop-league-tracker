@@ -143,8 +143,46 @@ with connect() as conn:
     assert conn.execute("SELECT 1").fetchone() == (1,)
 ```
 
-The `ingestion.persistence` package holds database connections and writes for ingested data.
-Persist parsed games and box scores with two functions:
+Use the refresh workflows to fetch and save records with the transaction
+boundaries used by ingestion:
+
+```python
+from ingestion.workflows import (
+    refresh_game_stats,
+    refresh_player_season_stats,
+    refresh_schedule,
+)
+
+schedule_result = refresh_schedule(league_id=290)
+box_score_result = refresh_game_stats(games=schedule_result.records)
+player_result = refresh_player_season_stats(league_id=290, season="2026-27")
+
+# Inspect every result: records contain committed successes, and failures
+# contain fetch/validation failures and, for box scores/players, write failures.
+for result in (schedule_result, box_score_result, player_result):
+    print(result.status, len(result.records), result.failures)
+```
+
+Each refresh function fetches and parses its input before opening database
+connections. The valid schedule records commit as one batch; a write failure
+rolls back that batch and raises `IngestionWorkflowError`. Each box score commits
+separately. Each player's season summary and all supplied game rows commit
+together. A box-score or player write failure rolls back that item, reports its
+ID and error, and lets later items continue. Successes are recorded only after
+commit. Existing data for failed fetches is retained; omitted records are not
+deleted. Empty results perform no writes.
+
+The operations can run independently. `refresh_game_stats` accepts previously
+obtained `Game` objects and does not fetch or update the schedule. Only completed
+games are requested; refresh the schedule to discover newly completed games.
+Schedule rows must already exist before saving box scores or referenced player
+games. A game can be marked completed even if fetching its box score fails;
+its previous box score remains until a successful refresh. Run ingestion
+sequentially so overlapping runs do not overwrite newer snapshots with older ones.
+
+The `ingestion.persistence` package also exposes lower-level writes that leave
+connection and transaction management to the caller. To persist already parsed
+games and box scores with the same boundaries:
 
 ```python
 from ingestion.persistence.game_persistence import save_box_score, upsert_schedule
@@ -153,7 +191,9 @@ from ingestion.persistence.game_persistence import save_box_score, upsert_schedu
 # Inspect their statuses/failures before deciding which records to persist.
 with connect() as conn:
     upsert_schedule(conn, schedule_result.records)
-    for box_score in box_score_result.records:
+
+for box_score in box_score_result.records:
+    with connect() as conn:
         save_box_score(conn, box_score)
 ```
 
@@ -183,15 +223,18 @@ are required; the function does not replace missing values with zeros. It ignore
 `player.games` and does not require a persisted schedule. SQL is parameterized;
 connection management, commits, rollbacks and database errors belong to the caller.
 
-Persist KSS game history separately from each `PlayerSeasonStats` snapshot:
+Persist a KSS season summary and its game history together from each
+`PlayerSeasonStats` snapshot:
 
 ```python
 from ingestion.persistence.player_game_persistence import upsert_player_game_stats
+from ingestion.persistence.player_season_persistence import upsert_player_season_stats
 
 # player_result comes from fetch_player_season_stats; inspect its failures first.
-with connect() as conn:
-    upsert_schedule(conn, schedule_result.records)
-    for player in player_result.records:
+# Persist the schedule first, in a separate transaction.
+for player in player_result.records:
+    with connect() as conn:
+        upsert_player_season_stats(conn, player)
         upsert_player_game_stats(conn, player)
 ```
 
@@ -215,13 +258,15 @@ RUN_DATABASE_TESTS=1 .venv/bin/python -m pytest \
   ingestion/tests/test_database_integration.py \
   ingestion/tests/test_game_persistence_integration.py \
   ingestion/tests/test_player_season_persistence_integration.py \
-  ingestion/tests/test_player_game_persistence_integration.py -v
+  ingestion/tests/test_player_game_persistence_integration.py \
+  ingestion/tests/test_workflows_integration.py -v
 ```
 
 These opt-in tests create and remove their own test tables. Persistence tests
 use temporary copies of the migrated `games`, `player_season_stats` and
 `player_game_stats` tables and verify stored values with SQL, without changing
-application records.
+application records. Workflow tests use isolated copies in a temporary test
+schema to verify commits across independent connections and remove it afterward.
 
 Player and box-score fetchers return `IngestionResult` with `records`, `failures`
 and a `status` of `success`, `partial` or `failed`. The schedule fetcher returns
