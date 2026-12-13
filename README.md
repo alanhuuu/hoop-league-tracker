@@ -119,10 +119,9 @@ python -m pytest ingestion/tests
 ```
 
 The ingestion package fetches and validates DScore schedules and completed-game
-box scores, plus KSS player-season statistics. Game schedules, team box scores
-and individual player game statistics can be persisted to PostgreSQL. Season
-summary persistence is not yet implemented. The default test suite uses saved
-responses and mocked HTTP.
+box scores, plus KSS player-season statistics. Game schedules, team box scores,
+player season summaries and individual player game statistics can be persisted
+to PostgreSQL. The default test suite uses saved responses and mocked HTTP.
 
 Python uses Psycopg 3 and the same `DATABASE_URL` as Drizzle. Export it in the
 shell before connecting; the Python package does not load `.env` files itself.
@@ -164,7 +163,27 @@ JSONB values, including team scores and totals. It raises `ValueError` if the
 contest has no schedule row. Both functions use parameterized SQL and leave commits,
 rollbacks, connection cleanup and database errors to the caller.
 
-Persist KSS game history directly from each `PlayerSeasonStats` snapshot:
+Persist KSS season summaries from each `PlayerSeasonStats` snapshot:
+
+```python
+from ingestion.persistence.player_season_persistence import upsert_player_season_stats
+
+# player_result comes from fetch_player_season_stats; inspect its failures first.
+with connect() as conn:
+    for player in player_result.records:
+        upsert_player_season_stats(conn, player)
+```
+
+`upsert_player_season_stats` inserts or replaces player information, published
+totals and averages by `(player_id, league_id, season)`. Shooting percentages
+remain in the `totals` and `averages` JSONB values using English field names.
+It preserves zeros, decimal values and negative efficiency without recalculating
+the summary from game history. All fields in the current season model and table
+are required; the function does not replace missing values with zeros. It ignores
+`player.games` and does not require a persisted schedule. SQL is parameterized;
+connection management, commits, rollbacks and database errors belong to the caller.
+
+Persist KSS game history separately from each `PlayerSeasonStats` snapshot:
 
 ```python
 from ingestion.persistence.player_game_persistence import upsert_player_game_stats
@@ -189,18 +208,20 @@ deleted. Season summaries are not written by this function. Connection and
 transaction management remain with the caller.
 
 After starting local PostgreSQL and applying the Drizzle migrations, verify
-connectivity, transaction handling, game persistence and player game upserts:
+connectivity, transaction handling, game persistence and player season/game upserts:
 
 ```sh
 RUN_DATABASE_TESTS=1 .venv/bin/python -m pytest \
   ingestion/tests/test_database_integration.py \
   ingestion/tests/test_game_persistence_integration.py \
+  ingestion/tests/test_player_season_persistence_integration.py \
   ingestion/tests/test_player_game_persistence_integration.py -v
 ```
 
 These opt-in tests create and remove their own test tables. Persistence tests
-use temporary copies of the migrated `games` and `player_game_stats` tables and
-verify stored values with SQL, without changing application records.
+use temporary copies of the migrated `games`, `player_season_stats` and
+`player_game_stats` tables and verify stored values with SQL, without changing
+application records.
 
 Player and box-score fetchers return `IngestionResult` with `records`, `failures`
 and a `status` of `success`, `partial` or `failed`. The schedule fetcher returns
