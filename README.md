@@ -117,7 +117,8 @@ python -m pytest ingestion/tests
 ```
 
 The ingestion package fetches and validates DScore schedules and completed-game
-box scores, plus KSS player-season statistics. Database persistence is not yet
+box scores, plus KSS player-season statistics. Game schedules and team box scores
+can be persisted to PostgreSQL. Player-statistics persistence is not yet
 implemented. The default test suite uses saved responses and mocked HTTP.
 
 Python uses Psycopg 3 and the same `DATABASE_URL` as Drizzle. Export it in the
@@ -134,22 +135,44 @@ Use the connection as a context manager to commit on success, roll back on an
 exception, and close it on either path:
 
 ```python
-from ingestion.database import connect
+from ingestion.persistence.database import connect
 
 with connect() as conn:
     assert conn.execute("SELECT 1").fetchone() == (1,)
 ```
 
-After starting local PostgreSQL and applying the Drizzle migrations, verify
-connectivity, access to all three tables, commits, rollbacks and connection
-cleanup with:
+The `ingestion.persistence` package holds database connections and writes for ingested data.
+Persist parsed games and box scores with two functions:
 
-```sh
-RUN_DATABASE_TESTS=1 .venv/bin/python -m pytest ingestion/tests/test_database_integration.py -v
+```python
+from ingestion.persistence.game_persistence import save_box_score, upsert_schedule
+
+# schedule_result and box_score_result are the fetchers' parsed results.
+# Inspect their statuses/failures before deciding which records to persist.
+with connect() as conn:
+    upsert_schedule(conn, schedule_result.records)
+    for box_score in box_score_result.records:
+        save_box_score(conn, box_score)
 ```
 
-These opt-in tests create and remove their own transaction test tables. They
-read the application table definitions without changing application records.
+`upsert_schedule` inserts or updates schedule fields by contest ID without
+changing stored box scores. `save_box_score` replaces game details and both team
+JSONB values, including players and totals. It raises `ValueError` if the contest
+has no schedule row. Both functions use parameterized SQL and leave commits,
+rollbacks, connection cleanup and database errors to the caller.
+
+After starting local PostgreSQL and applying the Drizzle migrations, verify
+connectivity, transaction handling, schedule upserts and box-score persistence:
+
+```sh
+RUN_DATABASE_TESTS=1 .venv/bin/python -m pytest \
+  ingestion/tests/test_database_integration.py \
+  ingestion/tests/test_game_persistence_integration.py -v
+```
+
+These opt-in tests create and remove their own test tables. Persistence tests
+use a temporary copy of the migrated `games` table and verify stored values with
+SQL, without changing application records.
 
 Player and box-score fetchers return `IngestionResult` with `records`, `failures`
 and a `status` of `success`, `partial` or `failed`. The schedule fetcher returns

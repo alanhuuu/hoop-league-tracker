@@ -2,7 +2,7 @@
 
 import pytest
 
-from ingestion.database import connect
+from ingestion.persistence.database import connect
 
 
 @pytest.mark.parametrize("value", [None, "", "   "])

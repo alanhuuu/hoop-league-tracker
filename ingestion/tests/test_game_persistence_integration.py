@@ -1,0 +1,178 @@
+"""Game persistence checks against the migrated local PostgreSQL database."""
+
+import os
+from datetime import timedelta
+from pathlib import Path
+
+from psycopg import Connection
+from psycopg.pq import TransactionStatus
+from psycopg.rows import dict_row
+import pytest
+
+from ingestion.persistence.database import connect
+from ingestion.models import Game, GameBoxScore
+from ingestion.parsers.boxscore_parser import parse_box_score
+from ingestion.parsers.games_parser import parse_schedule
+from ingestion.persistence.game_persistence import save_box_score, upsert_schedule
+
+
+pytestmark = pytest.mark.skipif(
+    os.environ.get("RUN_DATABASE_TESTS") != "1",
+    reason="Set RUN_DATABASE_TESTS=1 and DATABASE_URL to test PostgreSQL",
+)
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+@pytest.fixture
+def conn():
+    with connect() as connection:
+        # Match the migrated schema while keeping application records untouched.
+        connection.execute("CREATE TEMP TABLE games (LIKE public.games INCLUDING ALL)")
+        connection.commit()
+        try:
+            yield connection
+        finally:
+            connection.rollback()
+
+
+@pytest.fixture
+def games():
+    result = parse_schedule((FIXTURES / "dscore_schedule.json").read_bytes())
+    assert result.status == "success"
+    return result.records
+
+
+@pytest.fixture
+def box_score():
+    return parse_box_score((FIXTURES / "dscore_statistics_18328.json").read_bytes())
+
+
+def read_game(conn: Connection, contest_id: int) -> dict:
+    with conn.cursor(row_factory=dict_row) as cursor:
+        return cursor.execute(
+            "SELECT * FROM games WHERE contest_id = %s", (contest_id,)
+        ).fetchone()
+
+
+def test_schedule_inserts_and_repeated_updates(conn, games):
+    upsert_schedule(conn, games)
+    upsert_schedule(conn, games)
+
+    assert conn.execute("SELECT count(*) FROM games").fetchone() == (len(games),)
+    for game in games:
+        row = read_game(conn, game.id)
+        assert row == {
+            "contest_id": game.id,
+            "round": game.round,
+            "time": game.time,
+            "first_team_id": game.first_team_id,
+            "second_team_id": game.second_team_id,
+            "game_status": game.status.value,
+            "score": game.score.model_dump(mode="json", by_alias=False)
+            if game.score is not None else None,
+            "winner_id": game.winner.id if game.winner is not None else None,
+            "kss_live_id": game.kss_live_id,
+            "genius_match_id": game.genius_match_id,
+            "is_forfeit": game.is_forfeit,
+            "message": None,
+            "status": None,
+            "first_referee": None,
+            "second_referee": None,
+            "third_referee": None,
+            "delegate": None,
+            "spectators": None,
+            "first_team": None,
+            "second_team": None,
+        }
+
+    # A reschedule updates every schedule field, including both team IDs.
+    original = games[0]
+    replacement = games[1].model_copy(update={
+        "id": original.id,
+        "round": original.round + 1,
+        "time": original.time + timedelta(days=1),
+        "kss_live_id": 999,
+        "genius_match_id": 123,
+        "is_forfeit": False,
+    })
+    upsert_schedule(conn, [replacement, replacement])
+    row = read_game(conn, original.id)
+    assert row["round"] == replacement.round
+    assert row["time"] == replacement.time
+    assert row["first_team_id"] == replacement.first_team_id
+    assert row["second_team_id"] == replacement.second_team_id
+    assert row["score"] == replacement.score.model_dump(mode="json", by_alias=False)
+    assert row["winner_id"] == replacement.winner.id
+    assert (row["kss_live_id"], row["genius_match_id"], row["is_forfeit"]) == (999, 123, False)
+
+
+def test_box_score_updates_preserve_schedule_and_schedule_preserves_box_score(
+    conn, games, box_score
+):
+    game = next(game for game in games if game.id == box_score.contest_id)
+    upsert_schedule(conn, [game])
+    schedule_row = read_game(conn, game.id)
+    save_box_score(conn, box_score)
+    save_box_score(conn, box_score)
+    row = read_game(conn, game.id)
+    expected_box = box_score.model_dump(mode="json", by_alias=False)
+    assert row == {**schedule_row, **expected_box}
+    assert row["first_team_id"] != row["first_team"]["id"]
+    assert row["second_team_id"] != row["second_team"]["id"]
+
+    # A corrected snapshot replaces JSON, retaining strings as parameter values.
+    payload = box_score.model_dump(mode="json", by_alias=False)
+    payload["message"] = "Željko's correction; DROP TABLE games; --"
+    payload["spectators"] += 1
+    payload["first_team"]["players"].pop()
+    payload["second_team"]["name"] = "Radnički's team"
+    corrected = GameBoxScore.model_validate(payload)
+    save_box_score(conn, corrected)
+    save_box_score(conn, corrected)
+    assert read_game(conn, game.id) == {**schedule_row, **payload}
+
+    # An unplayed schedule snapshot clears nullable schedule fields only.
+    unplayed = game.model_dump()
+    unplayed.update(score=None, winner=None, kss_live_id=None,
+                    genius_match_id=None, is_forfeit=None)
+    upsert_schedule(conn, [Game.model_validate(unplayed)])
+    upsert_schedule(conn, [Game.model_validate(unplayed)])
+    row = read_game(conn, game.id)
+    assert row["game_status"] == "unplayed"
+    for column in ("score", "winner_id", "kss_live_id", "genius_match_id", "is_forfeit"):
+        assert row[column] is None
+    assert {column: row[column] for column in payload} == payload
+    assert conn.execute("SELECT count(*) FROM games").fetchone() == (1,)
+
+
+def test_caller_controls_commit_rollback_and_connection(conn, games, box_score):
+    game = next(game for game in games if game.id == box_score.contest_id)
+    upsert_schedule(conn, [game])
+    save_box_score(conn, box_score)
+    assert not conn.closed
+    assert conn.info.transaction_status == TransactionStatus.INTRANS
+    conn.rollback()
+    assert conn.execute("SELECT count(*) FROM games").fetchone() == (0,)
+
+    upsert_schedule(conn, [game])
+    save_box_score(conn, box_score)
+    conn.commit()
+    saved = read_game(conn, game.id)
+    upsert_schedule(conn, [game.model_copy(update={"round": game.round + 1})])
+    save_box_score(conn, box_score.model_copy(update={"message": "correction"}))
+    conn.rollback()
+    assert read_game(conn, game.id) == saved
+    assert not conn.closed
+
+
+def test_box_score_requires_existing_schedule(conn, box_score):
+    with pytest.raises(ValueError, match=f"No schedule game found for contest {box_score.contest_id}"):
+        save_box_score(conn, box_score)
+    assert conn.execute("SELECT count(*) FROM games").fetchone() == (0,)
+
+
+def test_empty_schedule_is_noop(conn):
+    upsert_schedule(conn, [])
+    assert conn.info.transaction_status == TransactionStatus.IDLE
+    assert conn.execute("SELECT count(*) FROM games").fetchone() == (0,)

@@ -1,0 +1,85 @@
+"""Persist game schedules and box scores using a caller-owned transaction."""
+
+from collections.abc import Iterable
+
+from psycopg import Connection
+from psycopg.types.json import Jsonb
+
+from ingestion.models import Game, GameBoxScore
+
+
+def upsert_schedule(conn: Connection, games: Iterable[Game]) -> None:
+    """Insert or refresh schedule fields, preserving any stored box score.
+
+    Pass parsed schedule records. This function does not commit, roll back, or
+    close the connection; database errors propagate to the caller.
+    """
+    with conn.cursor() as cursor:
+        for game in games:
+            cursor.execute(
+                """
+                INSERT INTO games (
+                    contest_id, round, time, first_team_id, second_team_id,
+                    game_status, score, winner_id, kss_live_id, genius_match_id,
+                    is_forfeit
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (contest_id) DO UPDATE SET
+                    round = EXCLUDED.round,
+                    time = EXCLUDED.time,
+                    first_team_id = EXCLUDED.first_team_id,
+                    second_team_id = EXCLUDED.second_team_id,
+                    game_status = EXCLUDED.game_status,
+                    score = EXCLUDED.score,
+                    winner_id = EXCLUDED.winner_id,
+                    kss_live_id = EXCLUDED.kss_live_id,
+                    genius_match_id = EXCLUDED.genius_match_id,
+                    is_forfeit = EXCLUDED.is_forfeit
+                """,
+                (
+                    game.id,
+                    game.round,
+                    game.time,
+                    game.first_team_id,
+                    game.second_team_id,
+                    game.status.value,
+                    Jsonb(game.score.model_dump(mode="json", by_alias=False))
+                    if game.score is not None else None,
+                    game.winner.id if game.winner is not None else None,
+                    game.kss_live_id,
+                    game.genius_match_id,
+                    game.is_forfeit,
+                ),
+            )
+
+
+def save_box_score(conn: Connection, box_score: GameBoxScore) -> None:
+    """Replace game details and both complete team box scores by contest ID.
+
+    Persist the schedule first. Team JSON includes players and source totals,
+    using English field names and preserving the separate box-score team IDs.
+    Connection and transaction management belong to the caller.
+    """
+    with conn.cursor() as cursor:
+        cursor.execute(
+            """
+            UPDATE games SET
+                message = %s, status = %s, first_referee = %s,
+                second_referee = %s, third_referee = %s, delegate = %s,
+                spectators = %s, first_team = %s, second_team = %s
+            WHERE contest_id = %s
+            """,
+            (
+                box_score.message,
+                box_score.status,
+                box_score.first_referee,
+                box_score.second_referee,
+                box_score.third_referee,
+                box_score.delegate,
+                box_score.spectators,
+                Jsonb(box_score.first_team.model_dump(mode="json", by_alias=False)),
+                Jsonb(box_score.second_team.model_dump(mode="json", by_alias=False)),
+                box_score.contest_id,
+            ),
+        )
+        if cursor.rowcount == 0:
+            raise ValueError(f"No schedule game found for contest {box_score.contest_id}")

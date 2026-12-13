@@ -7,7 +7,7 @@ import psycopg
 from psycopg import sql
 import pytest
 
-from ingestion.database import connect
+from ingestion.persistence.database import connect
 
 
 pytestmark = pytest.mark.skipif(

@@ -1,4 +1,4 @@
-"""PostgreSQL connections using the shared DATABASE_URL environment variable."""
+"""Open PostgreSQL connections using the shared DATABASE_URL environment variable."""
 
 import os
 
