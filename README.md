@@ -120,6 +120,37 @@ The ingestion package fetches and validates DScore schedules and completed-game
 box scores, plus KSS player-season statistics. Database persistence is not yet
 implemented. The default test suite uses saved responses and mocked HTTP.
 
+Python uses Psycopg 3 and the same `DATABASE_URL` as Drizzle. Export it in the
+shell before connecting; the Python package does not load `.env` files itself.
+For local development, load the existing example from the repository root:
+
+```sh
+set -a
+source .env.example
+set +a
+```
+
+Use the connection as a context manager to commit on success, roll back on an
+exception, and close it on either path:
+
+```python
+from ingestion.database import connect
+
+with connect() as conn:
+    assert conn.execute("SELECT 1").fetchone() == (1,)
+```
+
+After starting local PostgreSQL and applying the Drizzle migrations, verify
+connectivity, access to all three tables, commits, rollbacks and connection
+cleanup with:
+
+```sh
+RUN_DATABASE_TESTS=1 .venv/bin/python -m pytest ingestion/tests/test_database_integration.py -v
+```
+
+These opt-in tests create and remove their own transaction test tables. They
+read the application table definitions without changing application records.
+
 Player and box-score fetchers return `IngestionResult` with `records`, `failures`
 and a `status` of `success`, `partial` or `failed`. The schedule fetcher returns
 `ScheduleResult`, which adds `league` metadata and holds valid games in `records`.
