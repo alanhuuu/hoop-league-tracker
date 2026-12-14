@@ -172,7 +172,7 @@ for result in (schedule_result, box_score_result, player_result):
     print(result.status, len(result.records), result.failures)
 ```
 
-Each refresh function fetches and parses its input before opening database
+Each refresh function fetches and parses its input before opening database write
 connections. The valid schedule records commit as one batch; a write failure
 rolls back that batch and raises `IngestionWorkflowError`. Each box score commits
 separately. Each player's season summary and all supplied game rows commit
@@ -183,11 +183,22 @@ deleted. Empty results perform no writes.
 
 The operations can run independently. `refresh_game_stats` accepts previously
 obtained `Game` objects and does not fetch or update the schedule. Only completed
-games are requested; refresh the schedule to discover newly completed games.
+games stored in the database are eligible. Before fetching, it queries their
+stored box scores and skips games with `status = 'F'` and both team payloads
+present, including finals saved by previous ingestion runs. The selection
+connection closes before fetching. A selection failure raises
+`IngestionWorkflowError` without fetching. Refresh the schedule to discover newly
+completed games.
+
 Schedule rows must already exist before saving box scores or referenced player
-games. A game can be marked completed even if fetching its box score fails;
-its previous box score remains until a successful refresh. Run ingestion
-sequentially so overlapping runs do not overwrite newer snapshots with older ones.
+games. Box-score responses must match the requested contest ID and have final
+status `F`. Non-final responses and failed fetches or writes leave the stored
+values unchanged and eligible for retry on the next run. No separate sync flag
+is needed: final status and both teams' statistics commit together. To apply a
+correction to an already saved final, explicitly fetch it with `fetch_game_stats`
+and write it with `save_box_score`; the refresh workflow skips saved finals. Run
+ingestion sequentially so overlapping runs do not overwrite newer snapshots with
+older ones.
 
 The `ingestion.persistence` package also exposes lower-level writes that leave
 connection and transaction management to the caller. To persist already parsed

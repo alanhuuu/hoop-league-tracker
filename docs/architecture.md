@@ -10,7 +10,11 @@ Courtside is split into three parts:
 
 `ingestion.workflows` coordinates the existing fetchers and persistence functions.
 It commits the schedule as one batch, each game box score independently, and
-each player's season summary and game history together. Fetching happens before
-database connections are opened. A failed box score or player write rolls back
-only that item and is reported alongside successful records; a failed schedule
-write rolls back the schedule batch and raises a workflow error.
+each player's season summary and game history together. Box-score refresh first
+selects completed games without a stored final box score and closes that read
+connection. Fetching happens before database write connections are opened.
+Final box-score status and both teams' statistics commit together, so failed
+fetches or writes remain eligible on the next run and saved finals are skipped.
+A failed box score or player write rolls back only that item and is reported
+alongside successful records; a failed schedule write rolls back the schedule
+batch and raises a workflow error.

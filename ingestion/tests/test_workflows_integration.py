@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from uuid import uuid4
 
+import httpx
 import psycopg
 from bs4 import BeautifulSoup
 from psycopg import sql
@@ -19,6 +20,7 @@ from ingestion.parsers.boxscore_parser import parse_box_score
 from ingestion.parsers.games_parser import parse_schedule
 from ingestion.parsers.players_parser import parse_player_stats
 from ingestion.persistence.database import connect
+from ingestion.persistence.game_persistence import save_box_score
 from ingestion.sources.dscore import DScoreClient
 from ingestion.sources.kss_live import KSSClient
 
@@ -90,7 +92,15 @@ def fetched(monkeypatch, schedule, box_score, player):
     monkeypatch.setattr(workflows, "fetch_schedule", lambda **kwargs: schedule)
     boxes = IngestionResult(records=[box_score])
     players = IngestionResult(records=[player])
-    monkeypatch.setattr(workflows, "fetch_game_stats", lambda **kwargs: boxes)
+
+    def fetch_boxes(*, games):
+        ids = {game.id for game in games}
+        return IngestionResult(
+            records=[box for box in boxes.records if box.contest_id in ids],
+            failures=boxes.failures.copy(),
+        )
+
+    monkeypatch.setattr(workflows, "fetch_game_stats", fetch_boxes)
     monkeypatch.setattr(workflows, "fetch_player_season_stats", lambda **kwargs: players)
     return boxes, players
 
@@ -106,9 +116,11 @@ def read_rows(database, table):
 
 
 def test_repeated_refreshes_and_corrections(database, fetched, schedule, box_score, player):
-    for _ in range(2):
+    for run in range(2):
         assert workflows.refresh_schedule(league_id=290).status == "success"
-        assert workflows.refresh_game_stats(games=schedule.records).records == [box_score]
+        assert workflows.refresh_game_stats(games=schedule.records).records == (
+            [box_score] if run == 0 else []
+        )
         assert workflows.refresh_player_season_stats(
             league_id=290, season="2026-27",
         ).records == [player]
@@ -118,16 +130,17 @@ def test_repeated_refreshes_and_corrections(database, fetched, schedule, box_sco
     ]
     assert len(read_rows(database, "player_game_stats")) == len(player.games)
 
-    boxes, players = fetched
+    _, players = fetched
     corrected_box = box_score.model_copy(update={"spectators": 12345})
     corrected_player = player.model_copy(update={
         "team_name": "Corrected team",
         "totals": player.totals.model_copy(update={"assists": 99}),
         "games": [player.games[0].model_copy(update={"assists": 99}), *player.games[1:]],
     })
-    boxes.records = [corrected_box]
     players.records = [corrected_player]
-    workflows.refresh_game_stats(games=schedule.records)
+    # The sync workflow skips saved finals; explicit corrections use the writer.
+    with database() as conn:
+        save_box_score(conn, corrected_box)
     workflows.refresh_player_season_stats(league_id=290, season="2026-27")
     assert next(row for row in read_rows(database, "games")
                 if row["contest_id"] == box_score.contest_id)["spectators"] == 12345
@@ -269,6 +282,9 @@ def test_fetch_failures_preserve_existing_records(database, fetched, schedule, p
     workflows.refresh_schedule(league_id=290)
     workflows.refresh_game_stats(games=schedule.records)
     workflows.refresh_player_season_stats(league_id=290, season="2026-27")
+    # An older provisional snapshot remains unchanged when its final fetch fails.
+    with database() as conn:
+        conn.execute("UPDATE games SET status = 'P' WHERE status = 'F'")
     saved = {table: read_rows(database, table) for table in TABLES}
     boxes, players = fetched
     for fetched_result, record_id in ((boxes, boxes.records[0].contest_id),
@@ -345,15 +361,16 @@ def test_real_box_fetch_uses_status_and_does_not_fetch_schedule(
     unknown = Game.model_validate(unknown_data)
     assert unknown.status == GameStatus.UNKNOWN
     calls = []
-    write_connections = []
+    connections = []
 
-    def connect_for_write():
+    def tracked_connect():
         connection = database()
-        write_connections.append(connection)
+        connections.append(connection)
         return connection
 
     def get_context_stats(self, contest_id):
-        assert not write_connections, "Fetching must finish before opening write connections"
+        assert len(connections) == 1, "Only the selection connection should have opened"
+        assert connections[0].closed, "Selection must close before fetching"
         calls.append(contest_id)
         return (FIXTURES / "dscore_statistics_18328.json").read_bytes()
 
@@ -361,9 +378,109 @@ def test_real_box_fetch_uses_status_and_does_not_fetch_schedule(
         pytest.fail("Box-score refresh must not fetch the schedule")
 
     monkeypatch.setattr(workflows, "fetch_schedule", unexpected_schedule)
-    monkeypatch.setattr(workflows, "connect", connect_for_write)
+    monkeypatch.setattr(workflows, "connect", tracked_connect)
     monkeypatch.setattr(DScoreClient, "get_context_stats", get_context_stats)
     result = workflows.refresh_game_stats(games=[completed, unplayed, unknown])
     assert result.status == "success"
     assert result.records == [box_score]
     assert calls == [completed.id]
+
+
+def test_previously_saved_final_is_not_fetched(database, monkeypatch, schedule, box_score):
+    monkeypatch.setattr(workflows, "fetch_schedule", lambda **kwargs: schedule)
+    workflows.refresh_schedule(league_id=290)
+    with database() as conn:
+        save_box_score(conn, box_score)
+    saved = read_rows(database, "games")
+
+    def unexpected_fetch(**kwargs):
+        pytest.fail("Previously persisted finals must not be fetched again")
+
+    monkeypatch.setattr(workflows, "fetch_game_stats", unexpected_fetch)
+    game = next(game for game in schedule.records if game.id == box_score.contest_id)
+    result = workflows.refresh_game_stats(games=[game])
+    assert result.status == "success"
+    assert result.records == result.failures == []
+    assert read_rows(database, "games") == saved
+
+
+@pytest.mark.parametrize("failure", ["fetch", "invalid", "provisional", "write", "commit"])
+def test_box_score_sync_retries_failures_and_skips_committed_games(
+    database, monkeypatch, schedule, failure,
+):
+    games = [game for game in schedule.records if game.status == GameStatus.COMPLETED][:2]
+    failed_id, good_id = [game.id for game in games]
+    monkeypatch.setattr(workflows, "fetch_schedule", lambda **kwargs: schedule)
+    workflows.refresh_schedule(league_id=290)
+    with database() as conn:
+        if failure == "write":
+            conn.execute("ALTER TABLE games ADD CHECK (spectators <> 99)")
+        elif failure == "commit":
+            conn.execute("CREATE TABLE permitted_spectators (count integer PRIMARY KEY)")
+            conn.execute("INSERT INTO permitted_spectators VALUES (100)")
+            conn.execute(
+                "ALTER TABLE games ADD FOREIGN KEY (spectators) "
+                "REFERENCES permitted_spectators (count) DEFERRABLE INITIALLY DEFERRED"
+            )
+
+    calls = []
+    retry = False
+
+    def get_context_stats(self, contest_id):
+        calls.append(contest_id)
+        payload = json.loads((FIXTURES / "dscore_statistics_18328.json").read_bytes())
+        payload["id"] = contest_id
+        if contest_id == failed_id and not retry:
+            if failure == "fetch":
+                raise httpx.ReadTimeout("Unavailable")
+            if failure == "invalid":
+                payload["boxscore"]["d_ukupno"]["po"] = "999"
+            elif failure == "provisional":
+                payload["boxscore"]["status"] = "P"
+            elif failure in ("write", "commit"):
+                payload["boxscore"]["gledalaca"] = 99
+        return payload
+
+    monkeypatch.setattr(DScoreClient, "get_context_stats", get_context_stats)
+    result = workflows.refresh_game_stats(games=games)
+    assert result.status == "partial"
+    assert calls == [failed_id, good_id]
+    assert [box.contest_id for box in result.records] == [good_id]
+    assert [error.record_id for error in result.failures] == [failed_id]
+    rows = {row["contest_id"]: row for row in read_rows(database, "games")}
+    assert rows[failed_id]["game_status"] == "completed"
+    assert all(rows[failed_id][column] is None for column in ("status", "first_team", "second_team"))
+    assert rows[good_id]["status"] == "F"
+    assert rows[good_id]["first_team"] is not None
+    assert rows[good_id]["second_team"] is not None
+
+    retry = True
+    calls.clear()
+    workflows.refresh_schedule(league_id=290)
+    result = workflows.refresh_game_stats(games=games)
+    assert result.status == "success"
+    assert [box.contest_id for box in result.records] == [failed_id]
+    assert calls == [failed_id]
+    rows = {row["contest_id"]: row for row in read_rows(database, "games")}
+    assert rows[failed_id]["status"] == "F"
+    assert rows[failed_id]["first_team"] is not None
+    assert rows[failed_id]["second_team"] is not None
+
+    calls.clear()
+    result = workflows.refresh_game_stats(games=games)
+    assert result.status == "success"
+    assert result.records == result.failures == []
+    assert calls == []
+
+
+def test_box_score_selection_failure_does_not_fetch(database, monkeypatch, schedule):
+    def failed_selection(*args):
+        raise psycopg.OperationalError("Selection failed")
+
+    def unexpected_fetch(**kwargs):
+        pytest.fail("A failed selection must stop before fetching")
+
+    monkeypatch.setattr(workflows, "get_unsynced_game_ids", failed_selection)
+    monkeypatch.setattr(workflows, "fetch_game_stats", unexpected_fetch)
+    with pytest.raises(IngestionWorkflowError, match="Box-score selection failed"):
+        workflows.refresh_game_stats(games=schedule.records)

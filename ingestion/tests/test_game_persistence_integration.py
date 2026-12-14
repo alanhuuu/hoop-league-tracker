@@ -4,7 +4,7 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
-from psycopg import Connection
+from psycopg import Connection, sql
 from psycopg.pq import TransactionStatus
 from psycopg.rows import dict_row
 import pytest
@@ -13,7 +13,11 @@ from ingestion.persistence.database import connect
 from ingestion.models import Game, GameBoxScore
 from ingestion.parsers.boxscore_parser import parse_box_score
 from ingestion.parsers.games_parser import parse_schedule
-from ingestion.persistence.game_persistence import save_box_score, upsert_schedule
+from ingestion.persistence.game_persistence import (
+    get_unsynced_game_ids,
+    save_box_score,
+    upsert_schedule,
+)
 
 
 pytestmark = pytest.mark.skipif(
@@ -239,3 +243,34 @@ def test_empty_schedule_is_noop(conn):
     upsert_schedule(conn, [])
     assert conn.info.transaction_status == TransactionStatus.IDLE
     assert conn.execute("SELECT count(*) FROM games").fetchone() == (0,)
+
+
+@pytest.mark.parametrize("game_status, box_status, missing_team, eligible", [
+    ("completed", None, None, True),
+    ("completed", "P", None, True),
+    ("completed", "F", "first_team", True),
+    ("completed", "F", "second_team", True),
+    ("completed", "F", None, False),
+    ("unplayed", None, None, False),
+    ("unknown", None, None, False),
+    ("postponed", None, None, False),
+])
+def test_select_unsynced_games(conn, games, box_score, game_status, box_status, missing_team, eligible):
+    upsert_schedule(conn, games)
+    save_box_score(conn, box_score)
+    conn.execute(
+        "UPDATE games SET game_status = %s, status = %s WHERE contest_id = %s",
+        (game_status, box_status, box_score.contest_id),
+    )
+    if missing_team:
+        conn.execute(
+            sql.SQL("UPDATE games SET {} = NULL WHERE contest_id = %s").format(
+                sql.Identifier(missing_team),
+            ),
+            (box_score.contest_id,),
+        )
+
+    # Other eligible games and IDs without a schedule row must not leak in.
+    ids = [box_score.contest_id, 999999]
+    assert get_unsynced_game_ids(conn, ids) == ({box_score.contest_id} if eligible else set())
+    assert get_unsynced_game_ids(conn, []) == set()

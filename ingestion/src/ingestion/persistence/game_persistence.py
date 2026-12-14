@@ -8,6 +8,25 @@ from psycopg.types.json import Jsonb
 from ingestion.models import Game, GameBoxScore
 
 
+def get_unsynced_game_ids(conn: Connection, contest_ids: list[int]) -> set[int]:
+    """Select stored completed games without a saved final box score."""
+    with conn.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT contest_id FROM games
+            WHERE contest_id = ANY(%s)
+              AND game_status = 'completed'
+              AND (
+                  status IS DISTINCT FROM 'F'
+                  OR first_team IS NULL
+                  OR second_team IS NULL
+              )
+            """,
+            (contest_ids,),
+        )
+        return {row[0] for row in cursor.fetchall()}
+
+
 def upsert_schedule(conn: Connection, games: Iterable[Game]) -> None:
     """Insert or refresh schedule fields, preserving any stored box score.
 

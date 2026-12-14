@@ -360,6 +360,8 @@ def test_fetch_game_stats_does_not_request_unfinished_games(mock_http, dscore_pa
     ("statistics_shape", TypeError, "boxscore must be a JSON object"),
     ("statistics_missing", KeyError, "boxscore"),
     ("statistics_math", ValueError, "points must match made shots"),
+    ("statistics_provisional", ValueError, "box score is not final"),
+    ("statistics_wrong_game", ValueError, "box-score contest ID does not match requested game"),
 ])
 def test_fetch_game_stats_distinguishes_workflow_and_record_failures(
     mock_http, monkeypatch, dscore_payloads, failure, error, message
@@ -395,6 +397,12 @@ def test_fetch_game_stats_distinguishes_workflow_and_record_failures(
             invalid = copy.deepcopy(statistics)
             invalid["boxscore"]["d_ukupno"]["po"] = "999"
             return httpx.Response(200, json=invalid)
+        if is_failed_game and failure == "statistics_provisional":
+            invalid = copy.deepcopy(statistics)
+            invalid["boxscore"]["status"] = "P"
+            return httpx.Response(200, json=invalid)
+        if is_failed_game and failure == "statistics_wrong_game":
+            return httpx.Response(200, json={**statistics, "id": 99999})
         if is_schedule:
             return httpx.Response(200, json=schedule_payload)
         return httpx.Response(200, json={**statistics, "id": int(request.url.path.split("/")[2])})

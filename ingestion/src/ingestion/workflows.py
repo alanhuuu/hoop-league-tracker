@@ -8,9 +8,13 @@ from ingestion.fetcher.exceptions import IngestionWorkflowError
 from ingestion.fetcher.player_season_stats_fetcher import fetch_player_season_stats
 from ingestion.fetcher.results import IngestionResult, RecordFailure, ScheduleResult
 from ingestion.fetcher.schedule_and_box_scores_fetcher import fetch_game_stats, fetch_schedule
-from ingestion.models import Game, GameBoxScore, PlayerSeasonStats
+from ingestion.models import Game, GameBoxScore, GameStatus, PlayerSeasonStats
 from ingestion.persistence.database import connect
-from ingestion.persistence.game_persistence import save_box_score, upsert_schedule
+from ingestion.persistence.game_persistence import (
+    get_unsynced_game_ids,
+    save_box_score,
+    upsert_schedule,
+)
 from ingestion.persistence.player_game_persistence import upsert_player_game_stats
 from ingestion.persistence.player_season_persistence import upsert_player_season_stats
 
@@ -35,12 +39,24 @@ def refresh_schedule(*, league_id: int) -> ScheduleResult:
 
 
 def refresh_game_stats(*, games: list[Game]) -> IngestionResult[GameBoxScore]:
-    """Fetch completed games' box scores and commit each successful write separately.
+    """Fetch unsynced completed games and commit each final box score separately.
 
-    Schedule rows must already exist. Failed fetches or writes retain previous
-    values and are reported without stopping later games. Only committed records
-    are returned as successes. Fetching finishes before connections are opened.
+    Schedule rows must already exist. Saved finals with both teams are skipped.
+    Failed fetches or writes retain previous values and remain eligible for retry.
+    Only committed records are returned as successes. The selection connection
+    closes before fetching; write connections open after fetching finishes.
     """
+    games = [game for game in games if game.status == GameStatus.COMPLETED]
+    if not games:
+        return IngestionResult()
+    try:
+        with closing(connect()) as conn, conn:
+            unsynced_ids = get_unsynced_game_ids(conn, [game.id for game in games])
+    except psycopg.Error as exc:
+        raise IngestionWorkflowError(f"Box-score selection failed: {exc}") from exc
+    games = [game for game in games if game.id in unsynced_ids]
+    if not games:
+        return IngestionResult()
     fetched = fetch_game_stats(games=games)
     result = IngestionResult[GameBoxScore](failures=fetched.failures.copy())
     for box_score in fetched.records:

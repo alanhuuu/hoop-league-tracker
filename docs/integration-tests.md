@@ -42,5 +42,8 @@ or to support nullable statistics; those are not represented by the current mode
 
 Additional workflow coverage includes schedule-batch rollback, independent
 box-score commits, missing schedule references, failed and partial fetches,
-commit-time constraint failures, connection cleanup, and fetching only completed
-games before opening database write connections.
+commit-time constraint failures, connection cleanup, and fetching only completed,
+unsynced games before opening database write connections. Completed-game sync
+coverage verifies previously saved finals are skipped, incomplete/provisional
+records remain eligible, and fetch, validation, write and commit failures are
+retried without fetching successfully committed games again.

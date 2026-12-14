@@ -25,8 +25,9 @@ def fetch_schedule(*, league_id: int) -> ScheduleResult:
 def fetch_game_stats(*, games: list[Game]) -> IngestionResult[GameBoxScore]:
     """Fetch and parse completed games' box scores sequentially, in input order.
 
-    Skip unplayed, postponed and unknown games without requesting statistics. Expected
-    record failures are returned alongside successes; later games continue.
+    Skip unplayed, postponed and unknown games without requesting statistics.
+    Require final status F and a matching contest ID. Expected record failures
+    are returned alongside successes; later games continue.
     The supplied schedule games are retained unchanged, including failed games.
     """
     client = DScoreClient()
@@ -36,6 +37,10 @@ def fetch_game_stats(*, games: list[Game]) -> IngestionResult[GameBoxScore]:
             continue
         try:
             record = parse_box_score(client.get_context_stats(game.id))
+            if record.contest_id != game.id:
+                raise ValueError("box-score contest ID does not match requested game")
+            if record.status != "F":
+                raise ValueError("box score is not final")
         except EXPECTED_INGESTION_ERRORS as exc:
             result.failures.append(RecordFailure(game.id, type(exc).__name__, str(exc)))
         else:
