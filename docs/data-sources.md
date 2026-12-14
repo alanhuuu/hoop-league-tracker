@@ -1,6 +1,6 @@
 # Data sources
 
-Last updated: December 12, 2026.
+Last updated: December 13, 2026.
 
 ## Source strategy
 
@@ -353,7 +353,6 @@ Leaderboard consumers use `snapshot.player_id`, `snapshot.player_name` and
 `snapshot.totals`; no separate totals are populated from the upstream leaderboard.
 The full, unmodified player-page HTML response is saved as
 `ingestion/tests/fixtures/kss_player_15.html` for offline parser tests.
-Persistence and scheduled synchronization remain unimplemented.
 
 ### Statistical discrepancy and participation limitations
 

@@ -21,6 +21,9 @@ venv/
 dist/
 build/
 
+# Local population reports
+/artifacts/ingestion/
+
 # Local editor and OS files
 .DS_Store
 .vscode/
