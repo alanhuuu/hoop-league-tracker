@@ -1,5 +1,6 @@
 """Verify workflow commits and rollback boundaries using real PostgreSQL."""
 
+import json
 import os
 from pathlib import Path
 from uuid import uuid4
@@ -151,6 +152,25 @@ def test_schedule_batch_rolls_back_on_later_error(database, fetched, schedule):
         workflows.refresh_schedule(league_id=290)
     assert isinstance(error.value.__cause__, psycopg.errors.CheckViolation)
     assert read_rows(database, "games") == saved
+
+
+def test_conflicting_postponement_preserves_stored_game_and_updates_valid_records(database, monkeypatch):
+    payload = json.loads((FIXTURES / "dscore_schedule.json").read_text())
+    monkeypatch.setattr(DScoreClient, "get_schedule", lambda self, league_id: payload)
+    assert workflows.refresh_schedule(league_id=290).status == "success"
+    before = {row["contest_id"]: row for row in read_rows(database, "games")}
+
+    conflicting, valid = payload["contests"][:2]
+    conflicting["status"] = "postponed"  # Still carries its completed score/winner.
+    valid.update(status="postponed", score=None, winner=None)
+    result = workflows.refresh_schedule(league_id=290)
+
+    assert result.status == "partial"
+    assert [failure.record_id for failure in result.failures] == [conflicting["id"]]
+    after = {row["contest_id"]: row for row in read_rows(database, "games")}
+    assert after[conflicting["id"]] == before[conflicting["id"]]
+    assert after[valid["id"]]["game_status"] == "postponed"
+    assert after[valid["id"]]["score"] is after[valid["id"]]["winner_id"] is None
 
 
 def test_box_score_failure_preserves_schedule_and_other_commits(

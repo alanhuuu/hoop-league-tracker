@@ -370,6 +370,28 @@ def test_parse_schedule_classifies_full_fixture(schedule_json: str) -> None:
     ) == 97
 
 
+def test_parse_schedule_preserves_three_observed_december_12_postponements():
+    path = Path(__file__).parent / "fixtures/dscore_postponed_dec12.json"
+    result = games_parser.parse_schedule(path.read_bytes())
+    assert result.status == "success"
+    assert {game.id for game in result.records} == {18360, 18362, 18364}
+    for game in result.records:
+        assert game.status is GameStatus.POSTPONED
+        assert game.score is game.winner is None
+        assert game.time.date().isoformat() == "2026-12-12"
+        assert Game.model_validate(game.model_dump()).status is GameStatus.POSTPONED
+
+
+def test_parse_schedule_reports_conflicting_postponement_and_continues(schedule_json):
+    payload = json.loads(schedule_json)
+    payload["contests"][0]["status"] = "postponed"
+    result = games_parser.parse_schedule(payload)
+    assert result.status == "partial"
+    assert len(result.records) == len(payload["contests"]) - 1
+    assert result.failures[0].record_id == payload["contests"][0]["id"]
+    assert "postponed game must not have a score or winner" in result.failures[0].message
+
+
 def test_parse_schedule_preserves_input(schedule_json: str) -> None:
     payload = json.loads(schedule_json)
     original = copy.deepcopy(payload)

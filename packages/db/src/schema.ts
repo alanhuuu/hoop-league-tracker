@@ -14,6 +14,7 @@ export const gameStatus = pgEnum("game_status", [
   "completed",
   "unplayed",
   "unknown",
+  "postponed",
 ]);
 
 export const games = pgTable("games", {

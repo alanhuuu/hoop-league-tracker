@@ -107,8 +107,9 @@ def test_schedule_inserts_and_repeated_updates(conn, games):
     assert (row["kss_live_id"], row["genius_match_id"], row["is_forfeit"]) == (999, 123, False)
 
 
+@pytest.mark.parametrize("schedule_status", ["scheduled", "postponed"])
 def test_box_score_updates_preserve_schedule_and_schedule_preserves_box_score(
-    conn, games, box_score
+    conn, games, box_score, schedule_status
 ):
     game = next(game for game in games if game.id == box_score.contest_id)
     upsert_schedule(conn, [game])
@@ -138,24 +139,46 @@ def test_box_score_updates_preserve_schedule_and_schedule_preserves_box_score(
     save_box_score(conn, corrected)
     assert read_game(conn, game.id) == {**schedule_row, **payload}
 
-    # An unplayed schedule snapshot clears nullable schedule fields only.
+    # Unplayed/postponed schedule snapshots clear nullable schedule fields only.
     unplayed = game.model_dump()
-    unplayed.update(score=None, winner=None, kss_live_id=None,
+    unplayed.update(status=schedule_status, time=game.time.replace(year=2100), score=None, winner=None, kss_live_id=None,
                     genius_match_id=None, is_forfeit=None)
     upsert_schedule(conn, [Game.model_validate(unplayed)])
     upsert_schedule(conn, [Game.model_validate(unplayed)])
     row = read_game(conn, game.id)
-    assert row["game_status"] == "unplayed"
+    assert row["game_status"] == ("postponed" if schedule_status == "postponed" else "unplayed")
     for column in ("score", "winner_id", "kss_live_id", "genius_match_id", "is_forfeit"):
         assert row[column] is None
     assert {column: row[column] for column in payload} == payload
     assert conn.execute("SELECT count(*) FROM games").fetchone() == (1,)
 
 
+def test_postponed_game_is_rescheduled_and_completed_using_the_same_row(conn, games):
+    completed = next(game for game in games if game.status.value == "completed")
+    payload = completed.model_dump(by_alias=True)
+    payload.update(status="postponed", score=None, winner=None)
+    postponed = Game.model_validate(payload)
+    upsert_schedule(conn, [postponed, postponed])
+    assert read_game(conn, completed.id)["game_status"] == "postponed"
+
+    payload.update(status="scheduled", time=completed.time.replace(year=2100))
+    rescheduled = Game.model_validate(payload)
+    upsert_schedule(conn, [rescheduled])
+    row = read_game(conn, completed.id)
+    assert (row["game_status"], row["time"]) == ("unplayed", rescheduled.time)
+    assert row["score"] is row["winner_id"] is None
+
+    upsert_schedule(conn, [completed])
+    row = read_game(conn, completed.id)
+    assert row["game_status"] == "completed"
+    assert row["score"] == completed.score.model_dump()
+    assert conn.execute("SELECT count(*) FROM games").fetchone() == (1,)
+
+
 def test_scheduled_game_becomes_completed_and_accepts_score_corrections(conn, games):
     completed = next(game for game in games if game.status.value == "completed")
     payload = completed.model_dump(by_alias=True)
-    payload.update(score=None, winner=None)
+    payload.update(time=completed.time.replace(year=2100), score=None, winner=None)
     unplayed = Game.model_validate(payload)
     upsert_schedule(conn, [unplayed])
     row = read_game(conn, completed.id)

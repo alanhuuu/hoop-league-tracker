@@ -323,13 +323,15 @@ def test_fetch_game_stats_uses_dscore_ids_and_preserves_schedule(mock_http, dsco
     assert box_scores[0].first_team.totals.points == 61
 
 
-@pytest.mark.parametrize("state", ["empty", "unplayed", "unknown"])
+@pytest.mark.parametrize("state", ["empty", "unplayed", "postponed", "unknown"])
 def test_fetch_game_stats_does_not_request_unfinished_games(mock_http, dscore_payloads, state):
     schedule_payload, _ = dscore_payloads
     completed, unplayed = schedule_payload["contests"]
     schedule_payload["contests"] = [] if state == "empty" else [unplayed]
     if state == "unknown":
         unplayed["score"] = completed["score"]  # Score without a winner.
+    elif state == "postponed":
+        unplayed["status"] = "postponed"
     requested = []
 
     def handler(request):

@@ -25,7 +25,7 @@ def fetch_schedule(*, league_id: int) -> ScheduleResult:
 def fetch_game_stats(*, games: list[Game]) -> IngestionResult[GameBoxScore]:
     """Fetch and parse completed games' box scores sequentially, in input order.
 
-    Skip unplayed and unknown games without requesting statistics. Expected
+    Skip unplayed, postponed and unknown games without requesting statistics. Expected
     record failures are returned alongside successes; later games continue.
     The supplied schedule games are retained unchanged, including failed games.
     """

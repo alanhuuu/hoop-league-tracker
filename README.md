@@ -81,8 +81,17 @@ The `games` table mirrors `GameBoxScore` in `ingestion/src/ingestion/models.py`,
 DScore `contest_id` as its primary key (`Game.id` in the schedule). It adds the
 schedule's round, timezone-aware time, team IDs, winner ID, game status and
 optional KSS/Genius IDs and forfeit flag. `game_status` holds the schedule's
-`completed`, `unplayed` or `unknown` classification; `status` preserves the
-box-score source value such as `F`.
+`completed`, `unplayed`, `unknown` or `postponed` classification; `status`
+preserves the box-score source value such as `F`.
+
+An explicit DScore `postponed` status is retained when score and winner are
+null. Future unscored fixtures are `unplayed`; elapsed unscored fixtures without
+an explicit postponement are `unknown`. A postponed game carrying a score or
+winner is reported as invalid, leaving its previous stored record intact.
+Schedule refreshes update the same contest ID when a game is rescheduled.
+Only `completed` games are eligible for box-score retrieval; postponement is
+not inferred from missing results. Preserve the source timestamp, but display
+postponed fixtures as "Postponed" rather than a confirmed upcoming tip-off.
 
 The nullable `score` JSONB column preserves `Game.score` independently of the
 box score, including the source score ID, quarter scores and overtime scores.

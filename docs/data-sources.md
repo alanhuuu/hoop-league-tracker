@@ -1,6 +1,6 @@
 # Data sources
 
-Last updated: December 13, 2026.
+Last updated: December 14, 2026.
 
 ## Source strategy
 
@@ -36,7 +36,8 @@ These are observed web application endpoints. The checks used ordinary HTTPS GET
 - `league` gives the competition ID, name, type, KSS slug and optional Genius competition ID. Each contest gives `id`, `round`, `time`, `first_team_id`, `second_team_id`, corresponding team objects, `status`, `score`, `winner` and optional reference IDs. Preserve `kss_live_id` as a separate contest reference.
 - For a completed candidate, require an elapsed scheduled time, a valid score, and a winner ID matching the team with the higher score. Add `A1`–`A4` and `A_extra` for the first team and the corresponding B fields for the second. In contests 18333 and 18344 both schedule overtime fields were explicitly `null`. The regulation totals matched their final box scores. A missing field or null regulation period is a validation failure.
 - Require a final `boxscore.status: "F"`, both player arrays and both team totals, matching contest context and valid box-score math before persisting finalized game statistics. All 132 schedule rows had `status: "scheduled"` in this capture.
-- A future contest with null score and winner is an upcoming fixture. An elapsed unscored fixture or conflicting result markers need review. Do not infer postponement or cancellation from missing scores. Forfeit, cancellation and overtime workflows have yet to be verified on actual games.
+- A future contest with null score and winner is `unplayed`. An elapsed unscored fixture without an explicit explanation is `unknown`. An explicit source `status: "postponed"` with null score and winner is `postponed`, preserving the original timestamp and contest ID until a later schedule refresh supplies a new time/status. A postponed contest carrying a score or winner is reported as a validation failure, preserving the previous stored record. Do not infer postponement or cancellation from missing scores. Forfeit, cancellation and overtime workflows have yet to be verified on actual games.
+- The December 14 API inspection confirmed explicit postponements for December 12 contests 18360 (Dunav 2014–Dynamic BG), 18362 (Futog–Mega Super) and 18364 (BKK Radnički–Vojvodina mts). These fixtures are excluded from completed-game statistics retrieval. PostgreSQL migration `0001_postponed_game_status` adds the enum value without changing existing results or box scores.
 - Of the 103 upcoming fixtures, 96 used a `00:00:00Z` time. Preserve the raw value and treat the tip-off time as potentially unconfirmed. Contest 18455 returned HTTP 200, `source: "kss"`, box-score status `P`, string-valued 0–0 scores, empty player arrays and no play-by-play events. Its availability envelope labeled the box score and play-by-play available, so it is insufficient as a finality or completeness signal.
 
 [Schedule JSON](https://new-api.dscore.live/leagues/290/public-schedule) · [Null overtime example](https://new-api.dscore.live/contests/18333/statistics) · [Upcoming statistics example](https://new-api.dscore.live/contests/18455/statistics)

@@ -1,7 +1,7 @@
 """Validated models for DScore games and KSS player statistics."""
 
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Annotated
 
@@ -14,6 +14,7 @@ from pydantic import (
     HttpUrl,
     StrictInt,
     StringConstraints,
+    ValidationInfo,
     field_validator,
     model_validator,
 )
@@ -38,6 +39,12 @@ class GameStatus(str, Enum):
     COMPLETED = "completed"
     UNPLAYED = "unplayed"
     UNKNOWN = "unknown"
+    POSTPONED = "postponed"
+
+
+def _utc_now() -> datetime:
+    """Clock used to distinguish upcoming fixtures from elapsed unscored games."""
+    return datetime.now(timezone.utc)
 
 
 class League(BaseModel):
@@ -107,16 +114,35 @@ class Game(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def classify_status(cls, data: object) -> object:
-        """Replace source status with a classification based on recorded results."""
+    def classify_status(cls, data: object, info: ValidationInfo) -> object:
+        """Preserve explicit postponements and classify other fixtures by results/time.
+
+        Validation context may supply an aware ``now`` for a historical snapshot.
+        Conflicting postponement/result signals are reported as invalid records.
+        """
         if not isinstance(data, dict):
             return data
         score = data.get("score")
         winner = data.get("winner")
-        if score is not None and winner is not None:
+        if data.get("status") == GameStatus.POSTPONED:
+            if score is not None or winner is not None:
+                raise ValueError("postponed game must not have a score or winner")
+            status = GameStatus.POSTPONED
+        elif score is not None and winner is not None:
             status = GameStatus.COMPLETED
         elif score is None and winner is None:
-            status = GameStatus.UNPLAYED
+            scheduled_time = cls.parse_time(data.get("time"))
+            now = (info.context or {}).get("now") or _utc_now()
+            if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None:
+                raise ValueError("classification time must be a timezone-aware datetime")
+            # Naive fixture times are rejected by the field's AwareDatetime validator.
+            status = (
+                GameStatus.UNPLAYED
+                if scheduled_time.tzinfo is not None
+                and scheduled_time.utcoffset() is not None
+                and scheduled_time > now
+                else GameStatus.UNKNOWN
+            )
         else:
             status = GameStatus.UNKNOWN
         return {**data, "status": status}
