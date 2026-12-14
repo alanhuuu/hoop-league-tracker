@@ -73,16 +73,20 @@ def refresh_game_stats(*, games: list[Game]) -> IngestionResult[GameBoxScore]:
 
 
 def refresh_player_season_stats(
-    *, league_id: int, season: str,
+    *, league_id: int, season: str, player_ids: list[int] | None = None,
 ) -> IngestionResult[PlayerSeasonStats]:
     """Commit each player's season summary and game history in one transaction.
 
+    Omit player_ids to discover players from the leaderboard, or supply IDs to
+    refresh those players directly. An empty list makes no requests or writes.
     Schedule rows must already exist for all referenced KSS games. A failure
     rolls back both writes for that player; later players continue. Only committed
     snapshots are returned as successes. Fetching finishes before connections
     are opened. Missing records are not deleted.
     """
-    fetched = fetch_player_season_stats(league_id=league_id, season=season)
+    fetched = fetch_player_season_stats(
+        league_id=league_id, season=season, player_ids=player_ids,
+    )
     result = IngestionResult[PlayerSeasonStats](failures=fetched.failures.copy())
     for player in fetched.records:
         try:

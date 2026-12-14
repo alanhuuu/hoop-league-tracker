@@ -349,6 +349,69 @@ def test_partial_fetch_persists_valid_records_and_reports_fetch_failure(database
         assert result.failures == [fetch_failure]
 
 
+def test_direct_player_refresh_inserts_updates_and_rolls_back_failures(database, monkeypatch, schedule):
+    monkeypatch.setattr(workflows, "fetch_schedule", lambda **kwargs: schedule)
+    workflows.refresh_schedule(league_id=290)
+    html = (FIXTURES / "kss_player_15.html").read_text(encoding="utf-8")
+    pages = {15: html, 16: html, 17: html}
+    calls = []
+
+    def unexpected_leaderboard(self):
+        pytest.fail("Direct refresh must not fetch the leaderboard")
+
+    def get_player_stats(self, player_id):
+        calls.append(player_id)
+        return pages[player_id]
+
+    monkeypatch.setattr(KSSClient, "get_league_player_stats", unexpected_leaderboard)
+    monkeypatch.setattr(KSSClient, "get_player_stats", get_player_stats)
+    result = workflows.refresh_player_season_stats(
+        league_id=290, season="2026-27", player_ids=[15, 16],
+    )
+    assert result.status == "success"
+    assert calls == [15, 16]
+    assert [player.player_id for player in result.records] == [15, 16]
+    assert {row["player_id"] for row in read_rows(database, "player_season_stats")} == {15, 16}
+    assert len(read_rows(database, "player_game_stats")) == 12
+
+    updated = BeautifulSoup(html, "html.parser")
+    updated.select_one(".team-meta__name").string = "Updated player (Updated team)"
+    updated.select_one("tbody tr").find_all("td", recursive=False)[13].string = "3"
+    pages[15] = str(updated)
+    calls.clear()
+    result = workflows.refresh_player_season_stats(
+        league_id=290, season="2026-27", player_ids=[15],
+    )
+    assert result.status == "success"
+    assert calls == [15]
+    summaries = read_rows(database, "player_season_stats")
+    assert len(summaries) == 2
+    assert next(row for row in summaries if row["player_id"] == 15)["team_name"] == "Updated team"
+    history = read_rows(database, "player_game_stats")
+    assert len(history) == 12
+    assert next(row for row in history if row["player_id"] == 15 and row["kss_live_id"] == 2)["assists"] == 3
+
+    before = {table: read_rows(database, table) for table in TABLES}
+    updated.select_one(".team-meta__name").string = "Failed player (Must roll back)"
+    updated.select_one("tbody tr").find_all("td", recursive=False)[13].string = "99"
+    pages[15] = str(updated)
+    with database() as conn:
+        conn.execute("ALTER TABLE player_game_stats ADD CHECK (assists < 99)")
+    calls.clear()
+    result = workflows.refresh_player_season_stats(
+        league_id=290, season="2026-27", player_ids=[15, 17],
+    )
+    assert result.status == "partial"
+    assert calls == [15, 17]
+    assert [player.player_id for player in result.records] == [17]
+    assert [(error.record_id, error.error_type) for error in result.failures] == [(15, "CheckViolation")]
+    assert read_rows(database, "games") == before["games"]
+    for table in ("player_season_stats", "player_game_stats"):
+        rows = read_rows(database, table)
+        assert [row for row in rows if row["player_id"] in (15, 16)] == before[table]
+        assert {row["player_id"] for row in rows} == {15, 16, 17}
+
+
 def test_real_box_fetch_uses_status_and_does_not_fetch_schedule(
     database, monkeypatch, schedule, box_score,
 ):

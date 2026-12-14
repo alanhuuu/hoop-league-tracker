@@ -172,6 +172,20 @@ for result in (schedule_result, box_score_result, player_result):
     print(result.status, len(result.records), result.failures)
 ```
 
+By default, `fetch_player_season_stats` and `refresh_player_season_stats` discover
+players from the KSS leaderboard on each call. Supply `player_ids` to fetch only
+known players directly, without a leaderboard request:
+
+```python
+player_result = refresh_player_season_stats(
+    league_id=290, season="2026-27", player_ids=[15],
+)
+```
+
+An empty list makes no requests or writes. Repeated IDs are processed once, in
+first-occurrence order. Each player's season summary and game history still
+commit together.
+
 Each refresh function fetches and parses its input before opening database write
 connections. The valid schedule records commit as one batch; a write failure
 rolls back that batch and raises `IngestionWorkflowError`. Each box score commits

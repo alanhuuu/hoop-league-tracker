@@ -10,7 +10,7 @@ import httpx
 import pytest
 from bs4 import BeautifulSoup
 
-from ingestion import http_client
+from ingestion import http_client, workflows
 from ingestion.fetcher.exceptions import IngestionWorkflowError
 from ingestion.fetcher.schedule_and_box_scores_fetcher import fetch_game_stats, fetch_schedule
 from ingestion.models import GameBoxScore, GameStatus, PlayerSeasonStats
@@ -130,6 +130,72 @@ def test_fetch_player_season_stats_succeeds_for_empty_leaderboard(mock_http):
     assert result.records == result.failures == []
     assert result.status == "success"
     assert len(requests) == 1
+
+
+@pytest.mark.parametrize("player_ids", [[], [15], [105, 15, 105]])
+def test_fetch_known_players_skips_leaderboard(mock_http, player_ids):
+    html = (Path(__file__).parent / "fixtures" / "kss_player_15.html").read_text(encoding="utf-8")
+    requested = []
+
+    def handler(request):
+        assert request.method == "GET"
+        assert request.url.path == "/s2627/kls/igrac_stat.php"
+        requested.append(int(request.url.params["igrac"]))
+        return httpx.Response(200, text=html)
+
+    mock_http(handler)
+    result = fetch_player_season_stats(
+        league_id=290, season="2026-27", player_ids=player_ids,
+    )
+    assert result.status == "success"
+    assert result.failures == []
+    assert requested == list(dict.fromkeys(player_ids))
+    assert [player.player_id for player in result.records] == requested
+    assert all(player.totals.points == 108 and len(player.games) == 6 for player in result.records)
+
+
+@pytest.mark.parametrize("failure", ["http", "html", "stats"])
+def test_fetch_known_players_reports_failures_and_continues(mock_http, failure):
+    html = (Path(__file__).parent / "fixtures" / "kss_player_15.html").read_text(encoding="utf-8")
+    requested = []
+
+    def handler(request):
+        assert request.method == "GET"
+        assert request.url.path == "/s2627/kls/igrac_stat.php"
+        player_id = int(request.url.params["igrac"])
+        requested.append(player_id)
+        if player_id == 105:
+            if failure == "http":
+                return httpx.Response(404)
+            if failure == "html":
+                return httpx.Response(200, text="Unavailable")
+            return httpx.Response(200, text=html.replace("<td>108</td>", "<td>109</td>"))
+        return httpx.Response(200, text=html)
+
+    mock_http(handler)
+    result = fetch_player_season_stats(
+        league_id=290, season="2026-27", player_ids=[15, 105, 109],
+    )
+    assert requested == [15, 105, 109]
+    assert result.status == "partial"
+    assert [player.player_id for player in result.records] == [15, 109]
+    assert [error.record_id for error in result.failures] == [105]
+    assert result.failures[0].error_type == {
+        "http": "HTTPStatusError", "html": "ValueError", "stats": "ValidationError",
+    }[failure]
+
+
+def test_refresh_empty_player_ids_makes_no_requests_or_connections(mock_http, monkeypatch):
+    def unexpected_call(*args, **kwargs):
+        pytest.fail("An empty player list must not make requests or database connections")
+
+    mock_http(unexpected_call)
+    monkeypatch.setattr(workflows, "connect", unexpected_call)
+    result = workflows.refresh_player_season_stats(
+        league_id=290, season="2026-27", player_ids=[],
+    )
+    assert result.status == "success"
+    assert result.records == result.failures == []
 
 
 @pytest.mark.parametrize("stage, failure, error, message", [

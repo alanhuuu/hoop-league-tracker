@@ -10,22 +10,28 @@ from ingestion.parsers.players_parser import parse_league_players, parse_player_
 from ingestion.sources.kss_live import KSSClient
 
 
-def fetch_player_season_stats(*, league_id: int, season: str) -> IngestionResult[PlayerSeasonStats]:
-    """Fetch one normalized snapshot per unique player, in leaderboard order.
+def fetch_player_season_stats(
+    *, league_id: int, season: str, player_ids: list[int] | None = None,) -> IngestionResult[PlayerSeasonStats]:
+    """Fetch one normalized snapshot per unique player, preserving input order.
 
+    Omit player_ids to discover players from the leaderboard. An explicit list
+    skips discovery; an empty list makes no requests.
     Unusable leaderboard responses raise IngestionWorkflowError. Malformed rows
     and expected individual-page failures are reported; later players continue.
     """
     client = KSSClient()
-    try:
-        discovery = parse_league_players(client.get_league_player_stats())
-    except EXPECTED_INGESTION_ERRORS as exc:
-        raise IngestionWorkflowError(
-            f"KSS player discovery failed for league {league_id}: {exc}"
-        ) from exc
+    result = IngestionResult[PlayerSeasonStats]()
+    if player_ids is None:
+        try:
+            discovery = parse_league_players(client.get_league_player_stats())
+        except EXPECTED_INGESTION_ERRORS as exc:
+            raise IngestionWorkflowError(
+                f"KSS player discovery failed for league {league_id}: {exc}"
+            ) from exc
+        result.failures.extend(discovery.failures)
+        player_ids = [player_id for player_id, _ in discovery.records]
 
-    result = IngestionResult[PlayerSeasonStats](failures=discovery.failures.copy())
-    for player_id, _ in discovery.records:
+    for player_id in dict.fromkeys(player_ids):
         try:
             record = parse_player_stats(
                 client.get_player_stats(player_id),
