@@ -72,9 +72,7 @@ def refresh_game_stats(*, games: list[Game]) -> IngestionResult[GameBoxScore]:
     return result
 
 
-def refresh_player_season_stats(
-    *, league_id: int, season: str, player_ids: list[int] | None = None,
-) -> IngestionResult[PlayerSeasonStats]:
+def refresh_player_season_stats(*, league_id: int, season: str, player_ids: list[int] | None = None,) -> IngestionResult[PlayerSeasonStats]:
     """Commit each player's season summary and game history in one transaction.
 
     Omit player_ids to discover players from the leaderboard, or supply IDs to

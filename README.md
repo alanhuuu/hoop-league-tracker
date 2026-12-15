@@ -214,6 +214,66 @@ and write it with `save_box_score`; the refresh workflow skips saved finals. Run
 ingestion sequentially so overlapping runs do not overwrite newer snapshots with
 older ones.
 
+#### Local scheduled ingestion
+
+With PostgreSQL running, migrations applied, and `DATABASE_URL` exported, install
+the updated package and start the scheduler from the repository root:
+
+```sh
+.venv/bin/python -m pip install -e "./ingestion[test]"
+.venv/bin/courtside-scheduler
+# Equivalent without reinstalling the console command:
+.venv/bin/python -m ingestion.scheduler
+```
+
+This is a foreground process for the supported 2026–27 Triglav KLS sources
+(DScore league 290 and KSS `s2627/kls`). Leave it running with the computer awake;
+Ctrl-C stops it. It uses the existing refresh workflows and these frequencies:
+
+| Data | Frequency |
+| --- | --- |
+| Schedule | At startup, then at least daily while running. |
+| Newly completed games | Check every 30 minutes from two hours after tip-off until twelve hours after tip-off, stopping once the final box score is saved. Daily schedule checks also retry older missing results/box scores. |
+| Player totals and game histories | At startup, after newly observed completed games, 24 hours after each completion batch, and weekly between games. |
+
+The scheduler wakes every 30 minutes and makes source requests only when work
+is due. Checks can be delayed by up to one polling interval plus the duration of
+the previous run. A daily schedule refresh discovers changed tip-off times and
+postponements; explicitly postponed games do not trigger frequent checks.
+Unknown/unscored games stop triggering frequent checks twelve hours after their
+scheduled tip-off. Newly observed final results trigger player refreshes even
+when their DScore box scores are not yet available. The next-day refresh allows
+for delayed KSS publication; it does not assume both sources publish together.
+
+Every batch refreshes and commits the schedule before fetching box scores or
+player snapshots. A failed/empty schedule blocks dependent work for that tick;
+valid committed records from a partial schedule can proceed. Exceptions and
+record failures are logged without stopping the loop. Incomplete player refreshes
+retry every 30 minutes for up to twelve hours, then daily until successful.
+Retries target only failed player IDs when all failures identify a player;
+discovery failures without IDs require another full attempt. New completion
+and next-day follow-up refreshes still include all players.
+Saved final box scores retain the existing workflow's explicit-correction policy.
+
+Runs execute sequentially, with no backlog of missed ticks. A POSIX file lock in
+the system temporary directory prevents a second scheduler for this league on
+the same machine and user from running; the OS releases it if the process exits.
+Run manual ingestion separately while the scheduler is stopped. Timing state is
+kept in memory: restarting refreshes the schedule and players immediately, while
+the database still prevents refetching saved final box scores. There is no
+background service, persistent job queue, or catch-up after sleep/shutdown.
+
+HTTP attempt starts, including retries, are spaced by at least 1.5 seconds.
+`--request-interval SECONDS` changes that spacing. `--poll-seconds SECONDS`
+changes the scheduler's check/retry interval; use short intervals only with
+mocked workflows. Both options accept 0.001 to 86400 seconds. The automatic-loop
+test uses real 10ms waits and mocked
+sources, with separate tests for timing boundaries, failures, and process locks:
+
+```sh
+.venv/bin/python -m pytest ingestion/tests/test_scheduler.py -q
+```
+
 The `ingestion.persistence` package also exposes lower-level writes that leave
 connection and transaction management to the caller. To persist already parsed
 games and box scores with the same boundaries:

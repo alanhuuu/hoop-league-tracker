@@ -2,9 +2,39 @@
 
 import math
 import time
+from contextlib import contextmanager
 from typing import Any
 
 import httpx
+
+
+_request_interval = 0.0
+_last_request_start: float | None = None
+
+
+@contextmanager
+def paced_requests(interval: float):
+    """Space HTTP attempt starts in a sequential batch, including retries."""
+    global _request_interval, _last_request_start
+    if not math.isfinite(interval) or interval <= 0:
+        raise ValueError("request interval must be positive and finite")
+    previous = (_request_interval, _last_request_start)
+    _request_interval, _last_request_start = interval, None
+    try:
+        yield
+    finally:
+        _request_interval, _last_request_start = previous
+
+
+def _pace_request() -> None:
+    global _last_request_start
+    if _request_interval <= 0:
+        return
+    if _last_request_start is not None:
+        remaining = _request_interval - (time.monotonic() - _last_request_start)
+        if remaining > 0:
+            time.sleep(remaining)
+    _last_request_start = time.monotonic()
 
 
 def request(method: str, url: str, *, data: dict[str, str] | None = None, timeout: float = 20.0, retries: int = 2) -> httpx.Response:
@@ -27,6 +57,7 @@ def request(method: str, url: str, *, data: dict[str, str] | None = None, timeou
         attempt = 0
         while True:
             try:
+                _pace_request()
                 response = client.request(method, url, data=data)
                 response.raise_for_status()
             except httpx.HTTPStatusError as exc:

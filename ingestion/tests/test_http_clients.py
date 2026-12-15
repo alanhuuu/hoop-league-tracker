@@ -687,3 +687,45 @@ def test_get_json_does_not_retry_invalid_json(mock_http):
     with pytest.raises(ValueError):
         http_client.get_json("https://example.com/stats")
     assert len(requests) == 1
+
+
+def test_pacing_spaces_attempts_across_sources_and_retries(mock_http, monkeypatch):
+    elapsed = [0.0]
+    starts = []
+
+    def sleep(seconds):
+        elapsed[0] += seconds
+
+    def handler(request):
+        starts.append(elapsed[0])
+        if len(starts) == 1:
+            return httpx.Response(503)
+        return httpx.Response(200, json={"ok": True})
+
+    mock_http(handler)
+    monkeypatch.setattr(http_client.time, "monotonic", lambda: elapsed[0])
+    monkeypatch.setattr(http_client.time, "sleep", sleep)
+    with http_client.paced_requests(1.5):
+        assert DScoreClient().get_schedule(290) == {"ok": True}
+        KSSClient().get_league_player_stats()
+        KSSClient().get_player_stats(15)
+    assert starts == [0, 1.5, 3, 4.5]
+    # Normal callers retain their original unpaced behavior.
+    KSSClient().get_player_stats(15)
+    assert starts[-1] == 4.5
+
+
+def test_pacing_is_restored_after_exception(mock_http):
+    mock_http(lambda request: httpx.Response(403))
+    with pytest.raises(httpx.HTTPStatusError):
+        with http_client.paced_requests(1.5):
+            KSSClient().get_player_stats(15)
+    assert http_client._request_interval == 0
+    assert http_client._last_request_start is None
+
+
+@pytest.mark.parametrize("interval", [0, -1, float("nan"), float("inf")])
+def test_pacing_rejects_invalid_intervals(interval):
+    with pytest.raises(ValueError):
+        with http_client.paced_requests(interval):
+            pytest.fail("Invalid pacing interval was accepted")

@@ -2,6 +2,7 @@
 
 import json
 import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
@@ -32,6 +33,30 @@ pytestmark = pytest.mark.skipif(
 
 FIXTURES = Path(__file__).parent / "fixtures"
 TABLES = ("games", "player_season_stats", "player_game_stats")
+
+
+def test_scheduler_orders_real_writes_and_reuses_saved_finals(
+    database, fetched, schedule, box_score, player, monkeypatch,
+):
+    from ingestion import scheduler
+
+    now = [datetime(2026, 12, 8, tzinfo=timezone.utc)]
+    monkeypatch.setattr(scheduler, "utc_now", lambda: now[0])
+    runner = scheduler.Scheduler()
+    runner.tick()
+    saved_games = read_rows(database, "games")
+    assert len(saved_games) == len(schedule.records)
+    assert next(row for row in saved_games if row["contest_id"] == box_score.contest_id)["status"] == "F"
+    assert len(read_rows(database, "player_game_stats")) == len(player.games)
+    assert len(read_rows(database, "player_season_stats")) == 1
+
+    # A second automatic run skips the saved final and upserts player history.
+    # If the workflow fetches that final again, this changed payload would show up.
+    fetched[0].records = [box_score.model_copy(update={"spectators": 12345})]
+    now[0] += timedelta(days=1)
+    runner.tick()
+    assert read_rows(database, "games") == saved_games
+    assert len(read_rows(database, "player_game_stats")) == len(player.games)
 
 
 @pytest.fixture
