@@ -76,6 +76,23 @@ is running:
 curl --fail http://localhost:3000/api/leaderboard
 ```
 
+`GET /api/players/{id}` returns one player's season summary and game history for
+the same league and season. The JSON object contains `playerId`, `playerName`,
+`teamName`, `gamesPlayed`, `averages`, `totals` and `games`. Each game contains
+`kssLiveId`, `matchup` and the stored game statistics, ordered by `kssLiveId`
+ascending. League and season metadata are omitted from the response; game rows
+also omit the repeated player ID. Players without game history return
+`games: []`. Both tables are read in one read-only snapshot so an ingestion
+refresh cannot mix different versions of the summary and game history.
+
+Player IDs must be positive PostgreSQL integers (`1` to `2147483647`). Invalid
+IDs return HTTP `400`, missing players return HTTP `404`, and database failures
+return HTTP `500` with a generic JSON error. For example:
+
+```sh
+curl --fail http://localhost:3000/api/players/15
+```
+
 ### Database package
 
 With Node.js 22 or newer installed:
