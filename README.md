@@ -63,6 +63,19 @@ nor `DATABASE_URL`. Use `npm run build` and `npm start` for a production server.
 The app imports the local `@courtside/db` package through a file dependency.
 Rebuild that package after changing its schema or connection code.
 
+`GET /api/leaderboard` returns the player leaderboard from `player_season_stats`
+for league `290`, season `2026-27`, matching the ingestion scheduler. Players are
+ordered by average points descending, then player ID ascending for ties. Each
+record in the JSON array contains only `playerId`, `playerName`, `teamName` and
+`averages`. Averages retain the values stored by ingestion. The endpoint queries
+on each request, returns `[]` when no players match, and returns HTTP `500` with
+a generic JSON error if the database query fails. To check it while the server
+is running:
+
+```sh
+curl --fail http://localhost:3000/api/leaderboard
+```
+
 ### Database package
 
 With Node.js 22 or newer installed:
