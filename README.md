@@ -38,15 +38,30 @@ across restarts. To delete all local database data and start fresh, run
 
 ### Web app
 
+With Node.js 22 or newer, build the database package first (from the repository
+root):
+
 ```sh
+npm --prefix packages/db ci
+npm --prefix packages/db run build
 cd apps/web
-npm install
+npm ci
 cp ../../.env.example .env.local
 npm run dev
 ```
 
-Set `DATABASE_URL` in `apps/web/.env.local` for the web app. Provide it in the
-environment when creating a database connection.
+Open `http://localhost:3000`. With PostgreSQL running, migrations applied and
+ingestion data populated, the home page displays `Games in database: N` using a
+read-only Drizzle query against the existing `games` table.
+
+Set `DATABASE_URL` in `apps/web/.env.local` or the server environment. Keep it
+server-side; do not prefix it with `NEXT_PUBLIC_`. The server-only database module
+reuses one connection pool, including during development hot reloads. The home
+page queries at request time; `npm run build` needs neither a database connection
+nor `DATABASE_URL`. Use `npm run build` and `npm start` for a production server.
+
+The app imports the local `@courtside/db` package through a file dependency.
+Rebuild that package after changing its schema or connection code.
 
 ### Database package
 

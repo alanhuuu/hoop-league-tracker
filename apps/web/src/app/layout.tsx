@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   title: "Courtside",
-  description: "Korean basketball league tracker",
+  description: "Serbian basketball league tracker",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
