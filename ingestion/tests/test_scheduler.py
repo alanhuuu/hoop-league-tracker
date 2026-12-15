@@ -224,6 +224,18 @@ def test_player_failures_retry_then_recover(env, failure):
     assert env.players.call_count == 3
 
 
+@pytest.mark.parametrize("status", ["partial", "failed", "empty"])
+def test_incomplete_player_results_schedule_retry_without_exception_logs(env, caplog, status):
+    env.players.return_value = IngestionResult(
+        records=[object()] if status == "partial" else [],
+        failures=[] if status == "empty" else [FAILURE],
+    )
+    env.tick()
+    assert env.runner.next_players == NOW + env.runner.poll_interval
+    assert "retaining a future retry" in caplog.text
+    assert not any(record.exc_info for record in caplog.records)
+
+
 def test_player_retries_shrink_to_remaining_failures_then_resume_full_refreshes(env):
     other = RecordFailure(99999, "ValueError", "invalid player stats")
     env.players.side_effect = [

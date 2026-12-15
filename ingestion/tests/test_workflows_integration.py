@@ -1,6 +1,7 @@
 """Verify workflow commits and rollback boundaries using real PostgreSQL."""
 
 import json
+import logging
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -57,6 +58,31 @@ def test_scheduler_orders_real_writes_and_reuses_saved_finals(
     runner.tick()
     assert read_rows(database, "games") == saved_games
     assert len(read_rows(database, "player_game_stats")) == len(player.games)
+
+
+def test_scheduler_logs_workflow_exception_once_and_recovers(
+    database, fetched, schedule, monkeypatch, caplog,
+):
+    from unittest.mock import Mock
+
+    from ingestion import scheduler
+
+    fetch = Mock(side_effect=[IngestionWorkflowError("Schedule unavailable"), schedule])
+    monkeypatch.setattr(workflows, "fetch_schedule", fetch)
+    runner = scheduler.Scheduler()
+    caplog.set_level(logging.INFO, logger="ingestion")
+    runner.tick()
+    assert read_rows(database, "games") == []
+    assert sum(bool(record.exc_info) for record in caplog.records) == 1
+    assert "aborted=true" in caplog.text
+    assert "retrying on the next tick" in caplog.text
+    assert "Synchronization completed" not in caplog.text
+
+    caplog.clear()
+    runner.tick()
+    assert len(read_rows(database, "games")) == len(schedule.records)
+    assert "status=success" in caplog.text
+    assert not any(record.exc_info for record in caplog.records)
 
 
 @pytest.fixture
@@ -176,7 +202,7 @@ def test_repeated_refreshes_and_corrections(database, fetched, schedule, box_sco
                 if row["kss_live_id"] == player.games[0].kss_live_id)["assists"] == 99
 
 
-def test_schedule_batch_rolls_back_on_later_error(database, fetched, schedule):
+def test_schedule_batch_rolls_back_on_later_error(database, fetched, schedule, caplog):
     workflows.refresh_schedule(league_id=290)
     saved = read_rows(database, "games")
     schedule.records = [
@@ -186,10 +212,15 @@ def test_schedule_batch_rolls_back_on_later_error(database, fetched, schedule):
     with database() as conn:
         conn.execute("ALTER TABLE games ADD CHECK (round < 90)")
 
+    caplog.clear()
+    caplog.set_level(logging.INFO, logger="ingestion.logging")
     with pytest.raises(IngestionWorkflowError) as error:
         workflows.refresh_schedule(league_id=290)
     assert isinstance(error.value.__cause__, psycopg.errors.CheckViolation)
     assert read_rows(database, "games") == saved
+    assert "status=failed saved=0 failed=2" in caplog.text
+    assert "aborted=true" in caplog.text
+    assert sum(bool(record.exc_info) for record in caplog.records) == 1
 
 
 def test_conflicting_postponement_preserves_stored_game_and_updates_valid_records(database, monkeypatch):
@@ -280,7 +311,7 @@ def test_missing_schedule_reports_failure_without_inserting_player(database, fet
     assert read_rows(database, "player_game_stats") == []
 
 
-def test_commit_failure_is_reported_and_later_players_continue(database, fetched, player):
+def test_commit_failure_is_reported_and_later_players_continue(database, fetched, player, caplog):
     workflows.refresh_schedule(league_id=290)
     with database() as conn:
         conn.execute("CREATE TABLE permitted_players (id integer PRIMARY KEY)")
@@ -294,6 +325,8 @@ def test_commit_failure_is_reported_and_later_players_continue(database, fetched
     players.records = [player, player.model_copy(update={"player_id": 16}),
                        player.model_copy(update={"player_id": 17})]
 
+    caplog.clear()
+    caplog.set_level(logging.INFO, logger="ingestion.logging")
     result = workflows.refresh_player_season_stats(league_id=290, season="2026-27")
     assert [record.player_id for record in result.records] == [15, 17]
     assert [(failure.record_id, failure.error_type) for failure in result.failures] == [
@@ -301,6 +334,10 @@ def test_commit_failure_is_reported_and_later_players_continue(database, fetched
     ]
     for table in ("player_season_stats", "player_game_stats"):
         assert {row["player_id"] for row in read_rows(database, table)} == {15, 17}
+    assert "status=partial saved=2 failed=1" in caplog.text
+    assert "player_id=16" in caplog.text
+    assert "error_type=ForeignKeyViolation" in caplog.text
+    assert not any(record.exc_info for record in caplog.records)
 
 
 def test_fetch_failures_preserve_existing_records(database, fetched, schedule, player):

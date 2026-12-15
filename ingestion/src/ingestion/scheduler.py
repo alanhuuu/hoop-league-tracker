@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from ingestion.http_client import paced_requests
+from ingestion.logging import configure_logging
 from ingestion.models import Game, GameStatus
 from ingestion.workflows import (
     refresh_game_stats,
@@ -31,14 +32,6 @@ LOG = logging.getLogger(__name__)
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
-
-
-def log_result(stage, result) -> None:
-    LOG.info("%s: %s; %d saved; %d failures", stage, result.status,
-             len(result.records), len(result.failures))
-    for failure in result.failures:
-        LOG.warning("%s: record %s: %s: %s", stage, failure.record_id,
-                    failure.error_type, failure.message)
 
 
 class Scheduler:
@@ -85,13 +78,11 @@ class Scheduler:
 
         try:
             schedule = refresh_schedule(league_id=LEAGUE_ID)
-            log_result("schedule", schedule)
-            if schedule.league.id != LEAGUE_ID:
-                raise ValueError("Schedule returned an unexpected league")
-            if not schedule.records:
-                raise ValueError("Schedule has no valid records")
-        except Exception:
-            LOG.exception("Schedule refresh failed; retrying on the next tick")
+        except Exception as exc:
+            LOG.warning("Schedule refresh unavailable; retrying on the next tick: %s", exc)
+            return
+        if schedule.league.id != LEAGUE_ID or not schedule.records:
+            LOG.warning("Schedule has an unexpected league or no valid records; retrying on the next tick")
             return
 
         self.next_schedule = now + SCHEDULE_INTERVAL
@@ -106,15 +97,15 @@ class Scheduler:
 
         try:
             boxes = refresh_game_stats(games=schedule.records)
-            log_result("box scores", boxes)
+        except Exception as exc:
+            LOG.warning("Box-score refresh aborted; future ticks will continue: %s", exc)
+        else:
             # A completed game without a failure was saved now or skipped
             # because its final box score was already committed by an earlier run.
             if all(failure.record_id is not None for failure in boxes.failures):
                 self.finished_ids.update(
                     completed - {failure.record_id for failure in boxes.failures}
                 )
-        except Exception:
-            LOG.exception("Box-score refresh failed; future ticks will continue")
 
         followup_due = any(due <= now for due in self.player_followups)
         if now < self.next_players and not followup_due:
@@ -129,7 +120,10 @@ class Scheduler:
                 players = refresh_player_season_stats(
                     league_id=LEAGUE_ID, season=SEASON, player_ids=self.player_retry_ids,
                 )
-            log_result("players", players)
+        except Exception as exc:
+            LOG.warning("Player refresh aborted; retaining a future retry: %s", exc)
+            incomplete = True
+        else:
             if players.failures:
                 # Missing IDs require rediscovery; otherwise retry only failed players.
                 self.player_retry_ids = (
@@ -137,10 +131,13 @@ class Scheduler:
                     if all(failure.record_id is not None for failure in players.failures)
                     else None
                 )
-            if players.failures or not players.records:
-                raise ValueError("Player refresh was incomplete or empty")
-        except Exception:
-            LOG.exception("Player refresh failed; retaining a future retry")
+            incomplete = bool(players.failures) or not players.records
+            if incomplete:
+                LOG.warning(
+                    "Player refresh incomplete or empty (status=%s); retaining a future retry",
+                    players.status,
+                )
+        if incomplete:
             if self.player_retry_until is None:
                 self.player_retry_until = now + GAME_WINDOW
             # Bound frequent retries; persistent failures fall back to daily checks.
@@ -194,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--request-interval", type=positive_seconds, default=1.5,
                         help="minimum seconds between HTTP attempts (default: %(default)s)")
     args = parser.parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    configure_logging()
     lock_path = Path(tempfile.gettempdir()) / "courtside-ingestion-290.lock"
     try:
         with scheduler_lock(lock_path), paced_requests(args.request_interval):
@@ -203,8 +200,8 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         LOG.info("Scheduler stopped")
         return 130
-    except (OSError, RuntimeError) as exc:
-        LOG.error("%s", exc)
+    except (OSError, RuntimeError):
+        LOG.exception("Scheduler startup or execution failed")
         return 1
     return 0
 

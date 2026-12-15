@@ -214,6 +214,42 @@ and write it with `save_box_score`; the refresh workflow skips saved finals. Run
 ingestion sequentially so overlapping runs do not overwrite newer snapshots with
 older ones.
 
+#### Logging and monitoring
+
+The scheduler configures Python's built-in logging at `INFO` level on stderr.
+For manual refreshes, configure it once before calling the workflows:
+
+```python
+from ingestion.logging import configure_logging
+
+configure_logging()
+```
+
+Existing application logging configuration is preserved. Each refresh logs its
+start and completion, workflow name, league/season where applicable, status,
+`saved` and `failed` record counts, and `duration_seconds` measured with a
+monotonic clock. Saved counts include only committed schedule rows, box scores,
+or player snapshots (each snapshot includes its game history). Skipped finals
+and empty inputs count as zero saved records and are successful no-ops.
+
+Successful summaries use `INFO`, partial summaries use `WARNING`, and failed
+summaries use `ERROR`. Individual failures include the player or contest ID,
+exception type and message, and source row number when available; an unavailable
+ID is shown as `None`. Schedule persistence failures count every rolled-back row
+as failed. Workflow exceptions produce one traceback at the refresh boundary
+and propagate to the caller. Their summaries include `aborted=true`; counts
+cover committed successes and known record failures, excluding unprocessed
+records. An interruption logs `status=interrupted` and propagates too.
+
+The scheduler logs its retry decisions without duplicating workflow tracebacks
+or treating partial results as exceptions. To keep a local log while running:
+
+```sh
+.venv/bin/courtside-scheduler 2>> ingestion.log
+```
+
+These lifecycle summaries provide basic monitoring without additional services.
+
 #### Local scheduled ingestion
 
 With PostgreSQL running, migrations applied, and `DATABASE_URL` exported, install
