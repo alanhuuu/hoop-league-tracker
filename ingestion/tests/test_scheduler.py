@@ -54,7 +54,7 @@ def env(monkeypatch):
 def test_startup_order_and_quiet_days(env):
     env.tick()
     assert [call[0] for call in env.calls.mock_calls] == ["schedule", "boxes", "players"]
-    env.schedule.assert_called_once_with(league_id=290)
+    env.schedule.assert_called_once_with(league_id=290, season="2026-27")
     env.boxes.assert_called_once_with(games=[env.future])
     env.players.assert_called_once_with(league_id=290, season="2026-27")
     for hours in (0.5, 6, 12, 23.5):

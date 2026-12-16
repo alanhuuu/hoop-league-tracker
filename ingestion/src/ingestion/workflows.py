@@ -20,7 +20,7 @@ from ingestion.persistence.player_game_persistence import upsert_player_game_sta
 from ingestion.persistence.player_season_persistence import upsert_player_season_stats
 
 
-def refresh_schedule(*, league_id: int) -> ScheduleResult:
+def refresh_schedule(*, league_id: int, season: str) -> ScheduleResult:
     """Save valid schedule records in one transaction, preserving fetch failures.
 
     A persistence failure rolls back the entire batch and raises
@@ -28,14 +28,14 @@ def refresh_schedule(*, league_id: int) -> ScheduleResult:
     """
     outcome = IngestionResult[Game]() # Empty for now; Successes and failures are added as they occur
 
-    with log_sync("schedule_refresh", outcome, id_name="contest_id", league_and_season=f"league_id={league_id}"):
+    with log_sync("schedule_refresh", outcome, id_name="contest_id", league_and_season=f"league_id={league_id} season={season}"):
         result = fetch_schedule(league_id=league_id)
         outcome.failures.extend(result.failures)
         if result.records:
             try:
                 # Also close the connection if its context raises during commit.
                 with closing(connect()) as conn, conn:
-                    upsert_schedule(conn, result.records)
+                    upsert_schedule(conn, result.records, league_id=result.league.id, season=season)
             except Exception as exc:
                 outcome.failures.extend(
                     RecordFailure(game.id, type(exc).__name__, str(exc))

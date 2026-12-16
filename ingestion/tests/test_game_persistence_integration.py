@@ -60,14 +60,16 @@ def read_game(conn: Connection, contest_id: int) -> dict:
 
 
 def test_schedule_inserts_and_repeated_updates(conn, games):
-    upsert_schedule(conn, games)
-    upsert_schedule(conn, games)
+    upsert_schedule(conn, games, league_id=290, season="2026-27")
+    upsert_schedule(conn, games, league_id=290, season="2026-27")
 
     assert conn.execute("SELECT count(*) FROM games").fetchone() == (len(games),)
     for game in games:
         row = read_game(conn, game.id)
         assert row == {
             "contest_id": game.id,
+            "league_id": 290,
+            "season": "2026-27",
             "round": game.round,
             "time": game.time,
             "first_team_id": game.first_team_id,
@@ -100,8 +102,9 @@ def test_schedule_inserts_and_repeated_updates(conn, games):
         "genius_match_id": 123,
         "is_forfeit": False,
     })
-    upsert_schedule(conn, [replacement, replacement])
+    upsert_schedule(conn, [replacement, replacement], league_id=291, season="2027-28")
     row = read_game(conn, original.id)
+    assert (row["league_id"], row["season"]) == (291, "2027-28")
     assert row["round"] == replacement.round
     assert row["time"] == replacement.time
     assert row["first_team_id"] == replacement.first_team_id
@@ -116,7 +119,7 @@ def test_box_score_updates_preserve_schedule_and_schedule_preserves_box_score(
     conn, games, box_score, schedule_status
 ):
     game = next(game for game in games if game.id == box_score.contest_id)
-    upsert_schedule(conn, [game])
+    upsert_schedule(conn, [game], league_id=290, season="2026-27")
     schedule_row = read_game(conn, game.id)
     save_box_score(conn, box_score)
     save_box_score(conn, box_score)
@@ -147,8 +150,8 @@ def test_box_score_updates_preserve_schedule_and_schedule_preserves_box_score(
     unplayed = game.model_dump()
     unplayed.update(status=schedule_status, time=game.time.replace(year=2100), score=None, winner=None, kss_live_id=None,
                     genius_match_id=None, is_forfeit=None)
-    upsert_schedule(conn, [Game.model_validate(unplayed)])
-    upsert_schedule(conn, [Game.model_validate(unplayed)])
+    upsert_schedule(conn, [Game.model_validate(unplayed)], league_id=290, season="2026-27")
+    upsert_schedule(conn, [Game.model_validate(unplayed)], league_id=290, season="2026-27")
     row = read_game(conn, game.id)
     assert row["game_status"] == ("postponed" if schedule_status == "postponed" else "unplayed")
     for column in ("score", "winner_id", "kss_live_id", "genius_match_id", "is_forfeit"):
@@ -162,17 +165,17 @@ def test_postponed_game_is_rescheduled_and_completed_using_the_same_row(conn, ga
     payload = completed.model_dump(by_alias=True)
     payload.update(status="postponed", score=None, winner=None)
     postponed = Game.model_validate(payload)
-    upsert_schedule(conn, [postponed, postponed])
+    upsert_schedule(conn, [postponed, postponed], league_id=290, season="2026-27")
     assert read_game(conn, completed.id)["game_status"] == "postponed"
 
     payload.update(status="scheduled", time=completed.time.replace(year=2100))
     rescheduled = Game.model_validate(payload)
-    upsert_schedule(conn, [rescheduled])
+    upsert_schedule(conn, [rescheduled], league_id=290, season="2026-27")
     row = read_game(conn, completed.id)
     assert (row["game_status"], row["time"]) == ("unplayed", rescheduled.time)
     assert row["score"] is row["winner_id"] is None
 
-    upsert_schedule(conn, [completed])
+    upsert_schedule(conn, [completed], league_id=290, season="2026-27")
     row = read_game(conn, completed.id)
     assert row["game_status"] == "completed"
     assert row["score"] == completed.score.model_dump()
@@ -184,17 +187,17 @@ def test_scheduled_game_becomes_completed_and_accepts_score_corrections(conn, ga
     payload = completed.model_dump(by_alias=True)
     payload.update(time=completed.time.replace(year=2100), score=None, winner=None)
     unplayed = Game.model_validate(payload)
-    upsert_schedule(conn, [unplayed])
+    upsert_schedule(conn, [unplayed], league_id=290, season="2026-27")
     row = read_game(conn, completed.id)
     assert (row["game_status"], row["score"], row["winner_id"]) == ("unplayed", None, None)
 
     # An incomplete result is retained as unknown, rather than marked completed.
     payload["score"] = completed.score.model_dump(by_alias=True)
     unknown = Game.model_validate(payload)
-    upsert_schedule(conn, [unknown])
+    upsert_schedule(conn, [unknown], league_id=290, season="2026-27")
     assert read_game(conn, completed.id)["game_status"] == "unknown"
 
-    upsert_schedule(conn, [completed])
+    upsert_schedule(conn, [completed], league_id=290, season="2026-27")
     row = read_game(conn, completed.id)
     assert row["game_status"] == "completed"
     assert row["score"] == completed.score.model_dump()
@@ -204,7 +207,7 @@ def test_scheduled_game_becomes_completed_and_accepts_score_corrections(conn, ga
     winning_quarter = "A1" if completed.winner.id == completed.first_team_id else "B1"
     payload["score"][winning_quarter] += 1
     corrected = Game.model_validate(payload)
-    upsert_schedule(conn, [corrected, corrected])
+    upsert_schedule(conn, [corrected, corrected], league_id=290, season="2026-27")
     row = read_game(conn, completed.id)
     assert row["game_status"] == "completed"
     assert row["score"] == corrected.score.model_dump()
@@ -215,18 +218,18 @@ def test_scheduled_game_becomes_completed_and_accepts_score_corrections(conn, ga
 
 def test_caller_controls_commit_rollback_and_connection(conn, games, box_score):
     game = next(game for game in games if game.id == box_score.contest_id)
-    upsert_schedule(conn, [game])
+    upsert_schedule(conn, [game], league_id=290, season="2026-27")
     save_box_score(conn, box_score)
     assert not conn.closed
     assert conn.info.transaction_status == TransactionStatus.INTRANS
     conn.rollback()
     assert conn.execute("SELECT count(*) FROM games").fetchone() == (0,)
 
-    upsert_schedule(conn, [game])
+    upsert_schedule(conn, [game], league_id=290, season="2026-27")
     save_box_score(conn, box_score)
     conn.commit()
     saved = read_game(conn, game.id)
-    upsert_schedule(conn, [game.model_copy(update={"round": game.round + 1})])
+    upsert_schedule(conn, [game.model_copy(update={"round": game.round + 1})], league_id=290, season="2026-27")
     save_box_score(conn, box_score.model_copy(update={"message": "correction"}))
     conn.rollback()
     assert read_game(conn, game.id) == saved
@@ -240,7 +243,7 @@ def test_box_score_requires_existing_schedule(conn, box_score):
 
 
 def test_empty_schedule_is_noop(conn):
-    upsert_schedule(conn, [])
+    upsert_schedule(conn, [], league_id=290, season="2026-27")
     assert conn.info.transaction_status == TransactionStatus.IDLE
     assert conn.execute("SELECT count(*) FROM games").fetchone() == (0,)
 
@@ -256,7 +259,7 @@ def test_empty_schedule_is_noop(conn):
     ("postponed", None, None, False),
 ])
 def test_select_unsynced_games(conn, games, box_score, game_status, box_status, missing_team, eligible):
-    upsert_schedule(conn, games)
+    upsert_schedule(conn, games, league_id=290, season="2026-27")
     save_box_score(conn, box_score)
     conn.execute(
         "UPDATE games SET game_status = %s, status = %s WHERE contest_id = %s",

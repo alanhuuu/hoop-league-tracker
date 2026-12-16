@@ -77,7 +77,7 @@ class Scheduler:
             return
 
         try:
-            schedule = refresh_schedule(league_id=LEAGUE_ID)
+            schedule = refresh_schedule(league_id=LEAGUE_ID, season=SEASON)
         except Exception as exc:
             LOG.warning("Schedule refresh unavailable; retrying on the next tick: %s", exc)
             return

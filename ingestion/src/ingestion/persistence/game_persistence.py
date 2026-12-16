@@ -27,22 +27,27 @@ def get_unsynced_game_ids(conn: Connection, contest_ids: list[int]) -> set[int]:
         return {row[0] for row in cursor.fetchall()}
 
 
-def upsert_schedule(conn: Connection, games: Iterable[Game]) -> None:
+def upsert_schedule(
+    conn: Connection, games: Iterable[Game], *, league_id: int, season: str,
+) -> None:
     """Insert or refresh schedule fields, preserving any stored box score.
 
-    Pass parsed schedule records. This function does not commit, roll back, or
-    close the connection; database errors propagate to the caller.
+    Pass parsed schedule records and their league/season context. This function
+    does not commit, roll back, or close the connection; database errors propagate
+    to the caller.
     """
     with conn.cursor() as cursor:
         for game in games:
             cursor.execute(
                 """
                 INSERT INTO games (
-                    contest_id, round, time, first_team_id, second_team_id,
+                    contest_id, league_id, season, round, time, first_team_id, second_team_id,
                     game_status, score, winner_id, kss_live_id, genius_match_id,
                     is_forfeit
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (contest_id) DO UPDATE SET
+                    league_id = EXCLUDED.league_id,
+                    season = EXCLUDED.season,
                     round = EXCLUDED.round,
                     time = EXCLUDED.time,
                     first_team_id = EXCLUDED.first_team_id,
@@ -56,6 +61,8 @@ def upsert_schedule(conn: Connection, games: Iterable[Game]) -> None:
                 """,
                 (
                     game.id,
+                    league_id,
+                    season,
                     game.round,
                     game.time,
                     game.first_team_id,

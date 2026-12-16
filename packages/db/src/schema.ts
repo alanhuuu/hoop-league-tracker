@@ -20,6 +20,8 @@ export const gameStatus = pgEnum("game_status", [
 export const games = pgTable("games", {
   // Game.id and GameBoxScore.contest_id refer to the same DScore contest.
   contestId: integer("contest_id").primaryKey(),
+  leagueId: integer("league_id").notNull(),
+  season: text("season").notNull(),
   round: integer("round").notNull(),
   time: timestamp("time", { withTimezone: true }).notNull(),
   // Schedule team IDs; winnerId uses the same namespace.

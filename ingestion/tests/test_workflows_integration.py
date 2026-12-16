@@ -166,9 +166,18 @@ def read_rows(database, table):
             ).fetchall()
 
 
+@pytest.mark.parametrize("league_id, season", [(290, "2026-27"), (291, "2027-28")])
+def test_schedule_persists_competition_context(database, fetched, schedule, league_id, season):
+    schedule.league = schedule.league.model_copy(update={"id": league_id})
+    workflows.refresh_schedule(league_id=league_id, season=season)
+    rows = read_rows(database, "games")
+    assert len(rows) == len(schedule.records)
+    assert {(row["league_id"], row["season"]) for row in rows} == {(league_id, season)}
+
+
 def test_repeated_refreshes_and_corrections(database, fetched, schedule, box_score, player):
     for run in range(2):
-        assert workflows.refresh_schedule(league_id=290).status == "success"
+        assert workflows.refresh_schedule(league_id=290, season="2026-27").status == "success"
         assert workflows.refresh_game_stats(games=schedule.records).records == (
             [box_score] if run == 0 else []
         )
@@ -203,7 +212,7 @@ def test_repeated_refreshes_and_corrections(database, fetched, schedule, box_sco
 
 
 def test_schedule_batch_rolls_back_on_later_error(database, fetched, schedule, caplog):
-    workflows.refresh_schedule(league_id=290)
+    workflows.refresh_schedule(league_id=290, season="2026-27")
     saved = read_rows(database, "games")
     schedule.records = [
         schedule.records[0].model_copy(update={"round": 88}),
@@ -215,7 +224,7 @@ def test_schedule_batch_rolls_back_on_later_error(database, fetched, schedule, c
     caplog.clear()
     caplog.set_level(logging.INFO, logger="ingestion.logging")
     with pytest.raises(IngestionWorkflowError) as error:
-        workflows.refresh_schedule(league_id=290)
+        workflows.refresh_schedule(league_id=290, season="2026-27")
     assert isinstance(error.value.__cause__, psycopg.errors.CheckViolation)
     assert read_rows(database, "games") == saved
     assert "status=failed saved=0 failed=2" in caplog.text
@@ -226,13 +235,13 @@ def test_schedule_batch_rolls_back_on_later_error(database, fetched, schedule, c
 def test_conflicting_postponement_preserves_stored_game_and_updates_valid_records(database, monkeypatch):
     payload = json.loads((FIXTURES / "dscore_schedule.json").read_text())
     monkeypatch.setattr(DScoreClient, "get_schedule", lambda self, league_id: payload)
-    assert workflows.refresh_schedule(league_id=290).status == "success"
+    assert workflows.refresh_schedule(league_id=290, season="2026-27").status == "success"
     before = {row["contest_id"]: row for row in read_rows(database, "games")}
 
     conflicting, valid = payload["contests"][:2]
     conflicting["status"] = "postponed"  # Still carries its completed score/winner.
     valid.update(status="postponed", score=None, winner=None)
-    result = workflows.refresh_schedule(league_id=290)
+    result = workflows.refresh_schedule(league_id=290, season="2026-27")
 
     assert result.status == "partial"
     assert [failure.record_id for failure in result.failures] == [conflicting["id"]]
@@ -245,7 +254,7 @@ def test_conflicting_postponement_preserves_stored_game_and_updates_valid_record
 def test_box_score_failure_preserves_schedule_and_other_commits(
     database, fetched, schedule, box_score,
 ):
-    workflows.refresh_schedule(league_id=290)
+    workflows.refresh_schedule(league_id=290, season="2026-27")
     boxes, _ = fetched
     other_id = next(game.id for game in schedule.records if game.id != box_score.contest_id)
     boxes.records = [box_score, box_score.model_copy(update={"spectators": 99}),
@@ -271,7 +280,7 @@ def test_box_score_failure_preserves_schedule_and_other_commits(
 def test_failed_player_rolls_back_summary_and_all_games_and_later_players_continue(
     database, fetched, player, failure,
 ):
-    workflows.refresh_schedule(league_id=290)
+    workflows.refresh_schedule(league_id=290, season="2026-27")
     workflows.refresh_player_season_stats(league_id=290, season="2026-27")
     before = {table: read_rows(database, table) for table in TABLES}
     games = [game.model_copy(update={"assists": 77}) for game in player.games]
@@ -312,7 +321,7 @@ def test_missing_schedule_reports_failure_without_inserting_player(database, fet
 
 
 def test_commit_failure_is_reported_and_later_players_continue(database, fetched, player, caplog):
-    workflows.refresh_schedule(league_id=290)
+    workflows.refresh_schedule(league_id=290, season="2026-27")
     with database() as conn:
         conn.execute("CREATE TABLE permitted_players (id integer PRIMARY KEY)")
         conn.execute("INSERT INTO permitted_players VALUES (15), (17)")
@@ -341,7 +350,7 @@ def test_commit_failure_is_reported_and_later_players_continue(database, fetched
 
 
 def test_fetch_failures_preserve_existing_records(database, fetched, schedule, player):
-    workflows.refresh_schedule(league_id=290)
+    workflows.refresh_schedule(league_id=290, season="2026-27")
     workflows.refresh_game_stats(games=schedule.records)
     workflows.refresh_player_season_stats(league_id=290, season="2026-27")
     # An older provisional snapshot remains unchanged when its final fetch fails.
@@ -367,7 +376,7 @@ def test_missing_player_game_stat_preserves_previous_snapshot(
     database, monkeypatch, schedule, missing_value,
 ):
     monkeypatch.setattr(workflows, "fetch_schedule", lambda **kwargs: schedule)
-    workflows.refresh_schedule(league_id=290)
+    workflows.refresh_schedule(league_id=290, season="2026-27")
     html = (FIXTURES / "kss_player_15.html").read_text(encoding="utf-8")
     leaderboard = (
         '<table class="table-stats"><tbody><tr><td>'
@@ -398,7 +407,7 @@ def test_missing_player_game_stat_preserves_previous_snapshot(
 
 def test_partial_fetch_persists_valid_records_and_reports_fetch_failure(database, fetched, schedule):
     boxes, players = fetched
-    workflows.refresh_schedule(league_id=290)
+    workflows.refresh_schedule(league_id=290, season="2026-27")
     fetch_failure = RecordFailure(999, "HTTPError", "Unavailable")
     boxes.failures.append(fetch_failure)
     players.failures.append(fetch_failure)
@@ -413,7 +422,7 @@ def test_partial_fetch_persists_valid_records_and_reports_fetch_failure(database
 
 def test_direct_player_refresh_inserts_updates_and_rolls_back_failures(database, monkeypatch, schedule):
     monkeypatch.setattr(workflows, "fetch_schedule", lambda **kwargs: schedule)
-    workflows.refresh_schedule(league_id=290)
+    workflows.refresh_schedule(league_id=290, season="2026-27")
     html = (FIXTURES / "kss_player_15.html").read_text(encoding="utf-8")
     pages = {15: html, 16: html, 17: html}
     calls = []
@@ -478,7 +487,7 @@ def test_real_box_fetch_uses_status_and_does_not_fetch_schedule(
     database, monkeypatch, schedule, box_score,
 ):
     monkeypatch.setattr(workflows, "fetch_schedule", lambda **kwargs: schedule)
-    workflows.refresh_schedule(league_id=290)
+    workflows.refresh_schedule(league_id=290, season="2026-27")
     completed = next(game for game in schedule.records if game.id == box_score.contest_id)
     unplayed = next(game for game in schedule.records if game.status == GameStatus.UNPLAYED)
     unknown_data = unplayed.model_dump()
@@ -513,7 +522,7 @@ def test_real_box_fetch_uses_status_and_does_not_fetch_schedule(
 
 def test_previously_saved_final_is_not_fetched(database, monkeypatch, schedule, box_score):
     monkeypatch.setattr(workflows, "fetch_schedule", lambda **kwargs: schedule)
-    workflows.refresh_schedule(league_id=290)
+    workflows.refresh_schedule(league_id=290, season="2026-27")
     with database() as conn:
         save_box_score(conn, box_score)
     saved = read_rows(database, "games")
@@ -536,7 +545,7 @@ def test_box_score_sync_retries_failures_and_skips_committed_games(
     games = [game for game in schedule.records if game.status == GameStatus.COMPLETED][:2]
     failed_id, good_id = [game.id for game in games]
     monkeypatch.setattr(workflows, "fetch_schedule", lambda **kwargs: schedule)
-    workflows.refresh_schedule(league_id=290)
+    workflows.refresh_schedule(league_id=290, season="2026-27")
     with database() as conn:
         if failure == "write":
             conn.execute("ALTER TABLE games ADD CHECK (spectators <> 99)")
@@ -581,7 +590,7 @@ def test_box_score_sync_retries_failures_and_skips_committed_games(
 
     retry = True
     calls.clear()
-    workflows.refresh_schedule(league_id=290)
+    workflows.refresh_schedule(league_id=290, season="2026-27")
     result = workflows.refresh_game_stats(games=games)
     assert result.status == "success"
     assert [box.contest_id for box in result.records] == [failed_id]

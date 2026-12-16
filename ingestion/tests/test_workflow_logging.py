@@ -32,7 +32,7 @@ def flow(request, monkeypatch, caplog):
     if request.param == "schedule":
         records = schedule.records[:2]
         fetched = ScheduleResult(league=schedule.league, records=records)
-        run = lambda: workflows.refresh_schedule(league_id=290)
+        run = lambda: workflows.refresh_schedule(league_id=290, season="2026-27")
         fetch_name, write_name, id_attr = "fetch_schedule", "upsert_schedule", "id"
     elif request.param == "box_scores":
         box = parse_box_score((FIXTURES / "dscore_statistics_18328.json").read_bytes())
@@ -85,7 +85,6 @@ def lifecycle(caplog, flow):
     assert "duration_seconds=2.500" in summary.getMessage()
     if flow.name != "box_scores":
         assert "league_id=290" in summary.getMessage()
-    if flow.name == "players":
         assert "season=2026-27" in summary.getMessage()
     for connection in flow.connections:
         connection.close.assert_called_once()
@@ -141,7 +140,7 @@ def test_fatal_fetch_exception_is_logged_and_propagated(flow, caplog, error):
 def test_rolled_back_records_are_not_counted_as_saved(flow, caplog, at_commit):
     error = psycopg.OperationalError("Transaction failed")
     if at_commit:
-        def fail_commit(conn, records):
+        def fail_commit(conn, records, **kwargs):
             # Fail the schedule batch or the second individual record at commit.
             if flow.name == "schedule" or records is flow.records[1]:
                 flow.connections[-1].__exit__.side_effect = error

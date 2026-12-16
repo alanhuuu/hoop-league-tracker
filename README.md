@@ -127,8 +127,9 @@ for the database tooling.
 
 The `games` table mirrors `GameBoxScore` in `ingestion/src/ingestion/models.py`, with the
 DScore `contest_id` as its primary key (`Game.id` in the schedule). It adds the
-schedule's round, timezone-aware time, team IDs, winner ID, game status and
-optional KSS/Genius IDs and forfeit flag. `game_status` holds the schedule's
+required `league_id` and `season`, plus the schedule's round, timezone-aware time,
+team IDs, winner ID, game status and optional KSS/Genius IDs and forfeit flag.
+`game_status` holds the schedule's
 `completed`, `unplayed`, `unknown` or `postponed` classification; `status`
 preserves the box-score source value such as `F`.
 
@@ -210,7 +211,7 @@ from ingestion.workflows import (
     refresh_schedule,
 )
 
-schedule_result = refresh_schedule(league_id=290)
+schedule_result = refresh_schedule(league_id=290, season="2026-27")
 box_score_result = refresh_game_stats(games=schedule_result.records)
 player_result = refresh_player_season_stats(league_id=290, season="2026-27")
 
@@ -368,7 +369,7 @@ from ingestion.persistence.game_persistence import save_box_score, upsert_schedu
 # schedule_result and box_score_result are the fetchers' parsed results.
 # Inspect their statuses/failures before deciding which records to persist.
 with connect() as conn:
-    upsert_schedule(conn, schedule_result.records)
+    upsert_schedule(conn, schedule_result.records, league_id=290, season="2026-27")
 
 for box_score in box_score_result.records:
     with connect() as conn:
@@ -376,7 +377,10 @@ for box_score in box_score_result.records:
 ```
 
 `upsert_schedule` inserts or updates schedule fields by contest ID without
-changing stored box scores. `save_box_score` replaces game details and both team
+changing stored box scores. Both `upsert_schedule` and `refresh_schedule` require
+league and season context; the scheduler supplies `290` and `2026-27`. The
+competition migration backfills existing games with those values and leaves no
+database defaults. `save_box_score` replaces game details and both team
 JSONB values, including team scores and totals. It raises `ValueError` if the
 contest has no schedule row. Both functions use parameterized SQL and leave commits,
 rollbacks, connection cleanup and database errors to the caller.
