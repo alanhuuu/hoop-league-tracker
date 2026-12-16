@@ -76,6 +76,41 @@ is running:
 curl --fail http://localhost:3000/api/leaderboard
 ```
 
+`GET /api/games` returns the schedule for league `290`, season `2026-27`, ordered
+by tip-off time ascending, then contest ID ascending for ties. Each record in the
+JSON array contains only `contestId`, `round`, `time`, `firstTeamId`,
+`secondTeamId`, `gameStatus`, `score` and `winnerId`. Times are ISO 8601
+timestamps; scores and game statuses retain their stored values, including
+`null` scores and postponed games. The endpoint queries on each request, returns
+`[]` when no games match, and returns HTTP `500` with a generic JSON error if
+the database query fails. To check it while the server is running:
+
+```sh
+curl --fail http://localhost:3000/api/games
+```
+
+`GET /api/games/{id}` returns one game's stored schedule and box-score fields
+for the same league and season, including `firstTeam` and `secondTeam` with
+their period scores and team totals. League and season metadata are omitted.
+`playersByTeam` is an array of `{ teamName, players }` groups. Player records
+contain the stored individual game statistics, player ID, name and team name;
+league and season metadata are omitted. Players are matched by `kssLiveId` and
+grouped by the team name in their season summary, ordered by team name then
+player ID. A missing season summary preserves the performance with null player
+and team names in the null-name group.
+
+Upcoming, postponed and incomplete games return the available data without
+inventing statistics: missing scores and team box scores stay `null`, and
+missing player records or a missing KSS ID produce `playersByTeam: []`. The game
+and players are read in one read-only snapshot. Contest IDs must be positive
+PostgreSQL integers (`1` to `2147483647`): invalid IDs return HTTP `400`, missing
+or out-of-scope games return HTTP `404`, and database failures return HTTP `500`
+with a generic JSON error. For example:
+
+```sh
+curl --fail http://localhost:3000/api/games/18328
+```
+
 `GET /api/players/{id}` returns one player's season summary and game history for
 the same league and season. The JSON object contains `playerId`, `playerName`,
 `teamName`, `gamesPlayed`, `averages`, `totals` and `games`. Each game contains
