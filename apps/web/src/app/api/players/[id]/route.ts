@@ -1,3 +1,5 @@
+import { and, desc, eq, getTableColumns, sql } from "@courtside/db";
+import { games as schedule, playerGameStats } from "@courtside/db/schema";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -5,6 +7,13 @@ export const dynamic = "force-dynamic";
 // Match the competition currently populated by the ingestion scheduler.
 const LEAGUE_ID = 290;
 const SEASON = "2026-27";
+
+const {
+  playerId: _playerId,
+  leagueId: _leagueId,
+  season: _season,
+  ...gameStatColumns
+} = getTableColumns(playerGameStats);
 
 export async function GET(
   _request: Request,
@@ -31,16 +40,18 @@ export async function GET(
 
         if (!seasonStats) return null;
 
-        const games = await tx.query.playerGameStats.findMany({
-          columns: { playerId: false, leagueId: false, season: false },
-          where: (games, { and, eq }) =>
+        const games = await tx
+          .select({ ...gameStatColumns, time: schedule.time })
+          .from(playerGameStats)
+          .leftJoin(schedule, eq(schedule.kssLiveId, playerGameStats.kssLiveId))
+          .where(
             and(
-              eq(games.playerId, playerId),
-              eq(games.leagueId, LEAGUE_ID),
-              eq(games.season, SEASON),
+              eq(playerGameStats.playerId, playerId),
+              eq(playerGameStats.leagueId, LEAGUE_ID),
+              eq(playerGameStats.season, SEASON),
             ),
-          orderBy: (games, { asc }) => [asc(games.kssLiveId)],
-        });
+          )
+          .orderBy(sql`${schedule.time} desc nulls last`, desc(playerGameStats.kssLiveId));
 
         return { ...seasonStats, games };
       },
