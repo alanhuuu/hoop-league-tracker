@@ -63,6 +63,27 @@ nor `DATABASE_URL`. Use `npm run build` and `npm start` for a production server.
 The app imports the local `@courtside/db` package through a file dependency.
 Rebuild that package after changing its schema or connection code.
 
+#### Frontend styling
+
+The app uses Tailwind CSS v4 through `postcss.config.mjs`. Global styles and
+shadcn/ui's neutral theme variables live in `apps/web/src/app/globals.css`,
+imported by the root layout. It uses system fonts, so builds do not download fonts.
+
+shadcn/ui is initialized with the `base-nova` style, React Server Component
+support, and the existing `@/*` alias. Configuration lives in
+`apps/web/components.json`; reusable components belong in `src/components/ui`.
+The initial `Button` component is available, and `src/lib/utils.ts` exports the
+`cn()` class-merging helper. Add further components from `apps/web`, for example:
+
+```sh
+npx shadcn add card
+```
+
+Run `npm run typecheck` and `npm run build` from `apps/web` to validate frontend
+changes. The homepage retains its database count as a local connectivity check.
+
+#### API endpoints
+
 `GET /api/leaderboard` returns the player leaderboard from `player_season_stats`
 for league `290`, season `2026-27`, matching the ingestion scheduler. Players are
 ordered by average points descending, then player ID ascending for ties. Each
