@@ -66,8 +66,13 @@ Rebuild that package after changing its schema or connection code.
 #### Frontend styling
 
 The app uses Tailwind CSS v4 through `postcss.config.mjs`. Global styles and
-shadcn/ui's neutral theme variables live in `apps/web/src/app/globals.css`,
+the Graphite Silver design tokens live in `apps/web/src/app/globals.css`,
 imported by the root layout. It uses system fonts, so builds do not download fonts.
+The shared `src/components/app-shell.tsx` provides the route-aware header,
+desktop/tablet icon rail, mobile bottom navigation and frosted content surface.
+Players and Games remain minimal placeholders. See
+[`docs/task-5.2-verification.md`](docs/task-5.2-verification.md) for the design
+decisions and acceptance checks.
 
 shadcn/ui is initialized with the `base-nova` style, React Server Component
 support, and the existing `@/*` alias. Configuration lives in

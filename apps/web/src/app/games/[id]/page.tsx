@@ -1,7 +1,5 @@
 export default function GamePage() {
   return (
-    <main>
-      <h1>Game</h1>
-    </main>
+    <p className="page-placeholder">Game details will appear here.</p>
   );
 }

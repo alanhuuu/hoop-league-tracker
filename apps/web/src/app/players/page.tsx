@@ -1,7 +1,5 @@
 export default function PlayersPage() {
   return (
-    <main>
-      <h1>Players</h1>
-    </main>
+    <p className="page-placeholder">Player statistics will appear here.</p>
   );
 }

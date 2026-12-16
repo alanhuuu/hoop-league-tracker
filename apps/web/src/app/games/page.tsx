@@ -1,7 +1,5 @@
 export default function GamesPage() {
   return (
-    <main>
-      <h1>Games</h1>
-    </main>
+    <p className="page-placeholder">Game logs will appear here.</p>
   );
 }
