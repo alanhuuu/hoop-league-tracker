@@ -70,9 +70,7 @@ the Graphite Silver design tokens live in `apps/web/src/app/globals.css`,
 imported by the root layout. It uses system fonts, so builds do not download fonts.
 The shared `src/components/app-shell.tsx` provides the route-aware header,
 desktop/tablet icon rail, mobile bottom navigation and frosted content surface.
-Players displays the season leaderboard; Games remains a minimal placeholder. See
-[`docs/task-5.2-verification.md`](docs/task-5.2-verification.md) for the design
-decisions and acceptance checks.
+Players displays the season leaderboard; Games remains a minimal placeholder.
 
 shadcn/ui is initialized with the `base-nova` style, React Server Component
 support, and the existing `@/*` alias. Configuration lives in
@@ -119,8 +117,14 @@ pagination or Load more button. Search, team and sort changes return the table
 to its top. The count shows matching players against the full dataset.
 The table scrolls within its region, with sticky headings and player
 names. Loading, retryable errors, empty season data and no matching players each
-have dedicated states. See [leaderboard verification](docs/task-5.3-verification.md)
-for acceptance checks.
+have dedicated states.
+
+Click a player row, or focus its player-name button and press Enter or Space,
+to open the modal player drawer. It shows the player's team, season, games played
+and existing season averages. Escape, the close button or the backdrop dismisses
+it and restores focus to that player without changing filters, sorting or either
+table scroll position. The drawer floats on the right on desktop, widens on
+tablet and fills the screen on mobile.
 
 #### API endpoints
 

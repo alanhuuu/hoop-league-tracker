@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, Search } from "lucide-react";
 import { LiquiGlass } from "@liqui-design/glass";
 import { Button } from "@/components/ui/liqui/button";
 import { controlGlass } from "@/components/ui/liqui/material";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/liqui/select";
+import { PlayerDrawer } from "@/components/player-drawer";
 import {
   averageColumns,
   formatAverage,
@@ -35,6 +36,9 @@ export function PlayerLeaderboard() {
   const [team, setTeam] = useState("");
   const [sortKey, setSortKey] = useState<LeaderboardSortKey>("points");
   const [direction, setDirection] = useState<SortDirection>("desc");
+  const [selectedPlayerId, setSelectedPlayerId] = useState<number | null>(null);
+  const playerTrigger = useRef<HTMLButtonElement>(null);
+  const drawerId = useId();
   const tableRegion = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -60,6 +64,9 @@ export function PlayerLeaderboard() {
   const matchingPlayers = useMemo(() => load.status === "ready"
     ? selectLeaderboardPlayers(load.players, search, team, sortKey, direction)
     : [], [load, search, team, sortKey, direction]);
+  const selectedPlayer = load.status === "ready"
+    ? load.players.find((player) => player.playerId === selectedPlayerId) ?? null
+    : null;
   function resetScroll() {
     if (tableRegion.current) tableRegion.current.scrollTop = 0;
   }
@@ -150,8 +157,16 @@ export function PlayerLeaderboard() {
             </thead>
             <tbody>
               {matchingPlayers.map((player) => (
-                <tr key={player.playerId}>
-                  <th scope="row">{player.playerName}</th>
+                <tr key={player.playerId} data-selected={player.playerId === selectedPlayerId || undefined} onClick={(event) => {
+                  if (event.detail > 0 && window.getSelection()?.isCollapsed === false) return;
+                  playerTrigger.current = event.currentTarget.querySelector<HTMLButtonElement>(".leaderboard-player-button");
+                  setSelectedPlayerId(player.playerId);
+                }}>
+                  <th scope="row">
+                    <button type="button" className="leaderboard-player-button" aria-label={`View ${player.playerName}'s profile`} aria-haspopup="dialog" aria-expanded={player.playerId === selectedPlayerId} aria-controls={player.playerId === selectedPlayerId ? drawerId : undefined}>
+                      {player.playerName}
+                    </button>
+                  </th>
                   <td className="leaderboard-team-cell">{player.teamName || "—"}</td>
                   <td>{player.gamesPlayed}</td>
                   {averageColumns.map(({ key }) => <td key={key}>{formatAverage(player.averages?.[key], key)}</td>)}
@@ -167,6 +182,7 @@ export function PlayerLeaderboard() {
           Showing {matchingPlayers.length} of {load.players.length} players
         </p>
       </div>
+      <PlayerDrawer id={drawerId} player={selectedPlayer} seasonLabel="KLS 2026–27" returnFocusRef={playerTrigger} onClose={() => setSelectedPlayerId(null)} />
     </section>
   );
 }
