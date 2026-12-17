@@ -2,6 +2,10 @@
 // DRAWER_APP_URL=http://127.0.0.1:3000 node tests/browser/player-drawer.mjs
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
+import { gameStats, formatGameDate, formatGameStat, sortPlayerGames } from "../../src/lib/player-games.ts";
+import { kssGameFixture } from "../kss-game-fixture.mjs";
+
+const kssGames = kssGameFixture();
 
 const appUrl = process.env.DRAWER_APP_URL ?? "http://127.0.0.1:3000";
 const browserUrl = process.env.DRAWER_BROWSER_URL ?? "http://127.0.0.1:9333";
@@ -44,7 +48,13 @@ function seasonFixture(playerId) {
     two_point_percentage: 54.8, three_pointers_made: 3, three_pointers_attempted: 12,
     free_throws_made: 7, free_throws_attempted: 9, offensive_rebounds: 12, defensive_rebounds: 18,
     blocks_received: 1, fouls_committed: 13, fouls_drawn: 20,
-  }, games: [] };
+  }, games: playerId === 90 ? [] : kssGames.map((game, index) => ({
+    ...game,
+    ...(index === 5 ? Object.fromEntries(gameStats.map(({ key }) => [key, key === "efficiencyIndex" ? -2 : 0])) : {}),
+    matchup: `Player ${playerId} · ${game.matchup}`,
+    time: index === 5 ? null : `2026-11-${String(index + 1).padStart(2, "0")}T18:00:00Z`,
+    result: index === 5 ? null : { outcome: index % 2 ? "L" : "W", firstScore: 86, secondScore: 79 },
+  })) };
 }
 
 function fulfill(requestId, body, responseCode = 200) {
@@ -80,6 +90,7 @@ ws.addEventListener("message", ({ data }) => {
       action = detailMode === "error" ? fulfill(requestId, { error: "Failed" }, 500)
         : detailMode === "notfound" ? fulfill(requestId, { error: "Missing" }, 404)
         : detailMode === "malformed" ? fulfill(requestId, { ...details, averages: { points: "invalid" } })
+        : detailMode === "malformed-history" ? fulfill(requestId, { ...details, games: [{ ...details.games[0], minutes: "invalid" }] })
         : detailMode === "wrongplayer" ? fulfill(requestId, { ...details, playerId: playerId + 1 })
         : detailMode === "no-totals" ? fulfill(requestId, { ...details, totals: null })
         : fulfill(requestId, details);
@@ -184,6 +195,25 @@ async function assertSeason(details, mode) {
     assert.equal(text, expected, `${mode}.${key} matches the player API response`);
   }
 }
+
+async function showGameLog() {
+  await click('.player-drawer-tabs [role="tab"]:last-child');
+  await until(`document.querySelector('.player-drawer-tabs [aria-selected="true"]').textContent === 'Game log'`);
+}
+
+async function assertGames(details) {
+  const displayed = await evaluate(`[...document.querySelectorAll('.player-game-table tbody tr')].map(row => ({ id: Number(row.dataset.gameId), matchup: row.querySelector('.player-game-matchup').textContent, date: row.cells[0].textContent, stats: [...row.querySelectorAll('[data-game-stat]')].map(cell => ({ key: cell.dataset.gameStat, text: cell.textContent })) }))`);
+  const sorted = sortPlayerGames(details.games, "time", "desc");
+  assert.equal(displayed.length, sorted.length);
+  for (let index = 0; index < sorted.length; index++) {
+    const actual = displayed[index], expected = sorted[index];
+    assert.equal(actual.id, expected.kssLiveId);
+    assert.equal(actual.matchup, expected.matchup);
+    assert.equal(actual.date, formatGameDate(expected.time));
+    assert.equal(actual.stats.length, 25);
+    for (const { key, text } of actual.stats) assert.equal(text, formatGameStat(expected[key], key), `game ${actual.id}.${key}`);
+  }
+}
 const results = [];
 try {
   await Promise.all([send("Page.enable"), send("Runtime.enable"), send("Network.enable")]);
@@ -208,6 +238,19 @@ try {
     await switchMode("totals");
     await assertSeason(details, "totals");
     assert.equal(detailRequests, requestsBeforeSwitch, "Switching uses the loaded season snapshot");
+    await showGameLog();
+    if (details.games.length) {
+      await assertGames(details);
+      if (playerId === 15) {
+        for (const game of details.games) {
+          const source = kssGames.find((row) => row.kssLiveId === game.kssLiveId);
+          assert.ok(source, "Each real API game is present in the saved KSS source");
+          for (const { key } of gameStats) assert.equal(game[key], source[key], `KSS source comparison: ${game.kssLiveId}.${key}`);
+        }
+        await writeFile(`${output}/game-log-real-kss-desktop.png`, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+      }
+    } else assert.match(await evaluate(`document.querySelector('.player-drawer-empty').textContent`), /No game history/);
+    assert.equal(detailRequests, requestsBeforeSwitch, "Opening Game log does not fetch again");
     await key("Escape", "Escape", 27);
     await closed();
     results.push({ livePlayerId: playerId, livePlayer: details.playerName, comparedStatistics: 25, modes: ["averages", "totals"] });
@@ -284,6 +327,8 @@ try {
   assert.equal(await evaluate(snapshot), before);
   await switchMode("averages");
   await evaluate(`document.querySelector('.player-drawer-close').focus()`);
+  await key("Tab", "Tab", 9);
+  await until(`document.activeElement.getAttribute('role') === 'tab' && document.activeElement.textContent === 'Overview'`);
   await key("Tab", "Tab", 9);
   await until(`document.activeElement.className === 'player-drawer-body'`);
   await key("Tab", "Tab", 9);
@@ -473,10 +518,96 @@ try {
   await assertSeason(seasonFixture(7), "totals");
   await key("Escape", "Escape", 27);
   await closed();
+
+  // Game log uses the same request and supports keyboard tabs, chart selection,
+  // statistical sorting, horizontal scrolling, and player navigation.
+  await open();
+  const requestsBeforeLog = detailRequests;
+  await evaluate(`document.querySelector('.player-drawer-tabs [role="tab"]').focus()`);
+  await key("ArrowRight", "ArrowRight", 39);
+  await until(`document.activeElement.textContent === 'Game log' && !!document.querySelector('.player-game-table')`);
+  await assertGames(seasonFixture(1));
+  assert.equal(await evaluate(`document.querySelectorAll('.player-drawer-mode').length`), 0);
+  assert.equal(await evaluate(`document.querySelectorAll('.player-game-point').length`), 6, "Zero-minute performances remain in the chart");
+  const winColor = await evaluate(`getComputedStyle(document.querySelector('.player-game-outcome-w')).color`);
+  const lossColor = await evaluate(`getComputedStyle(document.querySelector('.player-game-outcome-l')).color`);
+  assert.equal(winColor, "rgb(23, 102, 60)");
+  assert.equal(lossColor, "rgb(163, 44, 50)");
+  await evaluate(`document.querySelector('.player-game-point').focus()`);
+  await key("Enter", "Enter", 13);
+  assert.equal(await evaluate(`document.querySelectorAll('.player-game-table tr[data-highlighted]').length`), 1);
+  assert.match(await evaluate(`document.querySelector('.player-game-chart-detail').textContent`), /Player 1/);
+  await evaluate(`(() => { const select = document.querySelector('.player-game-metric select'); select.value = 'efficiencyIndex'; select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await until(`document.querySelector('.player-game-chart h3').textContent === 'Efficiency by game'`);
+  assert.equal(await evaluate(`document.querySelectorAll('.player-game-point').length`), 6);
+  assert.match(await evaluate(`document.querySelector('.player-game-chart-svg').textContent`), /-2/);
+  const logChartOrder = await evaluate(`[...document.querySelectorAll('.player-game-point')].map(point => point.getAttribute('aria-label'))`);
+  await click('.player-game-table [aria-label="Sort by points"]');
+  assert.equal(await evaluate(`document.querySelector('.player-game-table th[aria-sort]').getAttribute('aria-sort')`), "descending");
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('.player-game-table [data-game-stat="points"]')].map(cell => Number(cell.textContent))`), [23, 17, 16, 15, 14, 0]);
+  await click('.player-game-table [aria-label="Sort by points"]');
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('.player-game-table [data-game-stat="points"]')].map(cell => Number(cell.textContent))`), [0, 14, 15, 16, 17, 23]);
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('.player-game-point')].map(point => point.getAttribute('aria-label'))`), logChartOrder, "Table sorting does not reorder the chronological chart");
+  await click('.player-game-reset');
+  await assertGames(seasonFixture(1));
+  await click('.player-game-table [aria-label="Sort by date"]');
+  assert.equal(await evaluate(`document.querySelector('.player-game-table tbody tr:last-child td:first-child').textContent`), "—", "Missing dates remain last in ascending order");
+  await click('.player-game-reset');
+  assert.equal(detailRequests, requestsBeforeLog, "Tab, chart and sorting interactions reuse the loaded snapshot");
+
+  for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [360, 480]]) {
+    await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 768 });
+    await evaluate(`document.querySelector('.player-drawer-body').scrollTop = 0`);
+    const metrics = await evaluate(`(() => { const body = document.querySelector('.player-drawer-body'), region = document.querySelector('.player-game-table-region'); return { documentWidth: document.documentElement.scrollWidth, viewportWidth: innerWidth, bodyWidth: body.clientWidth, bodyScrollWidth: body.scrollWidth, tableWidth: region.clientWidth, tableScrollWidth: region.scrollWidth }; })()`);
+    assert.equal(metrics.documentWidth, width);
+    assert.ok(metrics.bodyScrollWidth <= metrics.bodyWidth, "Only the game table scrolls horizontally");
+    assert.ok(metrics.tableScrollWidth > metrics.tableWidth);
+    await writeFile(`${output}/game-log-${width}x${height}.png`, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+    await evaluate(`document.querySelector('.player-game-table-region').scrollLeft = 9999`);
+    assert.ok(await evaluate(`document.querySelector('.player-game-table-region').scrollLeft > 0`));
+    await evaluate(`document.querySelector('.player-game-table-region').focus()`);
+    await key("Home", "Home", 36);
+    await evaluate(`document.querySelector('.player-game-table-region').scrollLeft = 0`);
+  }
+  await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+
+  detailMode = "hold";
+  heldDetail = null;
+  await click('[aria-label="Next player"]');
+  await until(`document.querySelector('.player-drawer-title').textContent === 'Player 02' && document.querySelector('.player-drawer-body').getAttribute('aria-busy') === 'true'`);
+  assert.equal(await evaluate(`document.querySelectorAll('.player-game-table').length`), 0, "Switching players immediately clears previous history");
+  assert.match(await evaluate(`document.querySelector('.player-drawer-body').textContent`), /Loading game history/);
+  detailMode = "ready";
+  await click('[aria-label="Next player"]');
+  await until(`document.querySelector('.player-drawer-title').textContent === 'Player 03' && !!document.querySelector('.player-game-table')`);
+  await fulfill(heldDetail.requestId, heldDetail.details).catch((error) => {
+    if (!/Invalid InterceptionId|Invalid state/.test(error.message)) throw error;
+  });
+  await assertGames(seasonFixture(3));
+  assert.equal(await evaluate(`document.querySelector('.player-drawer-tabs [aria-selected="true"]').textContent`), "Game log");
+  for (const mode of ["error", "malformed-history"]) {
+    detailMode = mode;
+    await click('[aria-label="Next player"]');
+    await until(`!!document.querySelector('.player-drawer-body [role="alert"]')`);
+    assert.match(await evaluate(`document.querySelector('.player-drawer-body [role="alert"]').textContent`), /game history/);
+    detailMode = "ready";
+    await click('.player-drawer-retry');
+    await until(`!!document.querySelector('.player-game-table')`);
+  }
+  await key("Escape", "Escape", 27);
+  await closed();
+  await search("Very Long");
+  await until(`document.querySelectorAll('.leaderboard-table tbody tr').length === 1`);
+  await open();
+  await showGameLog();
+  assert.match(await evaluate(`document.querySelector('.player-drawer-empty').textContent`), /No game history available/);
+  assert.equal(await evaluate(`document.querySelectorAll('.player-game-chart, .player-game-table').length`), 0);
+  await key("Escape", "Escape", 27);
+  await closed();
   assert.equal(requests, requestsBefore, "Drawer interactions, sorting and filters must not refetch the leaderboard");
   assert.deepEqual(errors, []);
   await writeFile(`${output}/results.json`, JSON.stringify({ checks: ["slide-in and slide-out transitions", "exit retains player content", "reduced motion", "all 25 real API statistics in both modes", "four featured metrics", "whole-row click", "Enter and Space", "Escape, close button and backdrop", "focus trap and restoration", "selected row", "filters, sort and both scroll axes preserved", "seven viewports and touch taps", "scrollable body", "long name and incomplete stats", "zeroes, percentages and negative efficiency", "mode switch without refetch", "loading, errors, 404 and retry", "malformed and mismatched identities", "missing totals", "stale request cancellation"], entrance, results, errors }, null, 2));
-  console.log(`PASS: season statistics, live API comparisons, drawer interactions and seven viewports. Artifacts: ${output}`);
+  console.log(`PASS: season statistics, all 25 game statistics against KSS HTML, chart interactions, W/L colors, game sorting, loading/error/empty states, stale history cancellation and seven viewports. Artifacts: ${output}`);
 } catch (error) {
   console.error(await evaluate(`({ activeElement: document.activeElement.outerHTML.slice(0, 1000), selected: document.querySelectorAll('tr[data-selected]').length, dialogTitle: document.querySelector('.player-drawer-title')?.textContent, errors: ${JSON.stringify(errors)} })`));
   await writeFile(`${output}/failure.png`, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64"));

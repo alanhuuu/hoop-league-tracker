@@ -27,7 +27,7 @@ test("season parsing preserves published totals and shooting rates independently
   assert.equal(details.averages.field_goal_percentage, 66);
   assert.deepEqual(details.totals, raw.totals);
   assert.deepEqual(details.averages, raw.averages);
-  assert.equal("games" in details, false);
+  assert.deepEqual(details.games, raw.games);
 });
 
 test("incomplete season responses preserve missing values, zero games, zeroes and signed efficiency", () => {

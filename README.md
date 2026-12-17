@@ -135,6 +135,26 @@ use one decimal in both modes. Missing values display as a dash, distinct from
 zero. Loading and retryable error states keep the drawer dismissible; closing
 aborts any pending request.
 
+Overview and Game log tabs share that same response. Game log shows a chronological
+performance chart above the complete game-statistics table. The chart can display
+points, rebounds, assists, efficiency, minutes, steals or blocks; selecting a point
+or matchup highlights its performance. The table defaults to newest first, and
+date, matchup and all statistical headings toggle sorting without another request.
+The chart always retains chronological order. Missing dates and statistics sort
+last in either direction. Tab selection persists while navigating between players;
+opening a new drawer starts on Overview. Per game / Totals applies to Overview.
+
+Game matchups retain their KSS labels. Minutes retain whole-minute source precision,
+and shooting percentages retain the published game values. Zero-minute and all-zero
+KSS rows remain visible; no DNP status is inferred. Dates use `Europe/Belgrade`.
+Results show scores in matchup order, with W in green and L in red. W/L uses the
+schedule winner and a full normalized match between the player's reported season
+team and the saved box-score team names. Historical team membership is not stored,
+so this is a reported-team match; an unmatched team gets no W/L. Missing finalized
+box scores show a dash. The table scrolls horizontally within the drawer, with the
+matchup pinned when scrolling. Loading, retryable errors and empty history have
+dedicated states, and player navigation clears stale history immediately.
+
 Previous/Next arrows and the player count sit beside the name in the header and
 follow the current filtered, sorted leaderboard. They preserve the Per game / Totals setting and
 stop at the first/last player. Navigating cancels any unfinished player request.
@@ -210,6 +230,14 @@ performance. League and season metadata are omitted from the response; game rows
 also omit the repeated player ID. Players without game history return
 `games: []`. The tables are read in one read-only snapshot so an ingestion
 refresh cannot mix different versions of the summary and game history.
+
+Each performance also contains `result`: either `null` when finalized box-score
+scores are unavailable, or `{ outcome, firstScore, secondScore }`. Scores follow
+the matchup's team order. `outcome` is `W`, `L` or `null` when the player's reported
+team cannot be matched unambiguously to the box-score team names or the schedule
+winner is unavailable. Result metadata is read in the same transaction; no
+additional query or schema change is required. The schedule join is scoped by
+KSS game ID, league and season.
 
 Player IDs must be positive PostgreSQL integers (`1` to `2147483647`). Invalid
 IDs return HTTP `400`, missing players return HTTP `404`, and database failures

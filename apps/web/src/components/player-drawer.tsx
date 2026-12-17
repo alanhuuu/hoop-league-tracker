@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { LiquiGlass } from "@liqui-design/glass";
 import { ChevronLeft, ChevronRight, Clock3, X } from "lucide-react";
 import type { LeaderboardPlayer } from "@/lib/stats";
+import { PlayerGameLog } from "@/components/player-game-log";
 import {
   featuredSeasonStats,
   formatSeasonStat,
@@ -82,7 +83,24 @@ function PlayerProfile({ player, active, seasonLabel, closeButton, navigation }:
   const [load, setLoad] = useState<DetailLoadState>({ status: "loading", playerId: player.playerId });
   const [attempt, setAttempt] = useState(0);
   const [mode, setMode] = useState<SeasonStatMode>("averages");
+  const [tab, setTab] = useState<"overview" | "games">("overview");
+  const tabId = useId();
   const body = useRef<HTMLDivElement>(null);
+  const previousTab = useRef(tab);
+
+  useLayoutEffect(() => {
+    if (previousTab.current === tab) return;
+    previousTab.current = tab;
+    const panel = body.current;
+    if (!panel) return;
+    panel.scrollTop = 0;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = panel.animate([
+      { transform: `translateX(${tab === "games" ? 32 : -32}px)` },
+      { transform: "translateX(0)" },
+    ], { duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    return () => animation.cancel();
+  }, [tab]);
 
   useEffect(() => {
     if (!active) return;
@@ -131,25 +149,37 @@ function PlayerProfile({ player, active, seasonLabel, closeButton, navigation }:
               if (active && navigation.next) navigation.onMove(1);
             }}><ChevronRight size={16} aria-hidden="true" /></button>
           </div>
-          <LiquiGlass className="player-drawer-mode" contentClassName="player-drawer-mode-content" material="auto" radius={28} corner="round" frost={0.2} blur={1} refraction={20} bezel={6} specular={0.3} edgeShade={0.06} role="group" aria-label="Season statistics display" data-mode={mode}>
+          {tab === "overview" && <LiquiGlass className="player-drawer-mode" contentClassName="player-drawer-mode-content" material="auto" radius={28} corner="round" frost={0.2} blur={1} refraction={20} bezel={6} specular={0.3} edgeShade={0.06} role="group" aria-label="Season statistics display" data-mode={mode}>
             <button type="button" disabled={currentLoad?.status !== "ready"} aria-pressed={mode === "averages"} onClick={() => setMode("averages")}>Per game</button>
             <button type="button" disabled={currentLoad?.status !== "ready"} aria-pressed={mode === "totals"} onClick={() => setMode("totals")}>Totals</button>
-          </LiquiGlass>
+          </LiquiGlass>}
         </div>
         <Dialog.Close ref={closeButton} className="player-drawer-close" aria-label="Close player profile">
           <X size={20} aria-hidden="true" />
         </Dialog.Close>
       </header>
-      <div ref={body} className="player-drawer-body" tabIndex={0} role="region" aria-label="Player season statistics" aria-busy={loading}>
-        {loading && <p className="player-drawer-note" role="status">Loading season statistics…</p>}
+      <div className="player-drawer-tabs" role="tablist" aria-label="Player profile views" data-tab={tab}>
+        {([['overview', 'Overview'], ['games', 'Game log']] as const).map(([value, label]) => <button key={value} type="button" role="tab" id={`${tabId}-${value}`} aria-controls={`${tabId}-panel`} aria-selected={tab === value} tabIndex={tab === value ? 0 : -1} onClick={() => { setTab(value); if (body.current) body.current.scrollTop = 0; }} onKeyDown={(event) => {
+          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+          event.preventDefault();
+          const next = event.key === "Home" ? "overview" : event.key === "End" ? "games" : tab === "overview" ? "games" : "overview";
+          setTab(next);
+          if (body.current) body.current.scrollTop = 0;
+          document.getElementById(`${tabId}-${next}`)?.focus();
+        }}>{label}</button>)}
+      </div>
+      <div ref={body} id={`${tabId}-panel`} className="player-drawer-body" tabIndex={0} role="tabpanel" aria-labelledby={`${tabId}-${tab}`} aria-busy={loading}>
+        {loading && <p className="player-drawer-note" role="status">{tab === "overview" ? "Loading season statistics…" : "Loading game history…"}</p>}
         {currentLoad?.status === "error" && <div className="player-drawer-state">
-          <p role="alert">{currentLoad.notFound ? "This player’s season statistics are no longer available." : "Couldn’t load season statistics. Please try again."}</p>
+          <p role="alert">{currentLoad.notFound ? "This player’s season statistics are no longer available." : `Couldn’t load ${tab === "overview" ? "season statistics" : "game history"}. Please try again.`}</p>
           <button type="button" className="player-drawer-retry" onClick={() => {
             setLoad({ status: "loading", playerId: player.playerId });
             setAttempt((value) => value + 1);
           }}>Try again</button>
         </div>}
-        {currentLoad?.status === "ready" && <SeasonStatistics player={currentLoad.player} seasonLabel={seasonLabel} mode={mode} />}
+        {currentLoad?.status === "ready" && (tab === "overview"
+          ? <SeasonStatistics player={currentLoad.player} seasonLabel={seasonLabel} mode={mode} />
+          : <PlayerGameLog key={player.playerId} games={currentLoad.player.games} seasonLabel={seasonLabel} />)}
       </div>
     </>
   );

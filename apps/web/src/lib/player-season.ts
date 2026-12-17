@@ -1,10 +1,12 @@
 import type { LeaderboardPlayer } from "./stats";
+import { parsePlayerGames, type PlayerGame } from "./player-games.ts";
 
 export type SeasonStatMode = "averages" | "totals";
 export type SeasonStats = Record<string, number | null | undefined> | null;
 
 export interface PlayerSeasonDetails extends LeaderboardPlayer {
   totals: SeasonStats;
+  games: PlayerGame[];
 }
 
 export const featuredSeasonStats = [
@@ -61,7 +63,7 @@ function parseStats(value: unknown, mode: SeasonStatMode): SeasonStats {
   return value as NonNullable<SeasonStats>;
 }
 
-/** Read the season summary from the player endpoint; game history is separate. */
+/** Retain the summary and game history from the same player snapshot. */
 export function parsePlayerSeasonResponse(value: unknown, expectedPlayerId: number): PlayerSeasonDetails {
   if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Error("Invalid player response.");
   const player = value as Record<string, unknown>;
@@ -78,6 +80,7 @@ export function parsePlayerSeasonResponse(value: unknown, expectedPlayerId: numb
     gamesPlayed: player.gamesPlayed,
     totals: parseStats(player.totals, "totals"),
     averages: parseStats(player.averages, "averages"),
+    games: parsePlayerGames(player.games),
   };
 }
 

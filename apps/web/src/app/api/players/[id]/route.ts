@@ -1,6 +1,7 @@
 import { and, desc, eq, getTableColumns, sql } from "@courtside/db";
 import { games as schedule, playerGameStats } from "@courtside/db/schema";
 import { getDb } from "@/lib/db";
+import { gameResultForTeam } from "@/lib/player-games";
 
 export const dynamic = "force-dynamic";
 
@@ -41,9 +42,16 @@ export async function GET(
         if (!seasonStats) return null;
 
         const games = await tx
-          .select({ ...gameStatColumns, time: schedule.time })
+          .select({ ...gameStatColumns, time: schedule.time,
+            gameStatus: schedule.gameStatus, firstTeam: schedule.firstTeam, secondTeam: schedule.secondTeam,
+            firstTeamId: schedule.firstTeamId, secondTeamId: schedule.secondTeamId, winnerId: schedule.winnerId,
+          })
           .from(playerGameStats)
-          .leftJoin(schedule, eq(schedule.kssLiveId, playerGameStats.kssLiveId))
+          .leftJoin(schedule, and(
+            eq(schedule.kssLiveId, playerGameStats.kssLiveId),
+            eq(schedule.leagueId, playerGameStats.leagueId),
+            eq(schedule.season, playerGameStats.season),
+          ))
           .where(
             and(
               eq(playerGameStats.playerId, playerId),
@@ -53,7 +61,10 @@ export async function GET(
           )
           .orderBy(sql`${schedule.time} desc nulls last`, desc(playerGameStats.kssLiveId));
 
-        return { ...seasonStats, games };
+        return { ...seasonStats, games: games.map(({ gameStatus, firstTeam, secondTeam, firstTeamId, secondTeamId, winnerId, ...performance }) => ({
+          ...performance,
+          result: gameResultForTeam({ gameStatus, firstTeam, secondTeam, firstTeamId, secondTeamId, winnerId }, seasonStats.teamName),
+        })) };
       },
       // Keep the summary and game history consistent during ingestion refreshes.
       { isolationLevel: "repeatable read", accessMode: "read only" },
