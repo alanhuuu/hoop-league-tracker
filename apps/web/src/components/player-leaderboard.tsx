@@ -68,6 +68,16 @@ export function PlayerLeaderboard() {
   const selectedPlayer = load.status === "ready"
     ? load.players.find((player) => player.playerId === selectedPlayerId) ?? null
     : null;
+  const selectedIndex = matchingPlayers.findIndex((player) => player.playerId === selectedPlayerId);
+
+  function movePlayer(direction: -1 | 1) {
+    if (!drawerOpen) return;
+    setSelectedPlayerId((currentId) => {
+      const index = matchingPlayers.findIndex((player) => player.playerId === currentId);
+      return index < 0 ? currentId : matchingPlayers[index + direction]?.playerId ?? currentId;
+    });
+  }
+
   function resetScroll() {
     if (tableRegion.current) tableRegion.current.scrollTop = 0;
   }
@@ -184,7 +194,13 @@ export function PlayerLeaderboard() {
           Showing {matchingPlayers.length} of {load.players.length} players
         </p>
       </div>
-      <PlayerDrawer id={drawerId} open={drawerOpen} player={selectedPlayer} seasonLabel="KLS 2026–27" returnFocusRef={playerTrigger} onClose={() => setDrawerOpen(false)} onClosed={() => setSelectedPlayerId(null)} />
+      <PlayerDrawer id={drawerId} open={drawerOpen} player={selectedPlayer} seasonLabel="KLS 2026–27" returnFocusRef={playerTrigger} onClose={() => setDrawerOpen(false)} onClosed={() => setSelectedPlayerId(null)} navigation={{
+        position: selectedIndex + 1,
+        total: matchingPlayers.length,
+        previous: selectedIndex > 0 ? matchingPlayers[selectedIndex - 1] : null,
+        next: selectedIndex >= 0 ? matchingPlayers[selectedIndex + 1] ?? null : null,
+        onMove: movePlayer,
+      }} />
     </section>
   );
 }

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { LiquiGlass } from "@liqui-design/glass";
-import { Clock3, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock3, X } from "lucide-react";
 import type { LeaderboardPlayer } from "@/lib/stats";
 import {
   featuredSeasonStats,
@@ -25,9 +25,18 @@ interface PlayerDrawerProps {
   returnFocusRef: RefObject<HTMLElement | null>;
   onClose: () => void;
   onClosed: () => void;
+  navigation: PlayerNavigationProps;
 }
 
-export function PlayerDrawer({ id, open, player, seasonLabel, returnFocusRef, onClose, onClosed }: PlayerDrawerProps) {
+interface PlayerNavigationProps {
+  position: number;
+  total: number;
+  previous: LeaderboardPlayer | null;
+  next: LeaderboardPlayer | null;
+  onMove: (direction: -1 | 1) => void;
+}
+
+export function PlayerDrawer({ id, open, player, seasonLabel, returnFocusRef, onClose, onClosed, navigation }: PlayerDrawerProps) {
   const closeButton = useRef<HTMLButtonElement>(null);
 
   return (
@@ -51,49 +60,55 @@ export function PlayerDrawer({ id, open, player, seasonLabel, returnFocusRef, on
           }}
           render={<LiquiGlass material="auto" radius={18} corner="round" frost={0.5} blur={2} refraction={80} bezel={18} contentClassName="player-drawer-content" />}
         >
-          {player && <PlayerProfile key={player.playerId} player={player} active={open} seasonLabel={seasonLabel} closeButton={closeButton} />}
+          {player && <PlayerProfile player={player} active={open} seasonLabel={seasonLabel} closeButton={closeButton} navigation={navigation} />}
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
   );
 }
 
-type DetailLoadState =
+type DetailLoadState = { playerId: number } & (
   | { status: "loading" }
   | { status: "error"; notFound: boolean }
-  | { status: "ready"; player: PlayerSeasonDetails };
+  | { status: "ready"; player: PlayerSeasonDetails });
 
-function PlayerProfile({ player, active, seasonLabel, closeButton }: {
+function PlayerProfile({ player, active, seasonLabel, closeButton, navigation }: {
   player: LeaderboardPlayer;
   active: boolean;
   seasonLabel: string;
   closeButton: RefObject<HTMLButtonElement | null>;
+  navigation: PlayerNavigationProps;
 }) {
-  const [load, setLoad] = useState<DetailLoadState>({ status: "loading" });
+  const [load, setLoad] = useState<DetailLoadState>({ status: "loading", playerId: player.playerId });
   const [attempt, setAttempt] = useState(0);
   const [mode, setMode] = useState<SeasonStatMode>("averages");
+  const body = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!active) return;
     const controller = new AbortController();
+    setLoad({ status: "loading", playerId: player.playerId });
+    if (body.current) body.current.scrollTop = 0;
     async function loadSeason() {
       try {
         const response = await fetch(`/api/players/${player.playerId}`, { signal: controller.signal, cache: "no-store" });
         if (!response.ok) {
-          if (!controller.signal.aborted) setLoad({ status: "error", notFound: response.status === 404 });
+          if (!controller.signal.aborted) setLoad({ status: "error", notFound: response.status === 404, playerId: player.playerId });
           return;
         }
         const details = parsePlayerSeasonResponse(await response.json(), player.playerId);
-        if (!controller.signal.aborted) setLoad({ status: "ready", player: details });
+        if (!controller.signal.aborted) setLoad({ status: "ready", player: details, playerId: player.playerId });
       } catch {
-        if (!controller.signal.aborted) setLoad({ status: "error", notFound: false });
+        if (!controller.signal.aborted) setLoad({ status: "error", notFound: false, playerId: player.playerId });
       }
     }
     void loadSeason();
     return () => controller.abort();
   }, [player.playerId, attempt, active]);
 
-  const identity = load.status === "ready" ? load.player : player;
+  const currentLoad = load.playerId === player.playerId ? load : null;
+  const loading = !currentLoad || currentLoad.status === "loading";
+  const identity = currentLoad?.status === "ready" ? currentLoad.player : player;
   return (
     <>
       <header className="player-drawer-header">
@@ -101,29 +116,40 @@ function PlayerProfile({ player, active, seasonLabel, closeButton }: {
         <div className="player-drawer-identity">
           <p className="player-drawer-eyebrow">Player profile</p>
           <Dialog.Title className="player-drawer-title" title={identity.playerName}>{identity.playerName}</Dialog.Title>
-          <p className="player-drawer-team">{identity.teamName || "Team unavailable"}</p>
+          <p className="player-drawer-team" title={identity.teamName}>{identity.teamName || "Team unavailable"}</p>
           <Dialog.Description className="player-drawer-description">
             {seasonLabel} · {identity.gamesPlayed} {identity.gamesPlayed === 1 ? "game" : "games"} played
           </Dialog.Description>
         </div>
-        <LiquiGlass className="player-drawer-mode" contentClassName="player-drawer-mode-content" material="auto" radius={28} corner="round" frost={0.2} blur={1} refraction={20} bezel={6} specular={0.3} edgeShade={0.06} role="group" aria-label="Season statistics display" data-mode={mode}>
-          <button type="button" disabled={load.status !== "ready"} aria-pressed={mode === "averages"} onClick={() => setMode("averages")}>Per game</button>
-          <button type="button" disabled={load.status !== "ready"} aria-pressed={mode === "totals"} onClick={() => setMode("totals")}>Totals</button>
-        </LiquiGlass>
+        <div className="player-drawer-header-actions">
+          <div className="player-drawer-navigation" role="group" aria-label="Leaderboard player navigation">
+            <button type="button" aria-label="Previous player" aria-disabled={!active || !navigation.previous} title={navigation.previous ? `Previous: ${navigation.previous.playerName}` : "First player in this leaderboard"} onClick={() => {
+              if (active && navigation.previous) navigation.onMove(-1);
+            }}><ChevronLeft size={16} aria-hidden="true" /></button>
+            <span className="player-drawer-position" style={{ width: `${String(navigation.total).length * 2 + 4}ch` }} role="status" aria-live="polite" aria-atomic="true"><span className="sr-only">{identity.playerName}, player </span>{navigation.position} of {navigation.total}</span>
+            <button type="button" aria-label="Next player" aria-disabled={!active || !navigation.next} title={navigation.next ? `Next: ${navigation.next.playerName}` : "Last player in this leaderboard"} onClick={() => {
+              if (active && navigation.next) navigation.onMove(1);
+            }}><ChevronRight size={16} aria-hidden="true" /></button>
+          </div>
+          <LiquiGlass className="player-drawer-mode" contentClassName="player-drawer-mode-content" material="auto" radius={28} corner="round" frost={0.2} blur={1} refraction={20} bezel={6} specular={0.3} edgeShade={0.06} role="group" aria-label="Season statistics display" data-mode={mode}>
+            <button type="button" disabled={currentLoad?.status !== "ready"} aria-pressed={mode === "averages"} onClick={() => setMode("averages")}>Per game</button>
+            <button type="button" disabled={currentLoad?.status !== "ready"} aria-pressed={mode === "totals"} onClick={() => setMode("totals")}>Totals</button>
+          </LiquiGlass>
+        </div>
         <Dialog.Close ref={closeButton} className="player-drawer-close" aria-label="Close player profile">
           <X size={20} aria-hidden="true" />
         </Dialog.Close>
       </header>
-      <div className="player-drawer-body" tabIndex={0} role="region" aria-label="Player season statistics" aria-busy={load.status === "loading"}>
-        {load.status === "loading" && <p className="player-drawer-note" role="status">Loading season statistics…</p>}
-        {load.status === "error" && <div className="player-drawer-state">
-          <p role="alert">{load.notFound ? "This player’s season statistics are no longer available." : "Couldn’t load season statistics. Please try again."}</p>
+      <div ref={body} className="player-drawer-body" tabIndex={0} role="region" aria-label="Player season statistics" aria-busy={loading}>
+        {loading && <p className="player-drawer-note" role="status">Loading season statistics…</p>}
+        {currentLoad?.status === "error" && <div className="player-drawer-state">
+          <p role="alert">{currentLoad.notFound ? "This player’s season statistics are no longer available." : "Couldn’t load season statistics. Please try again."}</p>
           <button type="button" className="player-drawer-retry" onClick={() => {
-            setLoad({ status: "loading" });
+            setLoad({ status: "loading", playerId: player.playerId });
             setAttempt((value) => value + 1);
           }}>Try again</button>
         </div>}
-        {load.status === "ready" && <SeasonStatistics player={load.player} seasonLabel={seasonLabel} mode={mode} />}
+        {currentLoad?.status === "ready" && <SeasonStatistics player={currentLoad.player} seasonLabel={seasonLabel} mode={mode} />}
       </div>
     </>
   );

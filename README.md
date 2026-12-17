@@ -135,8 +135,15 @@ use one decimal in both modes. Missing values display as a dash, distinct from
 zero. Loading and retryable error states keep the drawer dismissible; closing
 aborts any pending request.
 
+Previous/Next arrows and the player count sit beside the name in the header and
+follow the current filtered, sorted leaderboard. They preserve the Per game / Totals setting and
+stop at the first/last player. Navigating cancels any unfinished player request.
+The header reserves space for navigation and the counter so name length and
+position digits cannot shift the controls. Long names truncate with the full
+name in a tooltip; compact headers use a separate controls row.
+
 Escape, the close button or the backdrop dismisses the drawer and restores focus
-to that player without changing filters, sorting or either table scroll position.
+to the opening player without changing filters, sorting or either table scroll position.
 The drawer floats on the right on desktop, widens on tablet and fills the screen
 on mobile. It slides in from the right and slides out on dismissal while the
 backdrop fades; reduced-motion preferences disable these transitions.

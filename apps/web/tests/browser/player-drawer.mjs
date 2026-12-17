@@ -21,7 +21,7 @@ let detailMode = "ready";
 let heldDetail;
 const fixture = Array.from({ length: 90 }, (_, i) => ({
   playerId: i + 1,
-  playerName: i === 89 ? "Đorđe Very Long Name ".repeat(5).trim() : `Player ${String(i + 1).padStart(2, "0")}`,
+  playerName: i === 89 ? "Đorđe Very Long Name ".repeat(5).trim() : i === 9 ? `Player 10 ${"Long surname ".repeat(7).trim()}` : `Player ${String(i + 1).padStart(2, "0")}`,
   teamName: i % 2 ? "Team B" : "Team A",
   gamesPlayed: i === 89 ? 0 : 6,
   averages: i === 89 ? null : {
@@ -145,6 +145,10 @@ async function open(selector = "tbody tr:first-child .leaderboard-player-button"
   await until(motionSettled);
   assert.equal(await evaluate(`document.querySelector('[role="dialog"]').getAttribute('aria-modal')`), "true");
   assert.equal(await evaluate(`document.querySelectorAll('tr[data-selected]').length`), 1);
+  assert.equal(await evaluate(`(() => {
+    const rows = [...document.querySelectorAll('.leaderboard-table-region tbody tr')], index = rows.findIndex(row => row.hasAttribute('data-selected'));
+    return document.querySelector('[aria-label="Previous player"]').getAttribute('aria-disabled') === String(index === 0) && document.querySelector('[aria-label="Next player"]').getAttribute('aria-disabled') === String(index === rows.length - 1);
+  })()`), true, "Navigation boundaries follow the visible leaderboard");
   if (waitForStats) await until(`!!document.querySelector('.player-drawer-featured')`);
 }
 
@@ -261,8 +265,31 @@ try {
   const before = await evaluate(snapshot);
   await open('tr[data-test-row] td:nth-child(4)');
   assert.equal(await evaluate(`window.drawerOpener.getAttribute('aria-expanded')`), "true");
+  const visibleOrder = await evaluate(`[...document.querySelectorAll('.leaderboard-table-region tbody .leaderboard-player-button')].map(button => button.textContent.trim())`);
+  const openerName = await evaluate(`window.drawerOpener.textContent.trim()`);
+  const openerIndex = visibleOrder.indexOf(openerName);
+  await switchMode("totals");
+  await evaluate(`void (window.currentDialog = document.querySelector('[role="dialog"]')); void (window.nextControl = document.querySelector('[aria-label="Next player"]'))`);
+  await evaluate(`document.querySelector('.player-drawer-body').scrollTop = 200`);
+  await click('[aria-label="Next player"]');
+  await until(`document.querySelector('.player-drawer-title').textContent === ${JSON.stringify(visibleOrder[openerIndex + 1])} && !!document.querySelector('.player-drawer-featured')`);
+  await assertSeason(seasonFixture(fixture.find(player => player.playerName === visibleOrder[openerIndex + 1]).playerId), "totals");
+  assert.equal(await evaluate(`document.querySelector('[role="dialog"]') === window.currentDialog && document.activeElement === window.nextControl`), true, "Navigation keeps the same dialog and focused control");
+  assert.equal(await evaluate(`document.querySelector('.player-drawer-body').scrollTop`), 0);
+  assert.equal(await evaluate(`document.querySelector('.player-drawer').getAnimations().some(animation => animation.transitionProperty === 'transform')`), false, "Changing player does not replay the drawer entrance");
+  assert.equal(await evaluate(snapshot), before);
+  await click('[aria-label="Previous player"]');
+  await until(`document.querySelector('.player-drawer-title').textContent === ${JSON.stringify(openerName)} && !!document.querySelector('.player-drawer-featured')`);
+  await assertSeason(seasonFixture(fixture.find(player => player.playerName === openerName).playerId), "totals");
+  assert.equal(await evaluate(snapshot), before);
+  await switchMode("averages");
+  await evaluate(`document.querySelector('.player-drawer-close').focus()`);
   await key("Tab", "Tab", 9);
   await until(`document.activeElement.className === 'player-drawer-body'`);
+  await key("Tab", "Tab", 9);
+  await until(`document.activeElement.getAttribute('aria-label') === 'Previous player'`);
+  await key("Tab", "Tab", 9);
+  await until(`document.activeElement.getAttribute('aria-label') === 'Next player'`);
   await key("Tab", "Tab", 9);
   await until(`document.activeElement.textContent === 'Per game'`);
   await key("Tab", "Tab", 9);
@@ -299,6 +326,18 @@ try {
     await evaluate(`document.querySelector('.leaderboard-table-region').scrollTop = 0`);
     await open();
     await assertSeason(seasonFixture(1), "averages");
+    const controlGeometry = `['[aria-label="Previous player"]', '[aria-label="Next player"]', '.player-drawer-mode', '.player-drawer-close'].map(selector => { const r = document.querySelector(selector).getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; })`;
+    const shortNamePositions = await evaluate(controlGeometry);
+    await evaluate(`for (let step = 0; step < 9; step++) document.querySelector('[aria-label="Next player"]').click()`);
+    await until(`document.querySelector('.player-drawer-title').textContent === ${JSON.stringify(fixture[9].playerName)} && !!document.querySelector('.player-drawer-featured')`);
+    await assertSeason(seasonFixture(10), "averages");
+    const longNamePositions = await evaluate(controlGeometry);
+    shortNamePositions.forEach((position, index) => {
+      for (const key of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(position[key] - longNamePositions[index][key]) < 0.5, `Header controls stay fixed with long names and two-digit positions at ${width}x${height}`);
+    });
+    assert.equal(await evaluate(`document.querySelector('.player-drawer-title').title`), fixture[9].playerName);
+    await evaluate(`for (let step = 0; step < 9; step++) document.querySelector('[aria-label="Previous player"]').click()`);
+    await until(`document.querySelector('.player-drawer-title').textContent === 'Player 01' && !!document.querySelector('.player-drawer-featured')`);
     const metrics = await evaluate(`(() => { const dialog = document.querySelector('[role="dialog"]'), body = document.querySelector('.player-drawer-body'), rect = dialog.getBoundingClientRect(), close = document.querySelector('.player-drawer-close').getBoundingClientRect(); return { width: innerWidth, height: innerHeight, documentWidth: document.documentElement.scrollWidth, documentHeight: document.documentElement.scrollHeight, left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, dialogWidth: rect.width, closeWidth: close.width, closeHeight: close.height, scrollHeight: body.scrollHeight, clientHeight: body.clientHeight }; })()`);
     assert.equal(metrics.documentWidth, width);
     assert.equal(metrics.documentHeight, height);
@@ -312,6 +351,10 @@ try {
     })()`), true, "Circular initial on the left; overview and detail columns stack on mobile");
     assert.equal(await evaluate(`(() => { const body = document.querySelector('.player-drawer-body'); return body.scrollWidth <= body.clientWidth; })()`), true, "Statistics stay within the drawer width");
     assert.equal(await evaluate(`[...document.querySelectorAll('.player-drawer-mode button')].every(el => el.getBoundingClientRect().height >= 44)`), true);
+    assert.equal(await evaluate(`(() => {
+      const nav = document.querySelector('.player-drawer-navigation').getBoundingClientRect(), header = document.querySelector('.player-drawer-header').getBoundingClientRect(), body = document.querySelector('.player-drawer-body').getBoundingClientRect();
+      return nav.top >= header.top && nav.bottom <= header.bottom && body.height > 0 && [...document.querySelectorAll('.player-drawer-navigation button')].every(button => button.getBoundingClientRect().height >= (innerWidth < 768 ? 44 : 32) && button.getBoundingClientRect().right <= innerWidth);
+    })()`), true, "Navigation sits beside the name in the header, with mobile touch targets");
     await writeFile(`${output}/drawer-${width}x${height}-averages.png`, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64"));
     await switchMode("totals");
     await assertSeason(seasonFixture(1), "totals");
@@ -389,6 +432,45 @@ try {
     if (!/Invalid InterceptionId|Invalid state/.test(error.message)) throw error;
   });
   await assertSeason(seasonFixture(2), "averages");
+  await key("Escape", "Escape", 27);
+  await closed();
+  await search("Player 0");
+  await until(`document.querySelectorAll('.leaderboard-table-region tbody tr').length === 9`);
+  await open();
+  await switchMode("totals");
+  detailMode = "hold";
+  heldDetail = null;
+  await click('[aria-label="Next player"]');
+  await until(`document.querySelector('.player-drawer-title').textContent === 'Player 02' && document.querySelector('.player-drawer-body').getAttribute('aria-busy') === 'true'`);
+  assert.equal(await evaluate(`document.querySelectorAll('.player-drawer [data-stat]').length`), 0, "A new player never displays the previous player's statistics");
+  assert.ok(heldDetail);
+  detailMode = "ready";
+  await click('[aria-label="Next player"]');
+  await until(`document.querySelector('.player-drawer-title').textContent === 'Player 03' && !!document.querySelector('.player-drawer-featured')`);
+  await fulfill(heldDetail.requestId, heldDetail.details).catch((error) => {
+    if (!/Invalid InterceptionId|Invalid state/.test(error.message)) throw error;
+  });
+  await assertSeason(seasonFixture(3), "totals");
+  detailMode = "error";
+  await click('[aria-label="Next player"]');
+  await until(`!!document.querySelector('.player-drawer-body [role="alert"]')`);
+  detailMode = "ready";
+  await click('[aria-label="Next player"]');
+  await until(`document.querySelector('.player-drawer-title').textContent === 'Player 05' && !!document.querySelector('.player-drawer-featured')`);
+  await assertSeason(seasonFixture(5), "totals");
+  await evaluate(`for (let step = 0; step < 4; step++) document.querySelector('[aria-label="Next player"]').click()`);
+  await until(`document.querySelector('.player-drawer-title').textContent === 'Player 09' && !!document.querySelector('.player-drawer-featured')`);
+  await assertSeason(seasonFixture(9), "totals");
+  const atEndRequests = detailRequests;
+  assert.equal(await evaluate(`document.querySelector('[aria-label="Next player"]').getAttribute('aria-disabled')`), "true");
+  await click('[aria-label="Next player"]');
+  assert.equal(detailRequests, atEndRequests);
+  await evaluate(`document.querySelector('[aria-label="Previous player"]').focus()`);
+  await key("Enter", "Enter", 13);
+  await until(`document.querySelector('.player-drawer-title').textContent === 'Player 08' && !!document.querySelector('.player-drawer-featured')`);
+  await key(" ", "Space", 32);
+  await until(`document.querySelector('.player-drawer-title').textContent === 'Player 07' && !!document.querySelector('.player-drawer-featured')`);
+  await assertSeason(seasonFixture(7), "totals");
   await key("Escape", "Escape", 27);
   await closed();
   assert.equal(requests, requestsBefore, "Drawer interactions, sorting and filters must not refetch the leaderboard");

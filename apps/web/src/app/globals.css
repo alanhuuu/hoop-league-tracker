@@ -711,15 +711,18 @@
 
 .player-drawer-header {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto var(--touch-target);
+  grid-template-columns: 48px minmax(0, 1fr) auto auto var(--touch-target);
+  grid-template-areas: "avatar identity navigation mode close";
   flex-shrink: 0;
-  align-items: center;
+  align-items: start;
   gap: var(--space-3);
   padding: var(--space-4);
   border-bottom: var(--border-width) solid var(--divider);
 }
 
 .player-drawer-avatar {
+  grid-area: avatar;
+  margin-top: var(--space-4);
   display: grid;
   place-items: center;
   width: 48px;
@@ -733,7 +736,7 @@
 }
 
 .player-drawer-identity {
-  flex: 1;
+  grid-area: identity;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -748,9 +751,9 @@
 }
 
 .player-drawer-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   overflow: hidden;
   margin: 2px 0;
   font-size: 18px;
@@ -763,7 +766,16 @@
   font-size: var(--text-size-context);
 }
 
+.player-drawer-team,
+.player-drawer-description {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .player-drawer-close {
+  grid-area: close;
+  margin-top: var(--space-4);
   display: grid;
   flex-shrink: 0;
   place-items: center;
@@ -781,6 +793,7 @@
 }
 
 .player-drawer-body {
+  flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -792,6 +805,58 @@
   outline-offset: -3px;
 }
 
+.player-drawer-header-actions {
+  display: contents;
+}
+
+.player-drawer-navigation {
+  grid-area: navigation;
+  align-self: center;
+  margin-top: 0;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.player-drawer-navigation button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: var(--border-width) solid var(--control-border);
+  border-radius: var(--corner-sm);
+  background: var(--control-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-size-control);
+  cursor: pointer;
+}
+
+.player-drawer-navigation button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.player-drawer-navigation button[aria-disabled="false"]:hover {
+  background: var(--row-hover);
+}
+
+.player-drawer-navigation button:focus-visible {
+  outline-offset: 1px;
+}
+
+.player-drawer-position {
+  flex-shrink: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  font-size: var(--text-size-context);
+  white-space: nowrap;
+}
+
 .player-drawer-section-title {
   margin: 0;
   font-size: var(--text-size-section);
@@ -800,6 +865,9 @@
 }
 
 .player-drawer-mode {
+  grid-area: mode;
+  align-self: center;
+  margin-top: 0;
   padding: 0;
   border: var(--border-width) solid var(--control-border);
   border-radius: 999px;
@@ -1178,35 +1246,41 @@
   }
 }
 
-@container player-profile (max-width: 440px) {
+@container player-profile (max-width: 640px) {
   .player-drawer-header {
     grid-template-columns: 48px minmax(0, 1fr) var(--touch-target);
+    grid-template-areas: "avatar identity close" "actions actions actions";
     gap: var(--space-2) var(--space-3);
   }
 
-  .player-drawer-avatar {
-    grid-column: 1;
-    grid-row: 1;
-    align-self: start;
+  .player-drawer-header-actions {
+    grid-area: actions;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-width: 0;
   }
 
-  .player-drawer-identity {
-    grid-column: 2;
-    grid-row: 1;
+  .player-drawer-avatar,
+  .player-drawer-close,
+  .player-drawer-navigation,
+  .player-drawer-mode {
+    margin-top: 0;
   }
 
-  .player-drawer-close {
-    grid-column: 3;
-    grid-row: 1;
-    align-self: start;
+  .player-drawer-navigation,
+  .player-drawer-mode {
+    grid-area: auto;
   }
 
   .player-drawer-mode {
-    grid-column: 2 / -1;
-    grid-row: 2;
-    justify-self: end;
+    margin-left: auto;
   }
+}
 
+@container player-profile (max-width: 440px) {
   .player-drawer-stat-layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1224,6 +1298,11 @@
 }
 
 @media (max-width: 767px) {
+  .player-drawer-navigation button {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+
   .player-drawer {
     inset: 0;
     width: 100%;
