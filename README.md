@@ -120,11 +120,25 @@ names. Loading, retryable errors, empty season data and no matching players each
 have dedicated states.
 
 Click a player row, or focus its player-name button and press Enter or Space,
-to open the modal player drawer. It shows the player's team, season, games played
-and existing season averages. Escape, the close button or the backdrop dismisses
-it and restores focus to that player without changing filters, sorting or either
-table scroll position. The drawer floats on the right on desktop, widens on
-tablet and fills the screen on mobile.
+to open the modal player drawer. Its header shows a circular player initial,
+name, team, season, games played and the Per game / Totals switch. A season
+overview on the left features points, efficiency, rebounds, assists and minutes.
+The right side groups shooting, ball handling, defense, rebounding and fouls;
+the sections stack on narrow screens. Shooting rows show makes/attempts,
+percentages and accuracy bars for field goals, two-pointers, three-pointers and
+free throws. Switching modes updates both the overview and detailed statistics.
+
+The drawer fetches `/api/players/{id}` when opened and uses its season snapshot
+directly; switching modes does not refetch or reconstruct totals from rounded
+averages. Totals display as integers, averages use one decimal, and percentages
+use one decimal in both modes. Missing values display as a dash, distinct from
+zero. Loading and retryable error states keep the drawer dismissible; closing
+aborts any pending request.
+
+Escape, the close button or the backdrop dismisses the drawer and restores focus
+to that player without changing filters, sorting or either table scroll position.
+The drawer floats on the right on desktop, widens on tablet and fills the screen
+on mobile.
 
 #### API endpoints
 
