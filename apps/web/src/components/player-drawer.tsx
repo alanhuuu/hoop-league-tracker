@@ -49,7 +49,7 @@ export function PlayerDrawer({ id, open, player, seasonLabel, returnFocusRef, on
             returnFocusRef.current?.focus({ preventScroll: true });
             return false;
           }}
-          render={<LiquiGlass material="frost" radius={18} corner="round" frost={0.96} blur={3} bezel={18} contentClassName="player-drawer-content" />}
+          render={<LiquiGlass material="auto" radius={18} corner="round" frost={0.5} blur={2} refraction={80} bezel={18} contentClassName="player-drawer-content" />}
         >
           {player && <PlayerProfile key={player.playerId} player={player} active={open} seasonLabel={seasonLabel} closeButton={closeButton} />}
         </Dialog.Popup>

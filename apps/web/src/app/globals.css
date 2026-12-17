@@ -674,7 +674,7 @@
   min-width: 0;
   border: var(--border-width) solid var(--edge-highlight);
   border-radius: var(--radius-panel);
-  background: var(--surface-gradient), var(--surface-raised);
+  background: transparent;
   box-shadow: var(--shadow-drawer);
   color: var(--text-primary);
   transform: translateX(0);
