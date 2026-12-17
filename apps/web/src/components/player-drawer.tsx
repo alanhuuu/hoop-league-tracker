@@ -106,10 +106,10 @@ function PlayerProfile({ player, active, seasonLabel, closeButton }: {
             {seasonLabel} · {identity.gamesPlayed} {identity.gamesPlayed === 1 ? "game" : "games"} played
           </Dialog.Description>
         </div>
-        <div className="player-drawer-mode" role="group" aria-label="Season statistics display">
+        <LiquiGlass className="player-drawer-mode" contentClassName="player-drawer-mode-content" material="auto" radius={28} corner="round" frost={0.2} blur={1} refraction={20} bezel={6} specular={0.3} edgeShade={0.06} role="group" aria-label="Season statistics display">
           <button type="button" disabled={load.status !== "ready"} aria-pressed={mode === "averages"} onClick={() => setMode("averages")}>Per game</button>
           <button type="button" disabled={load.status !== "ready"} aria-pressed={mode === "totals"} onClick={() => setMode("totals")}>Totals</button>
-        </div>
+        </LiquiGlass>
         <Dialog.Close ref={closeButton} className="player-drawer-close" aria-label="Close player profile">
           <X size={20} aria-hidden="true" />
         </Dialog.Close>
@@ -137,7 +137,7 @@ function SeasonStatistics({ player, seasonLabel, mode }: { player: PlayerSeasonD
       <p className="sr-only" role="status">{mode === "averages" ? "Season averages" : "Season totals"}</p>
       {noStats && <p className="player-drawer-empty" role="status">{mode === "averages" ? "Season averages are unavailable." : "Season totals are unavailable."}</p>}
       <div className="player-drawer-stat-layout">
-        <section className="player-drawer-overview" aria-label="Season overview">
+        <LiquiGlass className="player-drawer-overview" contentClassName="player-drawer-overview-content" material="auto" radius={8} corner="round" frost={0.25} blur={1} refraction={20} bezel={6} specular={0.3} edgeShade={0.08} role="region" aria-label="Season overview">
           <h3 className="player-drawer-section-title">Season overview</h3>
           <p className="player-drawer-note">Key {mode === "averages" ? "per-game numbers" : "season totals"} for {seasonLabel}.</p>
           <dl className="player-drawer-featured" aria-label="Featured season metrics">
@@ -152,7 +152,7 @@ function SeasonStatistics({ player, seasonLabel, mode }: { player: PlayerSeasonD
               <dd data-stat={key}>{formatSeasonStat(stats?.[key], key, mode)}</dd>
             </div>)}
           </dl>
-        </section>
+        </LiquiGlass>
         <div className="player-drawer-detail-sections">
           <section className="player-drawer-stat-group player-drawer-shooting" aria-label="Shooting">
             <h3 className="player-drawer-section-title">Shooting</h3>
