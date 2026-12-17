@@ -1,5 +1,5 @@
+import { PlayerLeaderboard } from "@/components/player-leaderboard";
+
 export default function PlayersPage() {
-  return (
-    <p className="page-placeholder">Player statistics will appear here.</p>
-  );
+  return <PlayerLeaderboard />;
 }

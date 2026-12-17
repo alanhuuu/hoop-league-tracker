@@ -70,7 +70,7 @@ the Graphite Silver design tokens live in `apps/web/src/app/globals.css`,
 imported by the root layout. It uses system fonts, so builds do not download fonts.
 The shared `src/components/app-shell.tsx` provides the route-aware header,
 desktop/tablet icon rail, mobile bottom navigation and frosted content surface.
-Players and Games remain minimal placeholders. See
+Players displays the season leaderboard; Games remains a minimal placeholder. See
 [`docs/task-5.2-verification.md`](docs/task-5.2-verification.md) for the design
 decisions and acceptance checks.
 
@@ -84,17 +84,53 @@ The initial `Button` component is available, and `src/lib/utils.ts` exports the
 npx shadcn add card
 ```
 
-Run `npm run typecheck` and `npm run build` from `apps/web` to validate frontend
-changes. The homepage retains its database count as a local connectivity check.
+Frosted surfaces use [Liqui Design](https://liqui.design/docs), with
+`@liqui-design/glass` as the rendering dependency. Its editable Base UI button
+and select components live separately in `src/components/ui/liqui`, with the
+upstream MIT license. The original shadcn Button remains available.
+`components.json` registers the `@liqui-design` registry for further components.
+The shared optical settings are in `ui/liqui/material.ts`; the neutral `--lq-*`
+color tokens are in `globals.css`.
+
+The application uses a fixed light appearance. CSS and the initial color-scheme
+meta tag both declare `only light` to opt out of automatic browser darkening and
+keep the table and glass surfaces consistent.
+
+The main panel and dropdown popup use the library's frosted material; search,
+the team trigger and action buttons use glass surfaces with restrained refraction. Table text
+stays above the material layers. The scrolling content wrapper is now
+`.page-glass-content`. The library supplies frosted fallbacks where SVG backdrop
+refraction is unavailable; actual Safari/Firefox rendering has not been verified.
+
+Run `npm test`, `npm run typecheck` and `npm run build` from `apps/web` to validate
+frontend changes. The homepage retains its database count as a local connectivity
+check.
+
+The Players table shows player, team, games played (GP), and per-game MIN, PTS,
+REB, AST, STL, BLK, TO, FG%, 3P%, FT% and EFF. It fetches the leaderboard once
+per mount, then searches names, filters teams and sorts columns in the browser.
+Name search ignores case and accents, including `đ` / `dj`. Points descending is
+the default order; ties use player ID, and missing values remain last in either
+direction. Missing statistics display as `—`; zeroes remain zeroes. Shooting
+percentages use the source's percentage scale (0–100).
+
+All matching players render immediately in the scrollable table, with no
+pagination or Load more button. Search, team and sort changes return the table
+to its top. The count shows matching players against the full dataset.
+The table scrolls within its region, with sticky headings and player
+names. Loading, retryable errors, empty season data and no matching players each
+have dedicated states. See [leaderboard verification](docs/task-5.3-verification.md)
+for acceptance checks.
 
 #### API endpoints
 
 `GET /api/leaderboard` returns the player leaderboard from `player_season_stats`
 for league `290`, season `2026-27`, matching the ingestion scheduler. Players are
 ordered by average points descending, then player ID ascending for ties. Each
-record in the JSON array contains only `playerId`, `playerName`, `teamName` and
-`averages`. Averages retain the values stored by ingestion. The endpoint queries
-on each request, returns `[]` when no players match, and returns HTTP `500` with
+record in the JSON array contains only `playerId`, `playerName`, `teamName`,
+`gamesPlayed` and `averages`. Averages retain the values stored by ingestion.
+The endpoint and page share a validated response contract in `src/lib/stats.ts`.
+The endpoint queries on each request, returns `[]` when no players match, and returns HTTP `500` with
 a generic JSON error if the database query fails. To check it while the server
 is running:
 

@@ -1,4 +1,5 @@
 import { getDb } from "@/lib/db";
+import { parseLeaderboardResponse } from "@/lib/stats";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export async function GET() {
         playerId: true,
         playerName: true,
         teamName: true,
+        gamesPlayed: true,
         averages: true,
       },
       where: (players, { and, eq }) =>
@@ -23,7 +25,7 @@ export async function GET() {
       ],
     });
 
-    return Response.json(players);
+    return Response.json(parseLeaderboardResponse(players));
   } catch (error) {
     console.error("Failed to load player leaderboard:", error);
     return Response.json({ error: "Failed to load leaderboard." }, { status: 500 });

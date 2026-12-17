@@ -1,0 +1,172 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Search } from "lucide-react";
+import { LiquiGlass } from "@liqui-design/glass";
+import { Button } from "@/components/ui/liqui/button";
+import { controlGlass } from "@/components/ui/liqui/material";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/liqui/select";
+import {
+  averageColumns,
+  formatAverage,
+  parseLeaderboardResponse,
+  selectLeaderboardPlayers,
+  type LeaderboardResponse,
+  type LeaderboardSortKey,
+  type SortDirection,
+} from "@/lib/stats";
+
+type LoadState =
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "ready"; players: LeaderboardResponse };
+
+const columns: { key: LeaderboardSortKey; label: string; name: string }[] = [
+  { key: "playerName", label: "Player", name: "Player name" },
+  { key: "teamName", label: "Team", name: "Team" },
+  { key: "gamesPlayed", label: "GP", name: "Games played" },
+  ...averageColumns,
+];
+
+export function PlayerLeaderboard() {
+  const [load, setLoad] = useState<LoadState>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const [search, setSearch] = useState("");
+  const [team, setTeam] = useState("");
+  const [sortKey, setSortKey] = useState<LeaderboardSortKey>("points");
+  const [direction, setDirection] = useState<SortDirection>("desc");
+  const tableRegion = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadPlayers() {
+      try {
+        const response = await fetch("/api/leaderboard", { signal: controller.signal, cache: "no-store" });
+        if (!response.ok) throw new Error("Leaderboard request failed.");
+        const players = parseLeaderboardResponse(await response.json());
+        if (!controller.signal.aborted) setLoad({ status: "ready", players });
+      } catch {
+        if (!controller.signal.aborted) setLoad({ status: "error" });
+      }
+    }
+    void loadPlayers();
+    return () => controller.abort();
+  }, [attempt]);
+
+  const teams = useMemo(() => load.status === "ready"
+    ? [...new Set(load.players.map((player) => player.teamName).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, "sr-Latn"))
+    : [], [load]);
+  const matchingPlayers = useMemo(() => load.status === "ready"
+    ? selectLeaderboardPlayers(load.players, search, team, sortKey, direction)
+    : [], [load, search, team, sortKey, direction]);
+  function resetScroll() {
+    if (tableRegion.current) tableRegion.current.scrollTop = 0;
+  }
+
+  function changeSort(key: LeaderboardSortKey) {
+    setDirection(key === sortKey
+      ? direction === "asc" ? "desc" : "asc"
+      : key === "playerName" || key === "teamName" ? "asc" : "desc");
+    setSortKey(key);
+    resetScroll();
+  }
+
+  if (load.status === "loading") {
+    return <div className="leaderboard-state" role="status" aria-live="polite">Loading player statistics…</div>;
+  }
+
+  if (load.status === "error") {
+    return (
+      <div className="leaderboard-state">
+        <p role="alert">Couldn’t load the leaderboard. Please try again.</p>
+        <Button className="leaderboard-action" glass={controlGlass} onClick={() => {
+          setLoad({ status: "loading" });
+          setAttempt((value) => value + 1);
+        }}>Try again</Button>
+      </div>
+    );
+  }
+
+  if (load.players.length === 0) {
+    return <div className="leaderboard-state" role="status">No player statistics are available for this season yet.</div>;
+  }
+
+  return (
+    <section className="leaderboard" aria-label="Season player statistics">
+      <div className="leaderboard-toolbar">
+        <div className="leaderboard-field leaderboard-search">
+          <label htmlFor="player-search">Search players</label>
+          <LiquiGlass className="leaderboard-search-input" {...controlGlass}>
+            <Search size={16} aria-hidden="true" />
+            <input id="player-search" type="search" placeholder="Player name" value={search} onChange={(event) => {
+              setSearch(event.target.value);
+              resetScroll();
+            }} />
+          </LiquiGlass>
+        </div>
+        <div className="leaderboard-field leaderboard-team">
+          <span className="leaderboard-label" id="player-team-label">Team</span>
+          <Select value={team} items={[{ value: "", label: "All teams" }, ...teams.map((name) => ({ value: name, label: name }))]} onValueChange={(value) => {
+            setTeam(value ?? "");
+            resetScroll();
+          }}>
+            <SelectTrigger id="player-team" aria-labelledby="player-team-label" className="leaderboard-team-trigger" glass={controlGlass}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="leaderboard-team-popup" glass={{ ...controlGlass, material: "frost", radius: 12, frost: 0.96 }}>
+              <SelectItem value="">All teams</SelectItem>
+              {teams.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        {(search || team) && <Button className="leaderboard-action" glass={controlGlass} onClick={() => {
+          setSearch("");
+          setTeam("");
+          resetScroll();
+        }}>Clear filters</Button>}
+      </div>
+
+      {matchingPlayers.length === 0 ? (
+        <div className="leaderboard-state">No players match your search or team filter. Try changing or clearing the filters.</div>
+      ) : (
+        <div className="leaderboard-table-region" ref={tableRegion} role="region" aria-label="Player statistics table" tabIndex={0}>
+          <table className="leaderboard-table">
+            <caption className="sr-only">KLS 2026–27 player per-game averages and games played. Missing statistics are shown as a dash.</caption>
+            <thead>
+              <tr>{columns.map((column) => {
+                const active = column.key === sortKey;
+                const nextDirection = active ? direction === "asc" ? "descending" : "ascending"
+                  : column.key === "playerName" || column.key === "teamName" ? "ascending" : "descending";
+                const Icon = active ? direction === "asc" ? ArrowUp : ArrowDown : ArrowUpDown;
+                return (
+                  <th key={column.key} scope="col" aria-sort={active ? direction === "asc" ? "ascending" : "descending" : undefined}>
+                    <button type="button" title={column.name} aria-label={`${column.name}: sort ${nextDirection}`} onClick={() => changeSort(column.key)}>
+                      <span>{column.label}</span><Icon size={13} aria-hidden="true" />
+                    </button>
+                  </th>
+                );
+              })}</tr>
+            </thead>
+            <tbody>
+              {matchingPlayers.map((player) => (
+                <tr key={player.playerId}>
+                  <th scope="row">{player.playerName}</th>
+                  <td className="leaderboard-team-cell">{player.teamName || "—"}</td>
+                  <td>{player.gamesPlayed}</td>
+                  {averageColumns.map(({ key }) => <td key={key}>{formatAverage(player.averages?.[key], key)}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <div className="leaderboard-footer">
+        <p role="status" aria-live="polite" aria-atomic="true">
+          Showing {matchingPlayers.length} of {load.players.length} players
+        </p>
+      </div>
+    </section>
+  );
+}
