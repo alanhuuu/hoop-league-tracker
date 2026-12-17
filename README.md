@@ -138,7 +138,8 @@ aborts any pending request.
 Escape, the close button or the backdrop dismisses the drawer and restores focus
 to that player without changing filters, sorting or either table scroll position.
 The drawer floats on the right on desktop, widens on tablet and fills the screen
-on mobile.
+on mobile. It slides in from the right and slides out on dismissal while the
+backdrop fades; reduced-motion preferences disable these transitions.
 
 #### API endpoints
 

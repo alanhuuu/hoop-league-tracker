@@ -37,6 +37,7 @@ export function PlayerLeaderboard() {
   const [sortKey, setSortKey] = useState<LeaderboardSortKey>("points");
   const [direction, setDirection] = useState<SortDirection>("desc");
   const [selectedPlayerId, setSelectedPlayerId] = useState<number | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const playerTrigger = useRef<HTMLButtonElement>(null);
   const drawerId = useId();
   const tableRegion = useRef<HTMLDivElement>(null);
@@ -161,9 +162,10 @@ export function PlayerLeaderboard() {
                   if (event.detail > 0 && window.getSelection()?.isCollapsed === false) return;
                   playerTrigger.current = event.currentTarget.querySelector<HTMLButtonElement>(".leaderboard-player-button");
                   setSelectedPlayerId(player.playerId);
+                  setDrawerOpen(true);
                 }}>
                   <th scope="row">
-                    <button type="button" className="leaderboard-player-button" aria-label={`View ${player.playerName}'s profile`} aria-haspopup="dialog" aria-expanded={player.playerId === selectedPlayerId} aria-controls={player.playerId === selectedPlayerId ? drawerId : undefined}>
+                    <button type="button" className="leaderboard-player-button" aria-label={`View ${player.playerName}'s profile`} aria-haspopup="dialog" aria-expanded={drawerOpen && player.playerId === selectedPlayerId} aria-controls={player.playerId === selectedPlayerId ? drawerId : undefined}>
                       {player.playerName}
                     </button>
                   </th>
@@ -182,7 +184,7 @@ export function PlayerLeaderboard() {
           Showing {matchingPlayers.length} of {load.players.length} players
         </p>
       </div>
-      <PlayerDrawer id={drawerId} player={selectedPlayer} seasonLabel="KLS 2026–27" returnFocusRef={playerTrigger} onClose={() => setSelectedPlayerId(null)} />
+      <PlayerDrawer id={drawerId} open={drawerOpen} player={selectedPlayer} seasonLabel="KLS 2026–27" returnFocusRef={playerTrigger} onClose={() => setDrawerOpen(false)} onClosed={() => setSelectedPlayerId(null)} />
     </section>
   );
 }

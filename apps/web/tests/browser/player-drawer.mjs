@@ -128,6 +128,7 @@ async function search(value) {
   await evaluate(`(() => { const input = document.querySelector('#player-search'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(value)}); input.dispatchEvent(new Event('input', {bubbles: true})); })()`);
 }
 const isOpen = `!!document.querySelector('[role="dialog"]')`;
+const motionSettled = `(() => { const popup = document.querySelector('.player-drawer'); return popup && !popup.hasAttribute('data-starting-style') && popup.getAnimations().every(animation => animation.playState !== 'running'); })()`;
 async function closed() {
   await until(`!(${isOpen})`);
   await until(`document.activeElement === window.drawerOpener`);
@@ -141,6 +142,7 @@ async function open(selector = "tbody tr:first-child .leaderboard-player-button"
   await click(selector);
   await until(isOpen);
   await until(`document.activeElement === document.querySelector('.player-drawer-close')`);
+  await until(motionSettled);
   assert.equal(await evaluate(`document.querySelector('[role="dialog"]').getAttribute('aria-modal')`), "true");
   assert.equal(await evaluate(`document.querySelectorAll('tr[data-selected]').length`), 1);
   if (waitForStats) await until(`!!document.querySelector('.player-drawer-featured')`);
@@ -203,6 +205,30 @@ try {
   await until(`document.querySelectorAll('tbody tr').length === 90`);
   await send("Emulation.setDeviceMetricsOverride", { width: 1024, height: 768, deviceScaleFactor: 1, mobile: false });
   const requestsBefore = requests;
+  // Check both transition directions while the player content stays mounted.
+  await rememberOpener("tbody tr:first-child .leaderboard-player-button");
+  await click("tbody tr:first-child .leaderboard-player-button");
+  await until(`document.querySelector('.player-drawer')?.getAnimations().some(animation => animation.transitionProperty === 'transform')`);
+  const entrance = await evaluate(`(() => { const animation = document.querySelector('.player-drawer').getAnimations().find(animation => animation.transitionProperty === 'transform'); const frames = animation.effect.getKeyframes(); return {duration: animation.effect.getTiming().duration, from: frames[0].transform, to: frames[frames.length - 1].transform}; })()`);
+  assert.equal(entrance.duration, 320);
+  assert.notEqual(entrance.from, entrance.to);
+  await until(motionSettled);
+  await until(`!!document.querySelector('.player-drawer-featured')`);
+  const exitingName = await evaluate(`document.querySelector('.player-drawer-title').textContent`);
+  await key("Escape", "Escape", 27);
+  await until(`!!document.querySelector('.player-drawer[data-ending-style]')`);
+  assert.equal(await evaluate(`document.querySelector('.player-drawer-title').textContent`), exitingName, "Exit keeps player content visible");
+  assert.equal(await evaluate(`document.querySelectorAll('.player-drawer [data-stat]').length`), 26);
+  assert.equal(await evaluate(`document.querySelector('.player-drawer').getAnimations().some(animation => animation.transitionProperty === 'transform')`), true);
+  await closed();
+
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await open();
+  assert.equal(await evaluate(`getComputedStyle(document.querySelector('.player-drawer')).transitionDuration`), "0s");
+  assert.equal(await evaluate(`getComputedStyle(document.querySelector('.player-drawer-backdrop')).transitionDuration`), "0s");
+  await key("Escape", "Escape", 27);
+  await closed();
+  await send("Emulation.setEmulatedMedia", { features: [] });
   // Combine search, team selection and a non-default sort before opening.
   await search("Player");
   await until(`document.querySelectorAll('tbody tr').length === 89`);
@@ -242,6 +268,7 @@ try {
     await key(name, code, keyCode);
     await until(isOpen);
     await until(`document.activeElement.className === 'player-drawer-close'`);
+    await until(motionSettled);
     await click(".player-drawer-close");
     await closed();
     assert.equal(await evaluate(snapshot), before);
@@ -350,7 +377,7 @@ try {
   await closed();
   assert.equal(requests, requestsBefore, "Drawer interactions, sorting and filters must not refetch the leaderboard");
   assert.deepEqual(errors, []);
-  await writeFile(`${output}/results.json`, JSON.stringify({ checks: ["all 25 real API statistics in both modes", "four featured metrics", "whole-row click", "Enter and Space", "Escape, close button and backdrop", "focus trap and restoration", "selected row", "filters, sort and both scroll axes preserved", "seven viewports and touch taps", "scrollable body", "long name and incomplete stats", "zeroes, percentages and negative efficiency", "mode switch without refetch", "loading, errors, 404 and retry", "malformed and mismatched identities", "missing totals", "stale request cancellation"], results, errors }, null, 2));
+  await writeFile(`${output}/results.json`, JSON.stringify({ checks: ["slide-in and slide-out transitions", "exit retains player content", "reduced motion", "all 25 real API statistics in both modes", "four featured metrics", "whole-row click", "Enter and Space", "Escape, close button and backdrop", "focus trap and restoration", "selected row", "filters, sort and both scroll axes preserved", "seven viewports and touch taps", "scrollable body", "long name and incomplete stats", "zeroes, percentages and negative efficiency", "mode switch without refetch", "loading, errors, 404 and retry", "malformed and mismatched identities", "missing totals", "stale request cancellation"], entrance, results, errors }, null, 2));
   console.log(`PASS: season statistics, live API comparisons, drawer interactions and seven viewports. Artifacts: ${output}`);
 } catch (error) {
   console.error(await evaluate(`({ activeElement: document.activeElement.outerHTML.slice(0, 1000), selected: document.querySelectorAll('tr[data-selected]').length, dialogTitle: document.querySelector('.player-drawer-title')?.textContent, errors: ${JSON.stringify(errors)} })`));

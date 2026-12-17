@@ -19,18 +19,22 @@ import {
 
 interface PlayerDrawerProps {
   id: string;
+  open: boolean;
   player: LeaderboardPlayer | null;
   seasonLabel: string;
   returnFocusRef: RefObject<HTMLElement | null>;
   onClose: () => void;
+  onClosed: () => void;
 }
 
-export function PlayerDrawer({ id, player, seasonLabel, returnFocusRef, onClose }: PlayerDrawerProps) {
+export function PlayerDrawer({ id, open, player, seasonLabel, returnFocusRef, onClose, onClosed }: PlayerDrawerProps) {
   const closeButton = useRef<HTMLButtonElement>(null);
 
   return (
-    <Dialog.Root open={player !== null} modal onOpenChange={(open) => {
+    <Dialog.Root open={open} modal onOpenChange={(open) => {
       if (!open) onClose();
+    }} onOpenChangeComplete={(open) => {
+      if (!open) onClosed();
     }}>
       <Dialog.Portal>
         <Dialog.Backdrop className="player-drawer-backdrop" />
@@ -47,7 +51,7 @@ export function PlayerDrawer({ id, player, seasonLabel, returnFocusRef, onClose 
           }}
           render={<LiquiGlass material="frost" radius={18} corner="round" frost={0.96} blur={3} bezel={18} contentClassName="player-drawer-content" />}
         >
-          {player && <PlayerProfile key={player.playerId} player={player} seasonLabel={seasonLabel} closeButton={closeButton} />}
+          {player && <PlayerProfile key={player.playerId} player={player} active={open} seasonLabel={seasonLabel} closeButton={closeButton} />}
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
@@ -59,8 +63,9 @@ type DetailLoadState =
   | { status: "error"; notFound: boolean }
   | { status: "ready"; player: PlayerSeasonDetails };
 
-function PlayerProfile({ player, seasonLabel, closeButton }: {
+function PlayerProfile({ player, active, seasonLabel, closeButton }: {
   player: LeaderboardPlayer;
+  active: boolean;
   seasonLabel: string;
   closeButton: RefObject<HTMLButtonElement | null>;
 }) {
@@ -69,6 +74,7 @@ function PlayerProfile({ player, seasonLabel, closeButton }: {
   const [mode, setMode] = useState<SeasonStatMode>("averages");
 
   useEffect(() => {
+    if (!active) return;
     const controller = new AbortController();
     async function loadSeason() {
       try {
@@ -85,7 +91,7 @@ function PlayerProfile({ player, seasonLabel, closeButton }: {
     }
     void loadSeason();
     return () => controller.abort();
-  }, [player.playerId, attempt]);
+  }, [player.playerId, attempt, active]);
 
   const identity = load.status === "ready" ? load.player : player;
   return (
