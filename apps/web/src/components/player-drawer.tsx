@@ -106,7 +106,7 @@ function PlayerProfile({ player, active, seasonLabel, closeButton }: {
             {seasonLabel} · {identity.gamesPlayed} {identity.gamesPlayed === 1 ? "game" : "games"} played
           </Dialog.Description>
         </div>
-        <LiquiGlass className="player-drawer-mode" contentClassName="player-drawer-mode-content" material="auto" radius={28} corner="round" frost={0.2} blur={1} refraction={20} bezel={6} specular={0.3} edgeShade={0.06} role="group" aria-label="Season statistics display">
+        <LiquiGlass className="player-drawer-mode" contentClassName="player-drawer-mode-content" material="auto" radius={28} corner="round" frost={0.2} blur={1} refraction={20} bezel={6} specular={0.3} edgeShade={0.06} role="group" aria-label="Season statistics display" data-mode={mode}>
           <button type="button" disabled={load.status !== "ready"} aria-pressed={mode === "averages"} onClick={() => setMode("averages")}>Per game</button>
           <button type="button" disabled={load.status !== "ready"} aria-pressed={mode === "totals"} onClick={() => setMode("totals")}>Totals</button>
         </LiquiGlass>

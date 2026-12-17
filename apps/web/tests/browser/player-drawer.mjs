@@ -153,6 +153,15 @@ async function switchMode(mode) {
   await click(`.player-drawer-mode button:nth-child(${mode === "averages" ? 1 : 2})`);
   await until(`document.querySelector('.player-drawer-mode button:nth-child(${mode === "averages" ? 1 : 2})').getAttribute('aria-pressed') === 'true'`);
   await until(`document.querySelector('.player-drawer-body > .sr-only[role="status"]').textContent === ${JSON.stringify(mode === "averages" ? "Season averages" : "Season totals")}`);
+  await evaluate(`new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+  await until(`document.querySelector('.player-drawer-mode-content').getAnimations({subtree: true}).every(animation => animation.playState !== 'running')`);
+  const indicator = await evaluate(`(() => {
+    const content = document.querySelector('.player-drawer-mode-content'), style = getComputedStyle(content, '::before');
+    const active = document.querySelector('.player-drawer-mode button[aria-pressed="true"]').getBoundingClientRect();
+    const left = content.getBoundingClientRect().left + parseFloat(style.left) + new DOMMatrix(style.transform).m41;
+    return {left, buttonLeft: active.left, width: parseFloat(style.width), buttonWidth: active.width};
+  })()`);
+  assert.ok(Math.abs(indicator.left - indicator.buttonLeft) < 1 && Math.abs(indicator.width - indicator.buttonWidth) < 1, `Sliding indicator aligns with the selected option: ${JSON.stringify(indicator)}`);
 }
 
 async function assertSeason(details, mode) {
@@ -226,6 +235,9 @@ try {
   await open();
   assert.equal(await evaluate(`getComputedStyle(document.querySelector('.player-drawer')).transitionDuration`), "0s");
   assert.equal(await evaluate(`getComputedStyle(document.querySelector('.player-drawer-backdrop')).transitionDuration`), "0s");
+  await switchMode("totals");
+  assert.equal(await evaluate(`getComputedStyle(document.querySelector('.player-drawer-mode-content'), '::before').transitionDuration`), "0s");
+  await switchMode("averages");
   await key("Escape", "Escape", 27);
   await closed();
   await send("Emulation.setEmulatedMedia", { features: [] });
