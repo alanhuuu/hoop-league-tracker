@@ -271,6 +271,11 @@ grouped by the team name in their season summary, ordered by team name then
 player ID. A missing season summary preserves the performance with null player
 and team names in the null-name group.
 
+Historical team attribution after player transfers is not supported: grouping
+uses the latest stored season team rather than the team represented in that game.
+The limitation, scheduler behavior and deferred candidate fix are documented in
+[player transfers and historical team attribution](docs/data-sources.md#deferred-player-transfers-and-historical-team-attribution).
+
 Upcoming, postponed and incomplete games return the available data without
 inventing statistics: missing scores and team box scores stay `null`, and
 missing player records or a missing KSS ID produce `playersByTeam: []`. The game

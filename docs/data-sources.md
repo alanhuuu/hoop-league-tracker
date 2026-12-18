@@ -1,6 +1,6 @@
 # Data sources
 
-Last updated: December 14, 2026.
+Last updated: December 18, 2026.
 
 ## Source strategy
 
@@ -12,6 +12,44 @@ history. DScore models retain game details, team identity, period scores and
 team totals; they ignore the individual player arrays. There is no separate
 `PlayerBoxScore` model, and team JSONB in `games` excludes player rows. The
 DScore player-level findings below remain historical research references.
+
+## Deferred: player transfers and historical team attribution
+
+Transfer support is deferred as of December 18, 2026. The current schema stores
+one reported `team_name` per player, league and season in `player_season_stats`;
+`player_game_stats` has no team identity. The game details API groups performances
+using that season-level name, and player game-history W/L uses the same reported
+team. If a refresh changes the name after a transfer, old performances can be
+grouped under the new team and historical W/L can become unavailable or incorrect.
+The KSS heading is a reported association, not verified current registration.
+
+While running, the local scheduler refreshes players on startup, when it observes
+newly completed games, one day after that observation, and every seven days
+otherwise. A successful refresh replaces the reported season team; it does not
+record a transfer or preserve earlier memberships. Normal discovery uses the KSS
+leaderboard, so players who disappear from it remain stored but may stop receiving
+updates. KSS behavior after transfers, including player IDs, retained game history
+and season-summary scope, has not been verified with an actual transfer example.
+
+The minimal candidate fix is to add a nullable game-specific team ID to each
+player performance and use it for roster grouping and historical W/L. Keep KSS
+as the statistics source. DScore's already-fetched game responses contain home
+and away player lists (`d_igraci` and `g_igraci`), which the current parser discards;
+those lists could supply membership without additional KSS requests. Match the
+player within the same contest and competition season, then store the schedule
+team ID for that side. Box-score team IDs belong to a separate namespace.
+
+Before implementation, verify a transferred player's identity across both
+sources. The earlier audit found matching player IDs in its sample, but no player
+in that sample represented multiple teams. Saved KSS player-page game rows expose
+matchup labels without an explicit player-team field; KSS game-page extraction
+is an alternative to investigate, not a verified implementation path. Backfill
+existing performances from verified game rosters, leaving unresolved membership
+null rather than copying the latest season team. Saved DScore finals are normally
+skipped, so backfilling discarded rosters would require an explicit refetch.
+Validate with a transfer example that refreshing the season team leaves earlier
+game membership and W/L correct. No transfer dates, membership-history service
+or dedicated transfer table is proposed for this scope.
 
 ## DScore assessment
 
