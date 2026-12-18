@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/liqui/button";
 import { controlGlass } from "@/components/ui/liqui/material";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/liqui/select";
 import { GameMatchupCard, GameMatchupSkeleton } from "@/components/game-matchup-card";
 import { addDays, formatCalendarDate, formatWeek, gamesInWeek, monthDays, moveMonth, parseGamesResponse, scheduleDate, weekStart, type ScheduleGame } from "@/lib/games";
+import { calendarDayValue, contestIdValue, scheduleHref, scheduleQuery } from "@/lib/game-navigation";
 
 type LoadState = { status: "loading" } | { status: "error" } | { status: "ready"; games: ScheduleGame[] };
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -14,11 +16,12 @@ const weekdayNames = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "S
 const fullDay = { weekday: "long", day: "numeric", month: "long", year: "numeric" } as const;
 
 export function GamesSchedule({ initialToday }: { initialToday: string }) {
+  const searchParams = useSearchParams();
+  const selected = calendarDayValue(searchParams.get("date")) ?? initialToday;
+  const team = contestIdValue(searchParams.get("team")) === null ? "" : searchParams.get("team")!;
   const [today, setToday] = useState(initialToday);
-  const [selected, setSelected] = useState(initialToday);
-  const [month, setMonth] = useState(`${initialToday.slice(0, 7)}-01`);
+  const [month, setMonth] = useState(`${selected.slice(0, 7)}-01`);
   const [expanded, setExpanded] = useState(false);
-  const [team, setTeam] = useState("");
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [dateNavigation, setDateNavigation] = useState(0);
@@ -80,10 +83,14 @@ export function GamesSchedule({ initialToday }: { initialToday: string }) {
   }, [selected, grouped, dateNavigation]);
 
   function selectDate(day: string) {
-    setSelected(day);
+    window.history.replaceState(null, "", scheduleHref(day, team));
     setMonth(`${day.slice(0, 7)}-01`);
     setExpanded(false);
     setDateNavigation((value) => value + 1);
+  }
+
+  function selectTeam(value: string) {
+    window.history.replaceState(null, "", scheduleHref(selected, value));
   }
 
   function calendarKey(event: KeyboardEvent<HTMLButtonElement>, day: string) {
@@ -157,7 +164,7 @@ export function GamesSchedule({ initialToday }: { initialToday: string }) {
         </div>
         <div className="schedule-filters">
           <Button className="schedule-today" glass={controlGlass} onClick={() => selectDate(today)}>Today</Button>
-          <Select value={team} items={[{ value: "", label: "All teams" }, ...teams.map(([id, label]) => ({ value: String(id), label }))]} onValueChange={(value) => setTeam(value ?? "")}>
+          <Select value={team} items={[{ value: "", label: "All teams" }, ...teams.map(([id, label]) => ({ value: String(id), label }))]} onValueChange={(value) => selectTeam(value ?? "")}>
             <SelectTrigger className="schedule-team-filter" aria-label="Filter games by team" glass={controlGlass}><SelectValue /></SelectTrigger>
             <SelectContent glass={{ ...controlGlass, material: "frost", radius: 12, frost: 0.96 }}>
               <SelectItem value="">All teams</SelectItem>
@@ -171,10 +178,10 @@ export function GamesSchedule({ initialToday }: { initialToday: string }) {
         {load.status === "loading" ? <div className="schedule-state schedule-loading" role="status"><p>Loading games…</p><div className="schedule-card-grid" aria-hidden="true">{[0, 1, 2, 3].map((key) => <GameMatchupSkeleton key={key} />)}</div></div>
           : load.status === "error" ? <div className="schedule-state"><p role="alert">Couldn’t load the schedule. Please try again.</p><Button glass={controlGlass} onClick={() => { setLoad({ status: "loading" }); setAttempt((value) => value + 1); }}>Try again</Button></div>
           : !load.games.length ? <p className="schedule-state" role="status">No games are available for this season yet.</p>
-          : !count ? <div className="schedule-state" role="status"><CalendarDays size={28} aria-hidden="true" /><p>No games scheduled {team ? "for this team " : ""}this week.</p><p className="schedule-state-hint">Choose another week{team ? " or view all teams" : " using the calendar"}.</p>{team && <Button glass={controlGlass} onClick={() => setTeam("")}>View all teams</Button>}</div>
+          : !count ? <div className="schedule-state" role="status"><CalendarDays size={28} aria-hidden="true" /><p>No games scheduled {team ? "for this team " : ""}this week.</p><p className="schedule-state-hint">Choose another week{team ? " or view all teams" : " using the calendar"}.</p>{team && <Button glass={controlGlass} onClick={() => selectTeam("")}>View all teams</Button>}</div>
           : weekDays.filter((day) => grouped.has(day) || day === selected).map((day) => <section className="schedule-day" data-schedule-date={day} key={day} aria-labelledby={`schedule-day-${day}`}>
             <h3 id={`schedule-day-${day}`}><time dateTime={day}>{formatCalendarDate(day, { weekday: "short", day: "numeric", month: "long", year: "numeric" })}</time>{day === today && <span className="schedule-today-badge">Today</span>}</h3>
-            {grouped.has(day) ? <div className="schedule-card-grid">{grouped.get(day)!.map((game) => <GameMatchupCard key={game.contestId} game={game} />)}</div>
+            {grouped.has(day) ? <div className="schedule-card-grid">{grouped.get(day)!.map((game) => <GameMatchupCard key={game.contestId} game={game} href={`/games/${game.contestId}?${scheduleQuery(selected, team)}`} />)}</div>
               : <p className="schedule-day-empty">No games scheduled {team ? "for this team " : ""}on this date.</p>}
           </section>)}
       </div>

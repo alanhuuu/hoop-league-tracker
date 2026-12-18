@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Shield } from "lucide-react";
 import { finalScores, formatTipoff, teamLogoPath, type ScheduleGame } from "@/lib/games";
 
@@ -34,7 +35,7 @@ export function GameMatchupSkeleton() {
   </div>;
 }
 
-export function GameMatchupCard({ game }: { game: ScheduleGame }) {
+export function GameMatchupCard({ game, href }: { game: ScheduleGame; href: string }) {
   const scores = finalScores(game);
   const first = game.firstTeamName?.trim() || "Team unavailable";
   const second = game.secondTeamName?.trim() || "Team unavailable";
@@ -45,7 +46,7 @@ export function GameMatchupCard({ game }: { game: ScheduleGame }) {
     : game.gameStatus === "unplayed" ? "Scheduled"
     : game.gameStatus === "postponed" ? "Postponed" : "Status unavailable";
 
-  return <article className="game-card" data-game-id={game.contestId} data-status={game.gameStatus} aria-label={`${first} versus ${second}, ${status.toLowerCase()}`}>
+  return <Link href={href} prefetch={false} className="game-card" data-game-id={game.contestId} data-status={game.gameStatus} aria-label={`${first} versus ${second}, ${status.toLowerCase()}`}>
     <div className="game-team">
       <TeamLogo key={game.firstTeamId} teamId={game.firstTeamId} />
       <p className="game-team-name">{first}</p>
@@ -64,5 +65,5 @@ export function GameMatchupCard({ game }: { game: ScheduleGame }) {
       <TeamLogo key={game.secondTeamId} teamId={game.secondTeamId} />
       <p className="game-team-name">{second}</p>
     </div>
-  </article>;
+  </Link>;
 }

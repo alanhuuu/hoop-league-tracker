@@ -135,11 +135,25 @@ Postponed and unknown games retain explicit labels and unavailable scores stay
 dashes. Missing team names and logos have neutral fallbacks. Loading, retryable
 error, season-empty, week-empty and team-filter-empty states are distinct.
 
+Matchup cards link to `/games/{contestId}` using the DScore contest ID. Schedule
+date and team selections are stored in `?date=YYYY-MM-DD&team={scheduleTeamId}`
+and carried onto game links, so browser Back and Back to schedule restore them.
+Direct game links return to the game's date when it is available. Invalid date
+and team query values are ignored.
+
+The game page currently provides navigation and data-loading setup only. It
+fetches the existing `GET /api/games/{id}` endpoint, checks the returned contest
+ID, and shows a minimal game summary plus a collapsible retrieved-data preview
+for verification. Loading, invalid ID, not found, retryable error, upcoming,
+postponed and unavailable statistics states are handled. Team comparison charts,
+tabs and player box score tables are deferred to the statistics UI task.
+
 With the app and Chrome running with `--remote-debugging-port=9333`, run the
 browser checks from `apps/web`:
 
 ```sh
 node --env-file=../../.env.example tests/browser/games.mjs
+node tests/browser/game-details.mjs
 ```
 
 This checks every live schedule card against the API and compares the API with a

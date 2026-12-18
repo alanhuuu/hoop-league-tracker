@@ -344,6 +344,10 @@
   line-height: var(--text-leading-control);
 }
 
+.game-details-setup { display: grid; gap: var(--space-3); min-width: 0; }
+.game-details-setup > * { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.game-details-setup pre { max-width: 100%; overflow: auto; }
+
 .home-summary {
   display: grid;
   gap: var(--space-3);
@@ -541,6 +545,9 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 1px 3px rgba(37, 38, 40, 0.04);
 }
 .game-team { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0; text-align: center; }
+a.game-card { color: inherit; text-decoration: none; }
+a.game-card:hover { border-color: var(--text-secondary); }
+a.game-card:focus-visible { outline: 2px solid var(--text-secondary); outline-offset: 3px; }
 .game-team-logo { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex-shrink: 0; color: var(--text-secondary); }
 .game-team-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .game-team-name { margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; overflow-wrap: anywhere; }
