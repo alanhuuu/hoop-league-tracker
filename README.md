@@ -60,6 +60,10 @@ reuses one connection pool, including during development hot reloads. The home
 page queries at request time; `npm run build` needs neither a database connection
 nor `DATABASE_URL`. Use `npm run build` and `npm start` for a production server.
 
+Development output lives in `.next-dev`; production builds use `.next`. Keeping
+them separate lets build checks run while the development server is active
+without replacing its stylesheets or JavaScript assets.
+
 The app imports the local `@courtside/db` package through a file dependency.
 Rebuild that package after changing its schema or connection code.
 
