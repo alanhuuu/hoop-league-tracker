@@ -74,7 +74,8 @@ the Graphite Silver design tokens live in `apps/web/src/app/globals.css`,
 imported by the root layout. It uses system fonts, so builds do not download fonts.
 The shared `src/components/app-shell.tsx` provides the route-aware header,
 desktop/tablet icon rail, mobile bottom navigation and frosted content surface.
-Players displays the season leaderboard; Games remains a minimal placeholder.
+Players displays the season leaderboard; Games displays the weekly schedule
+with a month calendar and team-logo matchup cards.
 
 Team names come from schedule ingestion through the Games API. Downloaded logos
 are served at `/team-logos/<schedule-team-id>.png`; construct the path using
@@ -113,6 +114,42 @@ refraction is unavailable; actual Safari/Firefox rendering has not been verified
 Run `npm test`, `npm run typecheck` and `npm run build` from `apps/web` to validate
 frontend changes. The homepage retains its database count as a local connectivity
 check.
+
+#### Games schedule
+
+The Games page loads `GET /api/games` and opens the Monday–Sunday week containing
+today in `Europe/Belgrade`. The left month calendar marks dates with games;
+selecting a date selects its week and brings the date into view. Month controls
+browse the calendar, week controls change the displayed week, and Today resets
+the selection. The team filter uses schedule team IDs and applies to the cards
+and calendar markers. Desktop cards use two columns where space permits; mobile
+uses a compact week strip, an expandable month calendar, and one card per row.
+
+Completed-game scores come from the stored schedule quarters plus overtime,
+independently of detailed box scores. Explicitly null overtime contributes zero;
+missing or null regulation periods leave the final score unavailable. Winning
+scores are emphasized only when the schedule winner agrees with the totals.
+Upcoming fixtures show the supplied tip-off time in Serbia; schedule times may
+be unconfirmed, and midnight timestamps are preserved without inferring TBD.
+Postponed and unknown games retain explicit labels and unavailable scores stay
+dashes. Missing team names and logos have neutral fallbacks. Loading, retryable
+error, season-empty, week-empty and team-filter-empty states are distinct.
+
+With the app and Chrome running with `--remote-debugging-port=9333`, run the
+browser checks from `apps/web`:
+
+```sh
+node --env-file=../../.env.example tests/browser/games.mjs
+```
+
+This checks every live schedule card against the API and compares the API with a
+read-only PostgreSQL snapshot when `DATABASE_URL` is set. It also exercises
+calendar and week navigation, team filtering, keyboard date selection, loading,
+retry, missing-data states and responsive layouts. Screenshots and results are
+saved under `/private/tmp/courtside-games/browser` by default. Override
+`GAMES_APP_URL`, `GAMES_BROWSER_URL` or `GAMES_OUTPUT` as needed.
+
+#### Players leaderboard and drawer
 
 The Players table shows player, team, games played (GP), and per-game MIN, PTS,
 REB, AST, STL, BLK, TO, FG%, 3P%, FT% and EFF. It fetches the leaderboard once
