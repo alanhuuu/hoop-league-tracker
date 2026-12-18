@@ -72,6 +72,12 @@ The shared `src/components/app-shell.tsx` provides the route-aware header,
 desktop/tablet icon rail, mobile bottom navigation and frosted content surface.
 Players displays the season leaderboard; Games remains a minimal placeholder.
 
+Team names come from schedule ingestion through the Games API. Downloaded logos
+are served at `/team-logos/<schedule-team-id>.png`; construct the path using
+`firstTeamId` or `secondTeamId` and show a fallback if the image fails to load.
+See [team assets](docs/team-assets.md) for source URLs, ID scope and refresh
+instructions.
+
 shadcn/ui is initialized with the `base-nova` style, React Server Component
 support, and the existing `@/*` alias. Configuration lives in
 `apps/web/components.json`; reusable components belong in `src/components/ui`.
@@ -187,7 +193,10 @@ curl --fail http://localhost:3000/api/leaderboard
 `GET /api/games` returns the schedule for league `290`, season `2026-27`, ordered
 by tip-off time ascending, then contest ID ascending for ties. Each record in the
 JSON array contains only `contestId`, `round`, `time`, `firstTeamId`,
-`secondTeamId`, `gameStatus`, `score` and `winnerId`. Times are ISO 8601
+`secondTeamId`, `firstTeamName`, `secondTeamName`, `gameStatus`, `score` and
+`winnerId`. Names come from the schedule and are available without box scores.
+They remain `null` on legacy records until the next schedule refresh. Both names
+are also included by `GET /api/games/{id}`. Times are ISO 8601
 timestamps; scores and game statuses retain their stored values, including
 `null` scores and postponed games. The endpoint queries on each request, returns
 `[]` when no games match, and returns HTTP `500` with a generic JSON error if
@@ -262,24 +271,27 @@ npm run build
 and a `Database` type; schema definitions are available through
 `@courtside/db/schema`. Call `db.$client.end()` when closing a connection.
 
-During initial schema design, edit `packages/db/src/schema.ts` directly. Generate
-migrations at deliberate checkpoints rather than after every small edit. When
-ready, generate and apply migrations from `packages/db`:
+During initial development, keep the schema in one migration:
+`packages/db/drizzle/0000_initial_schema.sql` and its `0000_snapshot.json`.
+Update those alongside `packages/db/src/schema.ts` instead of adding incremental
+migrations. Initialize a fresh database from `packages/db`:
 
 ```sh
-npm run db:generate
 npm run db:migrate
 ```
 
-The migration commands load `DATABASE_URL` from `packages/db/.env` or the shell
-environment. Generated migrations belong in `packages/db/drizzle` and should be
-committed. See the [Drizzle PostgreSQL documentation](https://orm.drizzle.team/docs/get-started/postgresql-new)
+The migration command loads `DATABASE_URL` from `packages/db/.env` or the shell
+environment. The initial schema includes game statuses, competition context and
+team names. See the [Drizzle PostgreSQL documentation](https://orm.drizzle.team/docs/get-started/postgresql-new)
 for the database tooling.
 
 The `games` table mirrors `GameBoxScore` in `ingestion/src/ingestion/models.py`, with the
 DScore `contest_id` as its primary key (`Game.id` in the schedule). It adds the
 required `league_id` and `season`, plus the schedule's round, timezone-aware time,
-team IDs, winner ID, game status and optional KSS/Genius IDs and forfeit flag.
+team IDs and names, winner ID, game status and optional KSS/Genius IDs and forfeit flag.
+The initial schema includes nullable `first_team_name` and `second_team_name`
+columns. Schedule ingestion populates and updates them from the source without
+changing stored box-score team names or statistics.
 `game_status` holds the schedule's
 `completed`, `unplayed`, `unknown` or `postponed` classification; `status`
 preserves the box-score source value such as `F`.
@@ -530,8 +542,8 @@ for box_score in box_score_result.records:
 `upsert_schedule` inserts or updates schedule fields by contest ID without
 changing stored box scores. Both `upsert_schedule` and `refresh_schedule` require
 league and season context; the scheduler supplies `290` and `2026-27`. The
-competition migration backfills existing games with those values and leaves no
-database defaults. `save_box_score` replaces game details and both team
+initial schema requires both fields without database defaults.
+`save_box_score` replaces game details and both team
 JSONB values, including team scores and totals. It raises `ValueError` if the
 contest has no schedule row. Both functions use parameterized SQL and leave commits,
 rollbacks, connection cleanup and database errors to the caller.

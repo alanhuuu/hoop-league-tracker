@@ -74,6 +74,8 @@ def test_schedule_inserts_and_repeated_updates(conn, games):
             "time": game.time,
             "first_team_id": game.first_team_id,
             "second_team_id": game.second_team_id,
+            "first_team_name": game.first_team.name,
+            "second_team_name": game.second_team.name,
             "game_status": game.status.value,
             "score": game.score.model_dump(mode="json", by_alias=False)
             if game.score is not None else None,
@@ -109,9 +111,29 @@ def test_schedule_inserts_and_repeated_updates(conn, games):
     assert row["time"] == replacement.time
     assert row["first_team_id"] == replacement.first_team_id
     assert row["second_team_id"] == replacement.second_team_id
+    assert row["first_team_name"] == replacement.first_team.name
+    assert row["second_team_name"] == replacement.second_team.name
     assert row["score"] == replacement.score.model_dump(mode="json", by_alias=False)
     assert row["winner_id"] == replacement.winner.id
     assert (row["kss_live_id"], row["genius_match_id"], row["is_forfeit"]) == (999, 123, False)
+
+
+def test_schedule_refresh_updates_names_without_changing_ids_or_box_score(conn, games, box_score):
+    game = next(game for game in games if game.id == box_score.contest_id)
+    upsert_schedule(conn, [game], league_id=290, season="2026-27")
+    save_box_score(conn, box_score)
+    before = read_game(conn, game.id)
+
+    corrected = game.model_copy(update={
+        "first_team": game.first_team.model_copy(update={"name": "Borac's novi sponzor"}),
+        "second_team": game.second_team.model_copy(update={"name": "BKK Radnički — novo ime"}),
+    })
+    upsert_schedule(conn, [corrected, corrected], league_id=290, season="2026-27")
+    assert read_game(conn, game.id) == {
+        **before,
+        "first_team_name": corrected.first_team.name,
+        "second_team_name": corrected.second_team.name,
+    }
 
 
 @pytest.mark.parametrize("schedule_status", ["scheduled", "postponed"])

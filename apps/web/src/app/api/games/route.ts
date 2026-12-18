@@ -15,6 +15,8 @@ export async function GET() {
         time: true,
         firstTeamId: true,
         secondTeamId: true,
+        firstTeamName: true,
+        secondTeamName: true,
         gameStatus: true,
         score: true,
         winnerId: true,

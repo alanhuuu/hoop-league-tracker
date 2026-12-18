@@ -14,6 +14,18 @@
           "primaryKey": true,
           "notNull": true
         },
+        "league_id": {
+          "name": "league_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "season": {
+          "name": "season",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "round": {
           "name": "round",
           "type": "integer",
@@ -37,6 +49,18 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
+        },
+        "first_team_name": {
+          "name": "first_team_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "second_team_name": {
+          "name": "second_team_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "game_status": {
           "name": "game_status",
@@ -419,7 +443,8 @@
       "values": [
         "completed",
         "unplayed",
-        "unknown"
+        "unknown",
+        "postponed"
       ]
     }
   },

@@ -42,9 +42,9 @@ def upsert_schedule(
                 """
                 INSERT INTO games (
                     contest_id, league_id, season, round, time, first_team_id, second_team_id,
-                    game_status, score, winner_id, kss_live_id, genius_match_id,
-                    is_forfeit
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    first_team_name, second_team_name, game_status, score, winner_id,
+                    kss_live_id, genius_match_id, is_forfeit
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (contest_id) DO UPDATE SET
                     league_id = EXCLUDED.league_id,
                     season = EXCLUDED.season,
@@ -52,6 +52,8 @@ def upsert_schedule(
                     time = EXCLUDED.time,
                     first_team_id = EXCLUDED.first_team_id,
                     second_team_id = EXCLUDED.second_team_id,
+                    first_team_name = EXCLUDED.first_team_name,
+                    second_team_name = EXCLUDED.second_team_name,
                     game_status = EXCLUDED.game_status,
                     score = EXCLUDED.score,
                     winner_id = EXCLUDED.winner_id,
@@ -67,6 +69,8 @@ def upsert_schedule(
                     game.time,
                     game.first_team_id,
                     game.second_team_id,
+                    game.first_team.name,
+                    game.second_team.name,
                     game.status.value,
                     Jsonb(game.score.model_dump(mode="json", by_alias=False))
                     if game.score is not None else None,

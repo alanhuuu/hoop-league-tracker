@@ -47,3 +47,8 @@ unsynced games before opening database write connections. Completed-game sync
 coverage verifies previously saved finals are skipped, incomplete/provisional
 records remain eligible, and fetch, validation, write and commit failures are
 retried without fetching successfully committed games again.
+
+Schedule persistence also checks both ingested team names on inserts and team
+changes. `test_schedule_refresh_updates_names_without_changing_ids_or_box_score`
+verifies a name-only correction, including accents and an apostrophe, while
+preserving schedule IDs and all saved box-score fields.

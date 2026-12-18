@@ -1,10 +1,14 @@
-CREATE TYPE "public"."game_status" AS ENUM('completed', 'unplayed', 'unknown');--> statement-breakpoint
+CREATE TYPE "public"."game_status" AS ENUM('completed', 'unplayed', 'unknown', 'postponed');--> statement-breakpoint
 CREATE TABLE "games" (
 	"contest_id" integer PRIMARY KEY NOT NULL,
+	"league_id" integer NOT NULL,
+	"season" text NOT NULL,
 	"round" integer NOT NULL,
 	"time" timestamp with time zone NOT NULL,
 	"first_team_id" integer NOT NULL,
 	"second_team_id" integer NOT NULL,
+	"first_team_name" text,
+	"second_team_name" text,
 	"game_status" "game_status" NOT NULL,
 	"score" jsonb,
 	"winner_id" integer,

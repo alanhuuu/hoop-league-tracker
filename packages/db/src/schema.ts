@@ -27,6 +27,9 @@ export const games = pgTable("games", {
   // Schedule team IDs; winnerId uses the same namespace.
   firstTeamId: integer("first_team_id").notNull(),
   secondTeamId: integer("second_team_id").notNull(),
+  // Schedule names are available independently of box scores.
+  firstTeamName: text("first_team_name"),
+  secondTeamName: text("second_team_name"),
   gameStatus: gameStatus("game_status").notNull(),
   // Preserve Game.score even when the full box score is unavailable.
   score: jsonb("score"),

@@ -1,1 +1,0 @@
-ALTER TYPE "public"."game_status" ADD VALUE 'postponed';
