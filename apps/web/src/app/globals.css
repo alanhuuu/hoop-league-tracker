@@ -556,7 +556,27 @@
 .schedule-state p { margin: 0; }
 .schedule-state .schedule-card-grid { align-self: stretch; }
 .schedule-state-hint { font-size: var(--text-size-context); }
-.game-card-skeleton { min-height: 136px; background: rgba(255, 255, 255, 0.20); }
+.schedule-state.schedule-loading { padding: 16px 0 0; }
+.game-skeleton-shape {
+  display: block;
+  border-radius: 4px;
+  background: rgba(69, 71, 74, 0.18);
+  animation: game-skeleton-pulse 1.6s ease-in-out infinite;
+}
+.game-skeleton-logo { border-radius: 50%; }
+.game-skeleton-name { width: min(68px, 90%); height: 10px; }
+.game-skeleton-status { width: 52px; height: 8px; margin: 0 auto 10px; }
+.game-skeleton-scores { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; }
+.game-skeleton-score { width: 34px; height: 26px; }
+.game-skeleton-divider { width: 10px; height: 3px; }
+.game-skeleton-round { width: 40px; height: 7px; margin: 8px auto 0; }
+@keyframes game-skeleton-pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-skeleton-shape { animation: none; }
+}
 .schedule-footer { display: flex; justify-content: space-between; gap: 8px; margin: 0; padding-top: 8px; border-top: 1px solid var(--control-border); color: var(--text-secondary); font-size: 11px; }
 
 @container (max-width: 540px) {

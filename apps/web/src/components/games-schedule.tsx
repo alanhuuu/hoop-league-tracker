@@ -5,7 +5,7 @@ import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-rea
 import { Button } from "@/components/ui/liqui/button";
 import { controlGlass } from "@/components/ui/liqui/material";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/liqui/select";
-import { GameMatchupCard } from "@/components/game-matchup-card";
+import { GameMatchupCard, GameMatchupSkeleton } from "@/components/game-matchup-card";
 import { addDays, formatCalendarDate, formatWeek, gamesInWeek, monthDays, moveMonth, parseGamesResponse, scheduleDate, weekStart, type ScheduleGame } from "@/lib/games";
 
 type LoadState = { status: "loading" } | { status: "error" } | { status: "ready"; games: ScheduleGame[] };
@@ -168,7 +168,7 @@ export function GamesSchedule({ initialToday }: { initialToday: string }) {
       </div>
 
       <div className="schedule-list" ref={list} tabIndex={0} role="region" aria-label="Games for the selected week" aria-busy={load.status === "loading"}>
-        {load.status === "loading" ? <div className="schedule-state" role="status"><p>Loading games…</p><div className="schedule-card-grid" aria-hidden="true">{[0, 1, 2, 3].map((key) => <div className="game-card game-card-skeleton" key={key} />)}</div></div>
+        {load.status === "loading" ? <div className="schedule-state schedule-loading" role="status"><p>Loading games…</p><div className="schedule-card-grid" aria-hidden="true">{[0, 1, 2, 3].map((key) => <GameMatchupSkeleton key={key} />)}</div></div>
           : load.status === "error" ? <div className="schedule-state"><p role="alert">Couldn’t load the schedule. Please try again.</p><Button glass={controlGlass} onClick={() => { setLoad({ status: "loading" }); setAttempt((value) => value + 1); }}>Try again</Button></div>
           : !load.games.length ? <p className="schedule-state" role="status">No games are available for this season yet.</p>
           : !count ? <div className="schedule-state" role="status"><CalendarDays size={28} aria-hidden="true" /><p>No games scheduled {team ? "for this team " : ""}this week.</p><p className="schedule-state-hint">Choose another week{team ? " or view all teams" : " using the calendar"}.</p>{team && <Button glass={controlGlass} onClick={() => setTeam("")}>View all teams</Button>}</div>

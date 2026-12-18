@@ -12,6 +12,28 @@ function TeamLogo({ teamId }: { teamId: number }) {
   </span>;
 }
 
+export function GameMatchupSkeleton() {
+  return <div className="game-card game-card-skeleton" aria-hidden="true">
+    <div className="game-team">
+      <span className="game-team-logo game-skeleton-shape game-skeleton-logo" />
+      <span className="game-skeleton-shape game-skeleton-name" />
+    </div>
+    <div className="game-card-center">
+      <span className="game-skeleton-shape game-skeleton-status" />
+      <div className="game-skeleton-scores">
+        <span className="game-skeleton-shape game-skeleton-score" />
+        <span className="game-skeleton-shape game-skeleton-divider" />
+        <span className="game-skeleton-shape game-skeleton-score" />
+      </div>
+      <span className="game-skeleton-shape game-skeleton-round" />
+    </div>
+    <div className="game-team">
+      <span className="game-team-logo game-skeleton-shape game-skeleton-logo" />
+      <span className="game-skeleton-shape game-skeleton-name" />
+    </div>
+  </div>;
+}
+
 export function GameMatchupCard({ game }: { game: ScheduleGame }) {
   const scores = finalScores(game);
   const first = game.firstTeamName?.trim() || "Team unavailable";
