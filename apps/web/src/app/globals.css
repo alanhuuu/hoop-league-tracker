@@ -344,9 +344,105 @@
   line-height: var(--text-leading-control);
 }
 
-.game-details-setup { display: grid; gap: var(--space-3); min-width: 0; }
-.game-details-setup > * { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.game-details-setup pre { max-width: 100%; overflow: auto; }
+.game-details {
+  --game-home: #397ce4;
+  --game-away: #32875b;
+  position: relative;
+  width: 100%;
+  max-width: 1320px;
+  min-width: 0;
+  margin-inline: auto;
+  padding: 4px 4px 24px;
+}
+
+.game-details-close {
+  position: absolute;
+  z-index: 1;
+  top: -8px;
+  right: -8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--text-secondary);
+}
+
+.game-details-close:hover { background: var(--row-hover); color: var(--text-primary); }
+.game-overview { padding: 0 32px 20px; border-bottom: 1px solid var(--divider); text-align: center; }
+.game-overview-context { margin: 0 0 12px; font-size: 13px; font-weight: 500; }
+.game-overview-matchup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, 0.85fr) minmax(0, 1fr); align-items: center; gap: 20px; max-width: 820px; margin: auto; }
+.game-overview-team { display: flex; min-width: 0; align-items: center; flex-direction: column; gap: 8px; }
+.game-overview-team .game-team-logo { width: 64px; height: 64px; }
+.game-overview-team h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
+.game-overview-score { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 0; font-size: clamp(30px, 4vw, 42px); line-height: 1.2; font-weight: 650; letter-spacing: -1px; white-space: nowrap; }
+.game-overview-score > span { font-size: 0.8em; font-weight: 400; }
+.game-overview-versus { color: var(--text-secondary); font-size: 26px; font-weight: 400; }
+.game-overview-status { margin: 6px 0 0; font-size: 12px; }
+.game-overview-date { margin: 12px 0 0; color: var(--text-secondary); font-size: 11px; line-height: 16px; }
+.game-overview-date > span { margin-left: 5px; }
+.game-periods-region { max-width: 400px; margin: 12px auto 0; overflow-x: auto; }
+.game-periods { width: 100%; border-collapse: collapse; text-align: right; font-size: 11px; line-height: 18px; }
+.game-periods th, .game-periods td { padding: 1px 8px; font-weight: 400; }
+.game-periods thead { color: var(--text-secondary); font-size: 10px; }
+.game-periods tbody th { max-width: 170px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.game-team-dot { display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; background: var(--text-secondary); vertical-align: middle; flex-shrink: 0; }
+.game-team-dot-0 { background: var(--game-home); }
+.game-team-dot-1 { background: var(--game-away); }
+.game-details-columns { display: grid; grid-template-columns: minmax(220px, 0.65fr) minmax(0, 1fr); gap: 24px; padding-top: 20px; }
+.game-details-heading { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
+.game-details-note { margin: 2px 0 0; color: var(--text-secondary); font-size: 10px; line-height: 16px; }
+.game-comparison { min-width: 0; padding: 0 24px 0 4px; border-right: 1px solid var(--divider); }
+.game-comparison-list { display: grid; gap: 22px; margin-top: 32px; }
+.game-comparison-values { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 8px; margin-bottom: 6px; font-size: 13px; line-height: 18px; }
+.game-comparison-values > :first-child { font-weight: 600; }
+.game-comparison-values > :last-child { text-align: right; font-weight: 600; }
+.game-comparison-values > :nth-child(2) { text-align: center; font-size: 12px; }
+.game-comparison-bar { display: flex; gap: 2px; height: 6px; border-radius: 6px; overflow: hidden; background: var(--divider); }
+.game-comparison-bar span { min-width: 0; border-radius: 6px; background: var(--game-home); }
+.game-comparison-bar span + span { background: var(--game-away); }
+.game-box-score { min-width: 0; }
+.game-roster-selector { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 4px; }
+.game-roster-selector button { display: inline-flex; justify-content: center; align-items: center; gap: 0; min-width: 80px; min-height: 36px; max-width: 100%; padding: 6px 14px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text-primary); font: inherit; font-size: 11px; line-height: 16px; cursor: pointer; }
+.game-roster-selector button[aria-pressed="true"] { border-color: rgba(255, 255, 255, 0.55); background: linear-gradient(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.25)); box-shadow: 0 1px 3px rgba(25, 26, 28, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
+.game-roster-selector button:hover { background-color: var(--row-hover); }
+.game-box-score-region { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+.game-box-score-table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: right; white-space: nowrap; font-size: 11px; line-height: 18px; }
+.game-box-score-table th, .game-box-score-table td { height: 32px; padding: 5px 8px; border-bottom: 1px solid var(--divider); font-weight: 400; }
+.game-box-score-table thead th { height: 28px; color: var(--text-secondary); font-size: 10px; }
+.game-box-score-table thead th:first-child { text-transform: uppercase; }
+.game-box-score-table abbr { text-decoration: none; cursor: help; }
+.game-box-score-table th:first-child { text-align: left; padding-left: 8px; }
+.game-box-score-table tbody th { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+.game-box-score-table tbody tr:hover { background: var(--row-hover); }
+.game-box-score-empty { padding: 28px 8px; color: var(--text-secondary); font-size: 12px; }
+.game-details-message { margin: 24px 0; text-align: center; color: var(--text-secondary); }
+.game-details-retry { min-height: 44px; padding: 8px 20px; border: 1px solid var(--control-border); border-radius: 8px; background: var(--control-bg); color: var(--text-primary); font: inherit; cursor: pointer; }
+.game-details-loading { display: grid; justify-items: center; gap: 20px; padding: 60px 20px; color: var(--text-secondary); font-size: 12px; }
+.game-details-loading-score { width: 160px; height: 44px; border-radius: 8px; background: var(--divider); }
+
+@media (max-width: 1000px) {
+  .game-details-columns { grid-template-columns: minmax(180px, 0.65fr) minmax(0, 1fr); gap: 16px; }
+  .game-comparison { padding-right: 16px; }
+  .game-box-score-table th, .game-box-score-table td { padding-inline: 6px; }
+}
+
+@media (max-width: 700px) {
+  .game-overview { padding: 4px 0 18px; }
+  .game-overview-context { margin: 0 28px 16px; font-size: 11px; }
+  .game-overview-matchup { grid-template-columns: minmax(0, 1fr) minmax(95px, 0.8fr) minmax(0, 1fr); gap: 8px; }
+  .game-overview-team .game-team-logo { width: 52px; height: 52px; }
+  .game-overview-team h3 { font-size: 12px; line-height: 17px; }
+  .game-overview-score { gap: 6px; font-size: 30px; }
+  .game-overview-status { font-size: 11px; }
+  .game-overview-date { font-size: 10px; }
+  .game-details-columns { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .game-comparison { padding: 0 0 24px; border-right: 0; border-bottom: 1px solid var(--divider); }
+  .game-comparison-list { gap: 18px; margin-top: 22px; }
+  .game-roster-selector button { min-height: 44px; }
+  .game-box-score-table th, .game-box-score-table td { height: 36px; padding-inline: 8px; }
+}
 
 .home-summary {
   display: grid;

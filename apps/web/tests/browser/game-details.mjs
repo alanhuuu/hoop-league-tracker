@@ -2,7 +2,7 @@
 // node tests/browser/game-details.mjs
 import assert from "node:assert/strict";
 import { scheduleDate } from "../../src/lib/games.ts";
-import { parseGameDetailsResponse } from "../../src/lib/game-details.ts";
+import { writeFileSync, mkdirSync } from "node:fs";
 
 const appUrl = process.env.GAMES_APP_URL ?? "http://127.0.0.1:3000";
 const browserUrl = process.env.GAMES_BROWSER_URL ?? "http://127.0.0.1:9333";
@@ -20,6 +20,16 @@ const fixture = [18328, 18329].map((contestId, index) => ({
   firstTeamName: "Fixture home", secondTeamName: `Fixture away ${index + 1}`,
   gameStatus: "completed", score: null, winnerId: null, firstTeam: null, secondTeam: null, playersByTeam: [],
 }));
+const statistics = {
+  firstTeam: { score: 89, first_quarter_points: 20, second_quarter_points: 20, third_quarter_points: 20, fourth_quarter_points: 20, overtime_points: 9,
+    totals: { field_goal_percentage: 48, offensive_rebounds: 10, defensive_rebounds: 28, assists: 23, steals: 8, turnovers: 11 } },
+  secondTeam: { score: 81, first_quarter_points: 20, second_quarter_points: 20, third_quarter_points: 20, fourth_quarter_points: 20, overtime_points: 1,
+    totals: { field_goal_percentage: 43, offensive_rebounds: 12, defensive_rebounds: 20, assists: 18, steals: 6, turnovers: 14 } },
+  playersByTeam: [
+    { teamName: "FIXTURE AWAY 1", players: [{ playerId: 2, playerName: "Away player", minutes: 0, points: 0, totalRebounds: 0, assists: 0, steals: 0, blocks: 0, turnovers: 0, fieldGoalsMade: 0, fieldGoalsAttempted: 0, efficiencyIndex: -4 }] },
+    { teamName: "FIXTURE HOME", players: [{ playerId: 1, playerName: "Home player", minutes: 32, points: 24, totalRebounds: 8, assists: 5, steals: 2, blocks: 1, turnovers: 3, fieldGoalsMade: 9, fieldGoalsAttempted: 16, efficiencyIndex: 28 }] },
+  ],
+};
 
 function send(method, params = {}) {
   return new Promise((resolve, reject) => {
@@ -53,6 +63,7 @@ ws.addEventListener("message", ({ data }) => {
   else {
     const game = fixture.find((row) => row.contestId === Number(match[1])) ?? fixture[0];
     action = fulfill(requestId, { ...game,
+      ...(mode === "statistics" ? statistics : {}),
       ...(mode === "mismatched" ? { contestId: 999 } : {}),
       ...(mode === "upcoming" ? { gameStatus: "unplayed" } : {}),
       ...(mode === "postponed" ? { gameStatus: "postponed" } : {}),
@@ -79,7 +90,24 @@ async function navigate(path) { await send("Page.navigate", { url: `${appUrl}${p
 async function click(selector) { await evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`); }
 async function scheduleReady() { await until("document.querySelector('.schedule-list')?.getAttribute('aria-busy') === 'false'"); }
 async function detailsReady(contestId) {
-  await until(`!!document.querySelector('.game-details-setup pre') && JSON.parse(document.querySelector('.game-details-setup pre').textContent).contestId === ${contestId}`);
+  await until(`document.querySelector('.game-details')?.dataset.contestId === '${contestId}'`);
+}
+async function verifyPlayers(players) {
+  const actual = await evaluate(`Array.from(document.querySelectorAll('.game-box-score-table tbody tr'), row => ({
+    id: Number(row.dataset.playerId), name: row.querySelector('th').textContent,
+    stats: Array.from(row.querySelectorAll('td'), cell => cell.textContent)
+  }))`);
+  assert.deepEqual(actual, players.map((player) => ({ id: player.playerId, name: player.playerName,
+    stats: [player.minutes, player.points, player.totalRebounds, player.assists, player.steals, player.blocks, player.turnovers,
+      `${player.fieldGoalsMade}/${player.fieldGoalsAttempted}`, player.efficiencyIndex].map(String),
+  })));
+}
+const screenshotDirectory = process.env.GAME_DETAILS_SCREENSHOTS;
+async function screenshot(name) {
+  if (!screenshotDirectory) return;
+  mkdirSync(screenshotDirectory, { recursive: true });
+  const shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
+  writeFileSync(`${screenshotDirectory}/${name}.png`, Buffer.from(shot.data, "base64"));
 }
 async function verifySelection(date, team) {
   await scheduleReady();
@@ -90,6 +118,7 @@ async function verifySelection(date, team) {
 try {
   await send("Runtime.enable");
   await send("Page.enable");
+  await send("Emulation.setDeviceMetricsOverride", { width: 1200, height: 850, deviceScaleFactor: 1, mobile: false });
   await send("Emulation.setTimezoneOverride", { timezoneId: "America/Los_Angeles" });
   await send("Fetch.enable", { patterns: [{ urlPattern: "*/api/games*", requestStage: "Request" }] });
 
@@ -103,9 +132,31 @@ try {
     assert.ok(await evaluate(`document.querySelector('[data-game-id="${game.contestId}"]').getAttribute('href').startsWith('/games/${game.contestId}?')`));
     await click(`[data-game-id="${game.contestId}"]`);
     await detailsReady(game.contestId);
-    const expected = parseGameDetailsResponse(await (await fetch(`${appUrl}/api/games/${game.contestId}`)).json(), game.contestId);
-    assert.deepEqual(await evaluate("JSON.parse(document.querySelector('.game-details-setup pre').textContent)"), expected);
-    await click(".game-details-setup > a");
+    const expected = await (await fetch(`${appUrl}/api/games/${game.contestId}`)).json();
+    assert.equal(await evaluate("document.querySelector('.game-overview h2').textContent"), `${expected.firstTeamName} versus ${expected.secondTeamName}`);
+    if (expected.gameStatus === "completed") {
+      const first = expected.firstTeam?.totals, second = expected.secondTeam?.totals;
+      for (const [key, firstValue, secondValue] of [
+        ["field_goal_percentage", first?.field_goal_percentage, second?.field_goal_percentage],
+        ["rebounds", first ? first.offensive_rebounds + first.defensive_rebounds : null, second ? second.offensive_rebounds + second.defensive_rebounds : null],
+        ["assists", first?.assists, second?.assists], ["steals", first?.steals, second?.steals], ["turnovers", first?.turnovers, second?.turnovers],
+      ]) {
+        const format = (value) => value == null ? "—" : `${value}${key.endsWith("percentage") ? "%" : ""}`;
+        assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('[data-stat="${key}"] .game-comparison-values > span'), el => el.textContent).filter((_, i) => i !== 1)`), [format(firstValue), format(secondValue)]);
+      }
+      const players = expected.playersByTeam.flatMap((group) => group.players);
+      const buttons = await evaluate("document.querySelectorAll('.game-roster-selector button').length");
+      const seen = [];
+      for (let index = 0; index < buttons; index++) {
+        await click(`.game-roster-selector button:nth-child(${index + 1})`);
+        const ids = await evaluate("Array.from(document.querySelectorAll('.game-box-score-table tbody tr'), row => Number(row.dataset.playerId))");
+        seen.push(...ids);
+        await verifyPlayers(ids.map((id) => players.find((player) => player.playerId === id)));
+      }
+      assert.deepEqual(seen.sort((a, b) => a - b), players.map((player) => player.playerId).sort((a, b) => a - b));
+      if (game.contestId === schedule[0].contestId) await screenshot("live-desktop");
+    }
+    await click(".game-details-close");
     await verifySelection(date, null);
   }
 
@@ -119,9 +170,9 @@ try {
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   await detailsReady(18328);
-  assert.ok(await evaluate("document.querySelector('.game-details-setup').textContent.includes('Team statistics are unavailable')"));
-  assert.ok(await evaluate("document.querySelector('.game-details-setup').textContent.includes('Final score unavailable')"));
-  await click(".game-details-setup > a");
+  assert.ok(await evaluate("document.querySelector('.game-details').textContent.includes('Team statistics are unavailable')"));
+  assert.ok(await evaluate("document.querySelector('.game-details').textContent.includes('Final score unavailable')"));
+  await click(".game-details-close");
   await verifySelection(selected, "4851");
   await click('[data-game-id="18329"]');
   await detailsReady(18329);
@@ -131,16 +182,39 @@ try {
   // Direct links, refresh and Serbia's calendar date across a UTC day boundary.
   await navigate("/games/18329");
   await detailsReady(18329);
-  assert.equal(await evaluate("document.querySelector('.game-details-setup > a').getAttribute('href')"), "/games?date=2026-12-17");
+  assert.equal(await evaluate("document.querySelector('.game-details-close').getAttribute('href')"), "/games?date=2026-12-17");
   await send("Page.reload");
   await detailsReady(18329);
   await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 640, deviceScaleFactor: 1, mobile: true });
-  await click(".game-details-setup summary");
   assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"));
+
+  mode = "statistics";
+  await navigate("/games/18328");
+  await detailsReady(18328);
+  assert.equal(await evaluate("document.querySelector('.game-overview-score').textContent"), "89–81");
+  assert.ok(await evaluate("document.querySelector('.game-periods thead').textContent.includes('OT')"));
+  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.game-roster-selector button'), button => button.textContent)"), ["Fixture home", "Fixture away 1"]);
+  await verifyPlayers(statistics.playersByTeam[1].players);
+  assert.ok(await evaluate("document.querySelector('.game-comparison').getBoundingClientRect().bottom < document.querySelector('.game-box-score').getBoundingClientRect().top"));
+  await screenshot("fixture-mobile-overview");
+  // Keyboard activation switches the single table, including zeroes and signed efficiency.
+  await evaluate("document.querySelector('.game-roster-selector button:nth-child(2)').focus()");
+  assert.equal(await evaluate("document.activeElement === document.querySelector('.game-roster-selector button:nth-child(2)')"), true);
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", text: "\r", unmodifiedText: "\r", windowsVirtualKeyCode: 13 });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await until("document.querySelector('.game-roster-selector button:nth-child(2)')?.getAttribute('aria-pressed') === 'true'");
+  await verifyPlayers(statistics.playersByTeam[0].players);
+  assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth && document.querySelector('.game-box-score-region').scrollWidth > document.querySelector('.game-box-score-region').clientWidth"));
+  await evaluate("document.querySelector('.game-box-score-region').scrollLeft = document.querySelector('.game-box-score-region').scrollWidth");
+  assert.ok(await evaluate("document.querySelector('[data-player-stat=efficiencyIndex]').getBoundingClientRect().right <= document.querySelector('.game-box-score-region').getBoundingClientRect().right + 1"));
+  await screenshot("fixture-mobile");
+  await send("Emulation.setDeviceMetricsOverride", { width: 1200, height: 850, deviceScaleFactor: 1, mobile: false });
+  assert.ok(await evaluate("document.querySelector('.game-comparison').getBoundingClientRect().right < document.querySelector('.game-box-score').getBoundingClientRect().left"));
+  await screenshot("fixture-desktop");
 
   mode = "hold";
   await navigate("/games/18328");
-  await until("document.querySelector('.game-details-setup')?.textContent.includes('Loading game')");
+  await until("document.querySelector('.game-details')?.textContent.includes('Loading game')");
   for (let attempt = 0; !held && attempt < 200; attempt++) await new Promise((resolve) => setTimeout(resolve, 50));
   assert.ok(held);
   await fulfill(held, fixture[0]);
@@ -152,21 +226,21 @@ try {
     await navigate("/games/18328?date=2026-12-15&team=4851");
     const message = state === "not-found" ? "Game not found" : state === "upcoming" ? "Statistics will be available after the game"
       : state === "postponed" ? "This game has been postponed" : "Couldn’t load the game";
-    await until(`document.querySelector('.game-details-setup')?.textContent.includes(${JSON.stringify(message)})`);
-    assert.equal(await evaluate("document.querySelector('.game-details-setup > a').getAttribute('href')"), "/games?date=2026-12-15&team=4851");
+    await until(`document.querySelector('.game-details')?.textContent.includes(${JSON.stringify(message)})`);
+    assert.equal(await evaluate("document.querySelector('.game-details-close').getAttribute('href')"), "/games?date=2026-12-15&team=4851");
     if (["error", "mismatched"].includes(state)) {
       mode = "fixture";
-      await click(".game-details-setup button");
+      await click(".game-details-retry");
       await detailsReady(18328);
     }
   }
   const requestsBeforeInvalid = requested.length;
   await navigate("/games/2147483648");
-  await until("document.querySelector('.game-details-setup')?.textContent.includes('Invalid game ID')");
+  await until("document.querySelector('.game-details')?.textContent.includes('Invalid game ID')");
   assert.equal(requested.length, requestsBeforeInvalid);
   assert.ok(requested.includes(18328) && requested.includes(18329));
   assert.deepEqual(errors, []);
-  console.log("Passed: two live game payloads, distinct cards, keyboard activation, date/team restoration, browser Back, direct links, refresh, mobile overflow, loading, retry, mismatched data, 404, upcoming, postponed, missing statistics and invalid IDs.");
+  console.log("Passed: live team comparisons and every rendered player statistic, matchup scores, quarters/overtime, roster order and keyboard switching, zeroes/negative efficiency, desktop/mobile layout, schedule navigation, loading/retry, 404, upcoming/postponed, missing statistics and invalid IDs.");
 } finally {
   await send("Fetch.disable").catch(() => {});
   ws.close();

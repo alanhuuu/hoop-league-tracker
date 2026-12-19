@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Shield } from "lucide-react";
 import { finalScores, formatTipoff, teamLogoPath, type ScheduleGame } from "@/lib/games";
 
-function TeamLogo({ teamId }: { teamId: number }) {
+export function TeamLogo({ teamId }: { teamId: number }) {
   const [failed, setFailed] = useState(false);
   return <span className="game-team-logo">
     {failed ? <Shield size={32} aria-label="Team logo unavailable" role="img" />

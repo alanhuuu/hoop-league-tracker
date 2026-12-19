@@ -141,12 +141,22 @@ and carried onto game links, so browser Back and Back to schedule restore them.
 Direct game links return to the game's date when it is available. Invalid date
 and team query values are ignored.
 
-The game page currently provides navigation and data-loading setup only. It
-fetches the existing `GET /api/games/{id}` endpoint, checks the returned contest
-ID, and shows a minimal game summary plus a collapsible retrieved-data preview
-for verification. Loading, invalid ID, not found, retryable error, upcoming,
-postponed and unavailable statistics states are handled. Team comparison charts,
-tabs and player box score tables are deferred to the statistics UI task.
+The game page fetches `GET /api/games/{id}` and checks the returned contest ID.
+Its matchup overview shows team logos, final score or game status, the date and
+tip-off in Serbia, and available quarter scores with a combined OT column.
+Scores use the stored schedule first and fall back to complete team box-score
+scores for completed games. DScore comparisons show field goal percentage,
+rebounds, assists, steals and turnovers with blue home and green away bars.
+The KSS player box score switches rosters above one table showing MIN, PTS, REB,
+AST, STL, BLK, TO, FG made/attempted and EFF. Minutes retain the source's whole
+minutes. Missing statistics show dashes, while zeroes and negative efficiency
+remain visible. Roster matching uses full reported names with normalized Serbian
+accents; unmatched groups remain selectable without guessing a team side.
+Team comparisons and player statistics sit side by side on desktop and stack on
+small screens, with horizontal scrolling confined to the tables. The close
+button returns to the selected schedule. Loading, invalid ID, not found,
+retryable error, upcoming, postponed and unavailable statistics states are handled.
+Transfer support remains [deferred](docs/data-sources.md#deferred-player-transfers-and-historical-team-attribution).
 
 With the app and Chrome running with `--remote-debugging-port=9333`, run the
 browser checks from `apps/web`:
@@ -162,6 +172,9 @@ calendar and week navigation, team filtering, keyboard date selection, loading,
 retry, missing-data states and responsive layouts. Screenshots and results are
 saved under `/private/tmp/courtside-games/browser` by default. Override
 `GAMES_APP_URL`, `GAMES_BROWSER_URL` or `GAMES_OUTPUT` as needed.
+The game details check also compares rendered team and player statistics with
+the live endpoint and checks roster switching, overtime and mobile table scrolling.
+Set `GAME_DETAILS_SCREENSHOTS` to a directory to save its screenshots.
 
 #### Players leaderboard and drawer
 
