@@ -169,7 +169,7 @@ function PlayerProfile({ player, active, seasonLabel, closeButton, navigation }:
         }}>{label}</button>)}
       </div>
       <div ref={body} id={`${tabId}-panel`} className="player-drawer-body" tabIndex={0} role="tabpanel" aria-labelledby={`${tabId}-${tab}`} aria-busy={loading}>
-        {loading && <p className="player-drawer-note" role="status">{tab === "overview" ? "Loading season statistics…" : "Loading game history…"}</p>}
+        {loading && <p className={tab === "overview" ? "sr-only" : "player-drawer-note"} role="status">{tab === "overview" ? "Loading season statistics…" : "Loading game history…"}</p>}
         {currentLoad?.status === "error" && <div className="player-drawer-state">
           <p role="alert">{currentLoad.notFound ? "This player’s season statistics are no longer available." : `Couldn’t load ${tab === "overview" ? "season statistics" : "game history"}. Please try again.`}</p>
           <button type="button" className="player-drawer-retry" onClick={() => {
@@ -177,21 +177,22 @@ function PlayerProfile({ player, active, seasonLabel, closeButton, navigation }:
             setAttempt((value) => value + 1);
           }}>Try again</button>
         </div>}
-        {currentLoad?.status === "ready" && (tab === "overview"
-          ? <SeasonStatistics player={currentLoad.player} seasonLabel={seasonLabel} mode={mode} />
-          : <PlayerGameLog key={player.playerId} games={currentLoad.player.games} seasonLabel={seasonLabel} />)}
+        {tab === "overview" && currentLoad?.status !== "error" && <SeasonStatistics
+          stats={currentLoad?.status === "ready" ? currentLoad.player[mode] : mode === "averages" ? player.averages : null}
+          loading={loading} seasonLabel={seasonLabel} mode={mode}
+        />}
+        {tab === "games" && currentLoad?.status === "ready" && <PlayerGameLog key={player.playerId} games={currentLoad.player.games} seasonLabel={seasonLabel} />}
       </div>
     </>
   );
 }
 
-function SeasonStatistics({ player, seasonLabel, mode }: { player: PlayerSeasonDetails; seasonLabel: string; mode: SeasonStatMode }) {
-  const stats = player[mode];
+function SeasonStatistics({ stats, loading, seasonLabel, mode }: { stats: SeasonStats; loading: boolean; seasonLabel: string; mode: SeasonStatMode }) {
   const noStats = !stats || Object.values(stats).every((value) => value == null);
   return (
     <>
-      <p className="sr-only" role="status">{mode === "averages" ? "Season averages" : "Season totals"}</p>
-      {noStats && <p className="player-drawer-empty" role="status">{mode === "averages" ? "Season averages are unavailable." : "Season totals are unavailable."}</p>}
+      {!loading && <p className="sr-only" role="status">{mode === "averages" ? "Season averages" : "Season totals"}</p>}
+      {!loading && noStats && <p className="player-drawer-empty" role="status">{mode === "averages" ? "Season averages are unavailable." : "Season totals are unavailable."}</p>}
       <div className="player-drawer-stat-layout">
         <LiquiGlass className="player-drawer-overview" contentClassName="player-drawer-overview-content" material="auto" radius={8} corner="round" frost={0.25} blur={1} refraction={20} bezel={6} specular={0.3} edgeShade={0.08} role="region" aria-label="Season overview">
           <h3 className="player-drawer-section-title">Season overview</h3>

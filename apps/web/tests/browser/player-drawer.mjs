@@ -163,7 +163,7 @@ async function open(selector = "tbody tr:first-child .leaderboard-player-button"
     const rows = [...document.querySelectorAll('.leaderboard-table-region tbody tr')], index = rows.findIndex(row => row.hasAttribute('data-selected'));
     return document.querySelector('[aria-label="Previous player"]').getAttribute('aria-disabled') === String(index === 0) && document.querySelector('[aria-label="Next player"]').getAttribute('aria-disabled') === String(index === rows.length - 1);
   })()`), true, "Navigation boundaries follow the visible leaderboard");
-  if (waitForStats) await until(`!!document.querySelector('.player-drawer-featured')`);
+  if (waitForStats) await until(`document.querySelector('.player-drawer-body').getAttribute('aria-busy') === 'false' && !!document.querySelector('.player-drawer-featured')`);
 }
 
 async function switchMode(mode) {
@@ -183,6 +183,7 @@ async function switchMode(mode) {
 }
 
 async function assertSeason(details, mode) {
+  await until(`document.querySelector('.player-drawer-body').getAttribute('aria-busy') === 'false'`);
   assert.equal(await evaluate(`document.querySelector('.player-drawer-title').textContent`), details.playerName);
   assert.equal(await evaluate(`document.querySelector('.player-drawer-team').textContent`), details.teamName || "Team unavailable");
   assert.match(await evaluate(`document.querySelector('.player-drawer-description').textContent`), new RegExp(`${details.gamesPlayed} games? played`));
@@ -490,9 +491,12 @@ try {
   await switchMode("totals");
   detailMode = "hold";
   heldDetail = null;
+  await evaluate(`void (window.currentOverview = document.querySelector('.player-drawer-overview'))`);
   await click('[aria-label="Next player"]');
   await until(`document.querySelector('.player-drawer-title').textContent === 'Player 02' && document.querySelector('.player-drawer-body').getAttribute('aria-busy') === 'true'`);
-  assert.equal(await evaluate(`document.querySelectorAll('.player-drawer [data-stat]').length`), 0, "A new player never displays the previous player's statistics");
+  assert.equal(await evaluate(`document.querySelector('.player-drawer-overview') === window.currentOverview`), true, "Navigation retains the statistics panel while loading");
+  assert.equal(await evaluate(`document.querySelectorAll('.player-drawer [data-stat]').length`), 26, "The statistics layout stays mounted while loading");
+  assert.equal(await evaluate(`[...document.querySelectorAll('.player-drawer [data-stat]')].every(cell => cell.textContent === '—')`), true, "Pending totals never display the previous player's statistics");
   assert.ok(heldDetail);
   detailMode = "ready";
   await click('[aria-label="Next player"]');
@@ -501,6 +505,7 @@ try {
     if (!/Invalid InterceptionId|Invalid state/.test(error.message)) throw error;
   });
   await assertSeason(seasonFixture(3), "totals");
+  assert.equal(await evaluate(`document.querySelector('.player-drawer-overview') === window.currentOverview`), true, "Receiving the next player's statistics updates the existing glass panel");
   detailMode = "error";
   await click('[aria-label="Next player"]');
   await until(`!!document.querySelector('.player-drawer-body [role="alert"]')`);
