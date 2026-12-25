@@ -17,7 +17,8 @@ The initial schema targets a fresh database. Performance keys use DScore contest
 IDs, with player name and schedule team ID/name retained per game. No legacy KSS
 performance migration, force-refresh option or live polling is included. Game
 refresh retries a final missing either team's player rows, and commits team and
-player box scores together. A validated roster replaces the game's rows.
+player box scores together. Validated performances are upserted per player/game;
+unchanged rows and players omitted from a response are retained.
 
 ## Deferred: player transfers and historical team attribution
 

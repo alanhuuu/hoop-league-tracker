@@ -476,9 +476,9 @@ connections. The valid schedule records commit as one batch; a write failure
 rolls back that batch and raises `IngestionWorkflowError`. Each game's team and
 player box scores commit together. Each KSS season summary commits independently.
 A box-score or player write failure rolls back that item, reports its ID and error, and lets later items continue. Successes are recorded only after
-commit. Failed fetches retain existing data. A complete validated game roster
-replaces that game's player rows, including removing omitted players. Empty fetch
-results perform no writes.
+commit. Failed fetches retain existing data. Each validated player performance is
+inserted or updated in place; unchanged rows and omitted players stay untouched.
+Empty fetch results perform no writes.
 
 The operations can run independently. `refresh_game_stats` accepts previously
 obtained `Game` objects and does not fetch or update the schedule. Only completed
@@ -655,8 +655,10 @@ with connect() as conn:
 ```
 
 `save_player_game_stats` uses the stored contest's league, season and schedule
-team IDs, then replaces that game's performance rows with both validated DScore
-rosters. Player IDs must be unique across the game; missing/empty rosters and
+team IDs, then upserts the performances from both validated DScore rosters.
+The key is `(player_id, league_id, season, contest_id)`. New rows are inserted,
+changed rows are updated, and identical rows are not rewritten. Players omitted
+from a response are retained. Player IDs must be unique across the game; missing/empty rosters and
 invalid statistics fail validation. Zero-minute rows and negative efficiency
 are retained. Team JSONB excludes these player rows. The caller owns the shared
 transaction so a failed player insert also rolls back team statistics.

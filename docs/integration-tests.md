@@ -26,7 +26,8 @@ The table below maps the persistence acceptance cases to regression tests.
 | KSS season | Preserve valid zeros and negative efficiency | `test_zero_values_replace_existing_statistics` | Season persistence |
 | KSS season | Keep different seasons independent | `test_composite_key_keeps_player_and_competition_rows_separate` (season parameter; different statistics in each season) | Season persistence |
 | DScore players | Insert and repeat complete rosters | `test_complete_snapshot_repeats_without_duplicates_and_preserves_all_stats` | [Player game persistence](../ingestion/tests/test_player_game_persistence_integration.py) |
-| DScore players | Replace corrected rosters without affecting other games | `test_corrections_replace_removed_players_and_keep_other_games` | Player game persistence |
+| DScore players | Update only the changed performance and retain omitted players | `test_correction_updates_only_changed_player_and_preserves_omitted_players` | Player game persistence |
+| DScore players | Insert a new player without rewriting existing rows | `test_new_player_is_inserted_without_rewriting_existing_performances` | Player game persistence |
 | DScore players | Preserve zero-minute rows, signed efficiency and historical membership | `test_zero_minutes_signed_efficiency_and_game_membership_are_preserved` | Player game persistence |
 | DScore players | Use contest IDs even without a KSS reference | `test_contest_identity_is_independent_of_kss_reference` | Player game persistence |
 | DScore players | Retry missing performances on either side | `test_missing_players_on_either_side_trigger_retry` | Player game persistence |

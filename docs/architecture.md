@@ -25,8 +25,9 @@ One `player_game_stats` table serves the game card and player game history. It i
 keyed by player, competition season and DScore contest ID, and stores the source
 player name and schedule team ID/name represented in that game. It has no
 dependency on a KSS season row. KSS game references remain on the schedule.
-A validated DScore roster replaces that game's rows atomically, including
-removing rows omitted by a correction. Players are excluded from team JSONB.
+Validated DScore performances are upserted by player, competition season and
+contest ID. New rows are inserted and changed rows are updated in place;
+unchanged or omitted rows stay untouched. Players are excluded from team JSONB.
 
 This source switch updates the initial schema for a fresh database. It does not
 migrate existing KSS performance rows or provide a force-refresh mode. Live

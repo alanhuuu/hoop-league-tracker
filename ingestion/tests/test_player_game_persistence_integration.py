@@ -38,7 +38,13 @@ def game(box):
 
 
 def rows(conn):
-    return conn.cursor(row_factory=dict_row).execute("SELECT * FROM player_game_stats ORDER BY player_id").fetchall()
+    return conn.cursor(row_factory=dict_row).execute("SELECT * FROM player_game_stats ORDER BY player_id, contest_id").fetchall()
+
+
+def row_versions(conn):
+    return {(player_id, contest_id): version for player_id, contest_id, version in conn.execute(
+        "SELECT player_id, contest_id, ctid::text FROM player_game_stats"
+    )}
 
 
 def save(conn, box):
@@ -50,8 +56,10 @@ def test_complete_snapshot_repeats_without_duplicates_and_preserves_all_stats(co
     upsert_schedule(conn, [game], league_id=290, season="2026-27")
     save(conn, box)
     before = rows(conn)
+    versions = row_versions(conn)
     save(conn, box)
     assert rows(conn) == before
+    assert row_versions(conn) == versions, "Identical responses must not rewrite existing rows"
     assert len(before) == 24
     for side, team in (("first", box.first_team), ("second", box.second_team)):
         for player in team.players:
@@ -76,21 +84,46 @@ def test_missing_players_on_either_side_trigger_retry(conn, box, game):
     assert get_unsynced_game_ids(conn, [game.id]) == set()
 
 
-def test_corrections_replace_removed_players_and_keep_other_games(conn, box, game):
+def test_correction_updates_only_changed_player_and_preserves_omitted_players(conn, box, game):
     other = game.model_copy(update={"id": 99999})
     upsert_schedule(conn, [game, other], league_id=290, season="2026-27")
     save(conn, box)
     save(conn, box.model_copy(update={"contest_id": other.id}))
+    before = rows(conn)
+    versions = row_versions(conn)
     changed = box.model_copy(deep=True)
-    removed = changed.first_team.players.pop()
+    omitted = changed.first_team.players.pop(next(i for i, p in enumerate(changed.first_team.players) if p.points == 0))
     changed.first_team.players[0].player_name = "Željko's player; DROP TABLE games; --"
     changed.first_team.players[0].assists += 1
     save(conn, changed)
     all_rows = rows(conn)
-    assert len(all_rows) == 47
-    assert not any(r["player_id"] == removed.player_id and r["contest_id"] == game.id for r in all_rows)
-    assert len([r for r in all_rows if r["contest_id"] == other.id]) == 24
-    assert next(r for r in all_rows if r["contest_id"] == game.id and r["player_id"] == changed.first_team.players[0].player_id)["player_name"] == changed.first_team.players[0].player_name
+    corrected_id = changed.first_team.players[0].player_id
+    assert len(all_rows) == 48
+    for old, current in zip(before, all_rows, strict=True):
+        if old["player_id"] == corrected_id and old["contest_id"] == game.id:
+            assert current == {**old, "player_name": changed.first_team.players[0].player_name, "assists": old["assists"] + 1}
+        else:
+            assert current == old
+    assert any(r["player_id"] == omitted.player_id and r["contest_id"] == game.id for r in all_rows)
+    assert {key for key, version in row_versions(conn).items() if versions[key] != version} == {(corrected_id, game.id)}
+
+
+def test_new_player_is_inserted_without_rewriting_existing_performances(conn, box, game):
+    upsert_schedule(conn, [game], league_id=290, season="2026-27")
+    save(conn, box)
+    versions = row_versions(conn)
+    changed = box.model_copy(deep=True)
+    new_player = box.first_team.players[0].model_copy(update={
+        field: 0 for field in type(box.first_team.players[0]).model_fields if field not in ("player_id", "player_name")
+    })
+    new_player.player_id, new_player.player_name = 999999, "New player"
+    changed.first_team.players.append(new_player)
+    changed = type(box).model_validate(changed.model_dump())
+    save(conn, changed)
+    assert len(rows(conn)) == 25
+    assert next(r for r in rows(conn) if r["player_id"] == new_player.player_id)["player_name"] == "New player"
+    current = row_versions(conn)
+    assert all(current[key] == version for key, version in versions.items())
 
 
 def test_zero_minutes_signed_efficiency_and_game_membership_are_preserved(conn, box, game):
