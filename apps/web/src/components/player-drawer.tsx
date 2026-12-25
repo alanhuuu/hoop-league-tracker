@@ -69,9 +69,9 @@ export function PlayerDrawer({ id, open, player, seasonLabel, returnFocusRef, on
 }
 
 type DetailLoadState = { playerId: number } & (
-  | { status: "loading" }
+  | { status: "loading"; player?: PlayerSeasonDetails; position?: number }
   | { status: "error"; notFound: boolean }
-  | { status: "ready"; player: PlayerSeasonDetails });
+  | { status: "ready"; player: PlayerSeasonDetails; position: number });
 
 function PlayerProfile({ player, active, seasonLabel, closeButton, navigation }: {
   player: LeaderboardPlayer;
@@ -105,7 +105,11 @@ function PlayerProfile({ player, active, seasonLabel, closeButton, navigation }:
   useEffect(() => {
     if (!active) return;
     const controller = new AbortController();
-    setLoad({ status: "loading", playerId: player.playerId });
+    setLoad((current) => ({
+      status: "loading", playerId: player.playerId,
+      player: current.status === "error" ? undefined : current.player,
+      position: current.status === "error" ? undefined : current.position,
+    }));
     if (body.current) body.current.scrollTop = 0;
     async function loadSeason() {
       try {
@@ -115,7 +119,7 @@ function PlayerProfile({ player, active, seasonLabel, closeButton, navigation }:
           return;
         }
         const details = parsePlayerSeasonResponse(await response.json(), player.playerId);
-        if (!controller.signal.aborted) setLoad({ status: "ready", player: details, playerId: player.playerId });
+        if (!controller.signal.aborted) setLoad({ status: "ready", player: details, playerId: player.playerId, position: navigation.position });
       } catch {
         if (!controller.signal.aborted) setLoad({ status: "error", notFound: false, playerId: player.playerId });
       }
@@ -126,7 +130,9 @@ function PlayerProfile({ player, active, seasonLabel, closeButton, navigation }:
 
   const currentLoad = load.playerId === player.playerId ? load : null;
   const loading = !currentLoad || currentLoad.status === "loading";
-  const identity = currentLoad?.status === "ready" ? currentLoad.player : player;
+  const snapshot = load.status === "error" ? undefined : load.player;
+  const identity = snapshot ?? player;
+  const position = loading && load.status !== "error" ? load.position ?? navigation.position : navigation.position;
   return (
     <>
       <header className="player-drawer-header">
@@ -144,7 +150,7 @@ function PlayerProfile({ player, active, seasonLabel, closeButton, navigation }:
             <button type="button" aria-label="Previous player" aria-disabled={!active || !navigation.previous} title={navigation.previous ? `Previous: ${navigation.previous.playerName}` : "First player in this leaderboard"} onClick={() => {
               if (active && navigation.previous) navigation.onMove(-1);
             }}><ChevronLeft size={16} aria-hidden="true" /></button>
-            <span className="player-drawer-position" style={{ width: `${String(navigation.total).length * 2 + 4}ch` }} role="status" aria-live="polite" aria-atomic="true"><span className="sr-only">{identity.playerName}, player </span>{navigation.position} of {navigation.total}</span>
+            <span className="player-drawer-position" style={{ width: `${String(navigation.total).length * 2 + 4}ch` }} role="status" aria-live="polite" aria-atomic="true"><span className="sr-only">{identity.playerName}, player </span>{position} of {navigation.total}</span>
             <button type="button" aria-label="Next player" aria-disabled={!active || !navigation.next} title={navigation.next ? `Next: ${navigation.next.playerName}` : "Last player in this leaderboard"} onClick={() => {
               if (active && navigation.next) navigation.onMove(1);
             }}><ChevronRight size={16} aria-hidden="true" /></button>
@@ -169,7 +175,7 @@ function PlayerProfile({ player, active, seasonLabel, closeButton, navigation }:
         }}>{label}</button>)}
       </div>
       <div ref={body} id={`${tabId}-panel`} className="player-drawer-body" tabIndex={0} role="tabpanel" aria-labelledby={`${tabId}-${tab}`} aria-busy={loading}>
-        {loading && <p className={tab === "overview" ? "sr-only" : "player-drawer-note"} role="status">{tab === "overview" ? "Loading season statistics…" : "Loading game history…"}</p>}
+        {loading && <p className={tab === "overview" || snapshot ? "sr-only" : "player-drawer-note"} role="status">{tab === "overview" ? "Loading season statistics" : "Loading game history"} for {player.playerName}…</p>}
         {currentLoad?.status === "error" && <div className="player-drawer-state">
           <p role="alert">{currentLoad.notFound ? "This player’s season statistics are no longer available." : `Couldn’t load ${tab === "overview" ? "season statistics" : "game history"}. Please try again.`}</p>
           <button type="button" className="player-drawer-retry" onClick={() => {
@@ -178,10 +184,10 @@ function PlayerProfile({ player, active, seasonLabel, closeButton, navigation }:
           }}>Try again</button>
         </div>}
         {tab === "overview" && currentLoad?.status !== "error" && <SeasonStatistics
-          stats={currentLoad?.status === "ready" ? currentLoad.player[mode] : mode === "averages" ? player.averages : null}
+          stats={snapshot ? snapshot[mode] : mode === "averages" ? player.averages : null}
           loading={loading} seasonLabel={seasonLabel} mode={mode}
         />}
-        {tab === "games" && currentLoad?.status === "ready" && <PlayerGameLog key={player.playerId} games={currentLoad.player.games} seasonLabel={seasonLabel} />}
+        {tab === "games" && snapshot && <PlayerGameLog key={snapshot.playerId} games={snapshot.games} seasonLabel={seasonLabel} />}
       </div>
     </>
   );

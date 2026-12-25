@@ -492,11 +492,14 @@ try {
   detailMode = "hold";
   heldDetail = null;
   await evaluate(`void (window.currentOverview = document.querySelector('.player-drawer-overview'))`);
+  const displayedSeason = `JSON.stringify({name: document.querySelector('.player-drawer-title').textContent, position: document.querySelector('.player-drawer-position').textContent, values: [...document.querySelectorAll('.player-drawer [data-stat]')].map(cell => cell.textContent)})`;
+  const seasonBeforeNavigation = await evaluate(displayedSeason);
   await click('[aria-label="Next player"]');
-  await until(`document.querySelector('.player-drawer-title').textContent === 'Player 02' && document.querySelector('.player-drawer-body').getAttribute('aria-busy') === 'true'`);
+  await until(`document.querySelector('.player-drawer-body').getAttribute('aria-busy') === 'true'`);
   assert.equal(await evaluate(`document.querySelector('.player-drawer-overview') === window.currentOverview`), true, "Navigation retains the statistics panel while loading");
   assert.equal(await evaluate(`document.querySelectorAll('.player-drawer [data-stat]').length`), 26, "The statistics layout stays mounted while loading");
-  assert.equal(await evaluate(`[...document.querySelectorAll('.player-drawer [data-stat]')].every(cell => cell.textContent === '—')`), true, "Pending totals never display the previous player's statistics");
+  assert.equal(await evaluate(displayedSeason), seasonBeforeNavigation, "Name, position and numbers stay together until the next player is ready");
+  assert.match(await evaluate(`document.querySelector('.player-drawer-body [role="status"]').textContent`), /Player 02/);
   assert.ok(heldDetail);
   detailMode = "ready";
   await click('[aria-label="Next player"]');
@@ -583,9 +586,12 @@ try {
 
   detailMode = "hold";
   heldDetail = null;
+  await evaluate(`void (window.currentGameLog = document.querySelector('.player-game-log'))`);
   await click('[aria-label="Next player"]');
-  await until(`document.querySelector('.player-drawer-title').textContent === 'Player 02' && document.querySelector('.player-drawer-body').getAttribute('aria-busy') === 'true'`);
-  assert.equal(await evaluate(`document.querySelectorAll('.player-game-table').length`), 0, "Switching players immediately clears previous history");
+  await until(`document.querySelector('.player-drawer-body').getAttribute('aria-busy') === 'true'`);
+  assert.equal(await evaluate(`document.querySelector('.player-drawer-title').textContent`), "Player 01", "The displayed name stays with its game history while loading");
+  assert.equal(await evaluate(`document.querySelector('.player-game-log') === window.currentGameLog`), true, "Loading the next player preserves the current game log");
+  await assertGames(seasonFixture(1));
   assert.match(await evaluate(`document.querySelector('.player-drawer-body').textContent`), /Loading game history/);
   detailMode = "ready";
   await click('[aria-label="Next player"]');
