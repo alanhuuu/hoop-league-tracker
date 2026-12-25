@@ -131,8 +131,8 @@ export function SelectContent({
         <BaseSelect.Popup
           className={cn(
             'min-w-[var(--anchor-width)] [transform-origin:var(--transform-origin)]',
-            'transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.2,1.1,0.3,1)] focus:outline-none',
-            'data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0',
+            'transition-transform duration-150 ease-[cubic-bezier(0.2,1.1,0.3,1)] focus:outline-none',
+            'data-[starting-style]:scale-95 data-[ending-style]:transition-none',
             className,
           )}
           // The list scrolls, so the content wrapper has to clip to the same
