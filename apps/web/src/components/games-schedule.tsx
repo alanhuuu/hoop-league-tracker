@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/liqui/button";
 import { controlGlass } from "@/components/ui/liqui/material";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/liqui/select";
 import { GameMatchupCard, GameMatchupSkeleton } from "@/components/game-matchup-card";
+import { GameOverlay } from "@/components/game-overlay";
 import { addDays, formatCalendarDate, formatWeek, gamesInWeek, monthDays, moveMonth, parseGamesResponse, scheduleDate, weekStart, type ScheduleGame } from "@/lib/games";
-import { calendarDayValue, contestIdValue, scheduleHref, scheduleQuery } from "@/lib/game-navigation";
+import { calendarDayValue, contestIdValue, scheduleHref } from "@/lib/game-navigation";
 
 type LoadState = { status: "loading" } | { status: "error" } | { status: "ready"; games: ScheduleGame[] };
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -25,6 +26,10 @@ export function GamesSchedule({ initialToday }: { initialToday: string }) {
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [dateNavigation, setDateNavigation] = useState(0);
+  const [selectedGame, setSelectedGame] = useState<ScheduleGame | null>(null);
+  const [gameOpen, setGameOpen] = useState(false);
+  const gameTrigger = useRef<HTMLButtonElement>(null);
+  const gameDialogId = useId();
   const list = useRef<HTMLDivElement>(null);
   const calendar = useRef<HTMLElement>(null);
   const calendarId = useId();
@@ -181,11 +186,15 @@ export function GamesSchedule({ initialToday }: { initialToday: string }) {
           : !count ? <div className="schedule-state" role="status"><CalendarDays size={28} aria-hidden="true" /><p>No games scheduled {team ? "for this team " : ""}this week.</p><p className="schedule-state-hint">Choose another week{team ? " or view all teams" : " using the calendar"}.</p>{team && <Button glass={controlGlass} onClick={() => selectTeam("")}>View all teams</Button>}</div>
           : weekDays.filter((day) => grouped.has(day) || day === selected).map((day) => <section className="schedule-day" data-schedule-date={day} key={day} aria-labelledby={`schedule-day-${day}`}>
             <h3 id={`schedule-day-${day}`}><time dateTime={day}>{formatCalendarDate(day, { weekday: "short", day: "numeric", month: "long", year: "numeric" })}</time>{day === today && <span className="schedule-today-badge">Today</span>}</h3>
-            {grouped.has(day) ? <div className="schedule-card-grid">{grouped.get(day)!.map((game) => <GameMatchupCard key={game.contestId} game={game} href={`/games/${game.contestId}?${scheduleQuery(selected, team)}`} />)}</div>
+            {grouped.has(day) ? <div className="schedule-card-grid">{grouped.get(day)!.map((game) => <GameMatchupCard key={game.contestId} game={game}
+              expanded={gameOpen && selectedGame?.contestId === game.contestId} dialogId={selectedGame?.contestId === game.contestId ? gameDialogId : undefined}
+              onOpen={(trigger) => { gameTrigger.current = trigger; setSelectedGame(game); setGameOpen(true); }} />)}</div>
               : <p className="schedule-day-empty">No games scheduled {team ? "for this team " : ""}on this date.</p>}
           </section>)}
       </div>
       <p className="schedule-footer" role="status" aria-live="polite" aria-atomic="true">{load.status === "ready" ? `${count} ${count === 1 ? "game" : "games"} this week${team ? " · Team filter applied" : ""}` : "KLS · 2026–27"}<span>Times in Serbia</span></p>
     </div>
+    <GameOverlay id={gameDialogId} game={selectedGame} open={gameOpen} returnFocusRef={gameTrigger}
+      onClose={() => setGameOpen(false)} onClosed={() => setSelectedGame(null)} />
   </section>;
 }

@@ -12,18 +12,25 @@ import {
   comparisonStats, gamePeriods, gameRosters, gameStat, matchupScores,
   parseGameDetailsResponse, teamComparisonValue, type GameDetails as Game,
 } from "@/lib/game-details";
-import { formatCalendarDate, formatTipoff, scheduleDate } from "@/lib/games";
+import { formatCalendarDate, formatTipoff, scheduleDate, type ScheduleGame } from "@/lib/games";
 
 type LoadState = { status: "loading" } | { status: "error"; notFound: boolean } | { status: "ready"; game: Game };
 
-export function GameDetails({ id }: { id: string }) {
+export function GameDetails({ id, embedded = false, summary, initialGame, onLoaded }: {
+  id: string;
+  embedded?: boolean;
+  summary?: ScheduleGame;
+  initialGame?: Game;
+  onLoaded?: (game: Game) => void;
+}) {
   const searchParams = useSearchParams();
   const contestId = contestIdValue(id);
-  const [load, setLoad] = useState<LoadState>({ status: "loading" });
+  const [load, setLoad] = useState<LoadState>(() => initialGame?.contestId === contestId
+    ? { status: "ready", game: initialGame } : { status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (contestId === null) return;
+    if (contestId === null || initialGame?.contestId === contestId) return;
     const controller = new AbortController();
     void (async () => {
       try {
@@ -33,36 +40,83 @@ export function GameDetails({ id }: { id: string }) {
           return;
         }
         const game = parseGameDetailsResponse(await response.json(), contestId);
-        if (!controller.signal.aborted) setLoad({ status: "ready", game });
+        if (!controller.signal.aborted) {
+          onLoaded?.(game);
+          setLoad({ status: "ready", game });
+        }
       } catch {
         if (!controller.signal.aborted) setLoad({ status: "error", notFound: false });
       }
     })();
     return () => controller.abort();
-  }, [contestId, attempt]);
+  }, [contestId, attempt, initialGame, onLoaded]);
 
-  const game = load.status === "ready" ? load.game : null;
+  const game: Game | null = load.status === "ready" ? load.game : summary?.contestId === contestId
+    ? { ...summary, firstTeam: null, secondTeam: null, playersByTeam: [] } : null;
   const returnDate = calendarDayValue(searchParams.get("date")) ?? (game ? scheduleDate(game.time) : null);
   const returnHref = scheduleHref(returnDate, searchParams.get("team") ?? "");
 
-  return <section className="game-details" aria-label="Game details" aria-busy={contestId !== null && load.status === "loading"} data-contest-id={game?.contestId}>
-    <Link className="game-details-close" href={returnHref} aria-label="Close game details and return to schedule" title="Back to schedule"><X size={20} strokeWidth={1.5} aria-hidden="true" /></Link>
+  return <section className="game-details" aria-label="Game details" aria-busy={contestId !== null && load.status === "loading"} data-contest-id={load.status === "ready" ? load.game.contestId : undefined}>
+    {!embedded && <Link className="game-details-close" href={returnHref} aria-label="Close game details and return to schedule" title="Back to schedule"><X size={20} strokeWidth={1.5} aria-hidden="true" /></Link>}
+    {game && load.status !== "loading" && <MatchupOverview game={game} />}
     {contestId === null ? <p className="game-details-message" role="alert">Invalid game ID.</p>
-      : load.status === "loading" ? <div className="game-details-loading" role="status"><span className="game-details-loading-score" aria-hidden="true" />Loading game…</div>
+      : load.status === "loading" ? <GameDetailsSkeleton completed={!game || game.gameStatus === "completed"} />
       : load.status === "error" ? <div className="game-details-message">
         <p role="alert">{load.notFound ? "Game not found." : "Couldn’t load the game. Please try again."}</p>
         {!load.notFound && <button className="game-details-retry" type="button" onClick={() => { setLoad({ status: "loading" }); setAttempt((value) => value + 1); }}>Try again</button>}
-      </div> : game && <>
-        <MatchupOverview game={game} />
-        {game.gameStatus !== "completed" ? <p className="game-details-message" role="status">{game.gameStatus === "unplayed"
+      </div> : game && (game.gameStatus !== "completed" ? <p className="game-details-message" role="status">{game.gameStatus === "unplayed"
           ? "Statistics will be available after the game. Scheduled times may be unconfirmed."
           : game.gameStatus === "postponed" ? "This game has been postponed." : "Statistics are unavailable for this game."}</p>
           : <div className="game-details-columns">
             <TeamComparison game={game} />
             <PlayerBoxScore key={game.contestId} game={game} />
-          </div>}
-      </>}
+          </div>)}
   </section>;
+}
+
+function GameDetailsSkeleton({ completed }: { completed: boolean }) {
+  return <div className="game-details-loading" role="status">
+    <span className="sr-only">Loading game…</span>
+    <div className="game-overview game-overview-skeleton" aria-hidden="true">
+      <div className="game-overview-context"><span className="game-details-placeholder game-details-placeholder-context" /></div>
+      <div className="game-overview-matchup">
+        <div className="game-overview-team"><span className="game-team-logo game-details-placeholder" /><h3><span className="game-details-placeholder game-details-placeholder-name" /></h3></div>
+        <div className="game-overview-result">
+          <div className="game-overview-score"><span className="game-details-placeholder game-details-placeholder-score" /></div>
+          <div className="game-overview-status"><span className="game-details-placeholder game-details-placeholder-status" /></div>
+        </div>
+        <div className="game-overview-team"><span className="game-team-logo game-details-placeholder" /><h3><span className="game-details-placeholder game-details-placeholder-name" /></h3></div>
+      </div>
+      <div className="game-overview-date"><span className="game-details-placeholder game-details-placeholder-date" /></div>
+      {completed && <div className="game-periods-region game-periods-skeleton">
+        {Array.from({ length: 3 }, (_, row) => <div className="game-periods-placeholder-row" key={row}>
+          {Array.from({ length: 6 }, (_, column) => <span className="game-details-placeholder" key={column} />)}
+        </div>)}
+      </div>}
+    </div>
+    {completed ? <GameStatisticsSkeleton /> : <div className="game-details-message" aria-hidden="true"><span className="game-details-placeholder game-details-placeholder-message" /></div>}
+  </div>;
+}
+
+function GameStatisticsSkeleton() {
+  return <div className="game-details-columns game-details-pending" aria-hidden="true">
+    <div className="game-comparison">
+      <span className="game-details-placeholder game-details-placeholder-heading" />
+      <span className="game-details-placeholder game-details-placeholder-note" />
+      <div className="game-comparison-list">{comparisonStats.map(({ key }) => <div key={key}>
+        <div className="game-details-placeholder-values"><span /><span /><span /></div>
+        <div className="game-comparison-bar" />
+      </div>)}</div>
+    </div>
+    <div className="game-box-score">
+      <span className="game-details-placeholder game-details-placeholder-heading" />
+      <span className="game-details-placeholder game-details-placeholder-note" />
+      <div className="game-details-placeholder-rosters"><span /><span /></div>
+      {Array.from({ length: 12 }, (_, index) => <div className="game-details-placeholder-row" key={index}>
+        {Array.from({ length: 10 }, (_, column) => <span key={column} />)}
+      </div>)}
+    </div>
+  </div>;
 }
 
 function MatchupOverview({ game }: { game: Game }) {

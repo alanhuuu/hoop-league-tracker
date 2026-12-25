@@ -92,6 +92,18 @@ async function scheduleReady() { await until("document.querySelector('.schedule-
 async function detailsReady(contestId) {
   await until(`document.querySelector('.game-details')?.dataset.contestId === '${contestId}'`);
 }
+async function overlayReady(contestId) {
+  await detailsReady(contestId);
+  await until("!!document.querySelector('.game-overlay[data-open]:not([data-starting-style])') && document.querySelector('.game-overlay').getAnimations().every(animation => animation.playState === 'finished')");
+  assert.equal(await evaluate("document.querySelector('.game-overlay').getAttribute('role')"), "dialog");
+  assert.equal(await evaluate("document.querySelector('.game-overlay').getAttribute('aria-modal')"), "true");
+}
+async function overlayClosed() { await until("!document.querySelector('.game-overlay')"); }
+async function key(key, code, windowsVirtualKeyCode, modifiers = 0) {
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key, code, windowsVirtualKeyCode, modifiers,
+    ...(key === "Enter" ? { text: "\r", unmodifiedText: "\r" } : {}) });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode, modifiers });
+}
 async function verifyPlayers(players) {
   const actual = await evaluate(`Array.from(document.querySelectorAll('.game-box-score-table tbody tr'), row => ({
     id: Number(row.dataset.playerId), name: row.querySelector('th').textContent,
@@ -129,9 +141,11 @@ try {
     const date = scheduleDate(game.time);
     await navigate(`/games?date=${date}`);
     await scheduleReady();
-    assert.ok(await evaluate(`document.querySelector('[data-game-id="${game.contestId}"]').getAttribute('href').startsWith('/games/${game.contestId}?')`));
+    assert.equal(await evaluate(`document.querySelector('[data-game-id="${game.contestId}"]').getAttribute('aria-haspopup')`), "dialog");
+    const scheduleUrl = await evaluate("location.href");
     await click(`[data-game-id="${game.contestId}"]`);
-    await detailsReady(game.contestId);
+    await overlayReady(game.contestId);
+    assert.equal(await evaluate("location.href"), scheduleUrl);
     const expected = await (await fetch(`${appUrl}/api/games/${game.contestId}`)).json();
     assert.equal(await evaluate("document.querySelector('.game-overview h2').textContent"), `${expected.firstTeamName} versus ${expected.secondTeamName}`);
     if (expected.gameStatus === "completed") {
@@ -156,7 +170,8 @@ try {
       assert.deepEqual(seen.sort((a, b) => a - b), players.map((player) => player.playerId).sort((a, b) => a - b));
       if (game.contestId === schedule[0].contestId) await screenshot("live-desktop");
     }
-    await click(".game-details-close");
+    await click(".game-overlay-close");
+    await overlayClosed();
     await verifySelection(date, null);
   }
 
@@ -164,20 +179,112 @@ try {
   const selected = "2026-12-15"; // Deliberately different from the clicked game's date.
   await navigate(`/games?date=${selected}&team=4851`);
   await scheduleReady();
-  assert.equal(await evaluate("document.querySelectorAll('a.game-card').length"), 2);
+  assert.equal(await evaluate("document.querySelectorAll('button.game-card').length"), 2);
   assert.equal(await evaluate("document.querySelector('[aria-label=\"Filter games by team\"]').textContent"), "Fixture home");
   await evaluate("document.querySelector('[data-game-id=\"18328\"]').focus()");
-  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
-  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
-  await detailsReady(18328);
+  const scheduleSnapshot = await evaluate(`(() => {
+    window.scheduleBeforeOverlay = document.querySelector('.games-schedule');
+    return { url: location.href, history: history.length,
+      list: document.querySelector('.schedule-list').scrollTop, page: document.querySelector('.page-glass-content').scrollTop };
+  })()`);
+  await key("Enter", "Enter", 13);
+  await overlayReady(18328);
+  assert.equal(await evaluate("document.activeElement === document.querySelector('.game-overlay-close')"), true);
+  assert.equal(await evaluate("document.querySelector('[data-game-id=\"18328\"]').getAttribute('aria-expanded')"), "true");
+  // Keyboard focus stays in the modal even when tabbing past its first control.
+  await key("Tab", "Tab", 9, 8);
+  await until("document.querySelector('.game-overlay')?.contains(document.activeElement)");
+  await key("Tab", "Tab", 9);
+  await until("document.querySelector('.game-overlay')?.contains(document.activeElement)");
   assert.ok(await evaluate("document.querySelector('.game-details').textContent.includes('Team statistics are unavailable')"));
   assert.ok(await evaluate("document.querySelector('.game-details').textContent.includes('Final score unavailable')"));
-  await click(".game-details-close");
+  await key("Escape", "Escape", 27);
+  await overlayClosed();
+  assert.equal(await evaluate("document.activeElement?.dataset.gameId"), "18328");
+  assert.equal(await evaluate("document.querySelector('[data-game-id=\"18328\"]').getAttribute('aria-expanded')"), "false");
+  assert.equal(await evaluate("window.scheduleBeforeOverlay === document.querySelector('.games-schedule')"), true);
+  assert.deepEqual(await evaluate(`({ url: location.href, history: history.length,
+    list: document.querySelector('.schedule-list').scrollTop, page: document.querySelector('.page-glass-content').scrollTop })`), scheduleSnapshot);
   await verifySelection(selected, "4851");
   await click('[data-game-id="18329"]');
-  await detailsReady(18329);
-  await evaluate("history.back()");
+  await overlayReady(18329);
+  await send("Input.dispatchMouseEvent", { type: "mousePressed", button: "left", clickCount: 1, x: 2, y: 2 });
+  await send("Input.dispatchMouseEvent", { type: "mouseReleased", button: "left", clickCount: 1, x: 2, y: 2 });
+  await overlayClosed();
+  assert.equal(await evaluate("document.activeElement?.dataset.gameId"), "18329");
   await verifySelection(selected, "4851");
+
+  // The complete statistics view fits the overlay at desktop and mobile sizes.
+  mode = "statistics";
+  await navigate(`/games?date=${selected}&team=4851`);
+  await scheduleReady();
+  for (const [width, height] of [[1200, 850], [756, 469], [390, 844], [320, 640]]) {
+    await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 768 });
+    await evaluate("document.querySelector('[data-game-id=\"18328\"]').scrollIntoView({block:'nearest'})");
+    const scrollBefore = await evaluate("[document.querySelector('.schedule-list').scrollTop, document.querySelector('.page-glass-content').scrollTop]");
+    await click('[data-game-id="18328"]');
+    await overlayReady(18328);
+    await verifyPlayers(statistics.playersByTeam[1].players);
+    assert.ok(await evaluate(`(() => {const r = document.querySelector('.game-overlay').getBoundingClientRect();
+      return r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth;
+    })()`), `Overlay stays inside ${width}x${height}`);
+    assert.ok(await evaluate("document.querySelector('.game-overlay-body').scrollWidth <= document.querySelector('.game-overlay-body').clientWidth + 1"));
+    await evaluate("document.querySelector('.game-overlay-body').scrollTop = 10000");
+    assert.ok(await evaluate("(() => {const r = document.querySelector('.game-overlay-close').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight})()"));
+    await screenshot(`overlay-${width}x${height}`);
+    if (width <= 390) {
+      const scroll = await evaluate("(() => {const el = document.querySelector('.game-overlay-body'); return {top:el.scrollTop, client:el.clientHeight, height:el.scrollHeight}})()");
+      assert.equal(scroll.top, scroll.height - scroll.client, "All content is reachable inside the overlay");
+      if (height <= 640) assert.ok(scroll.top > 0, "Small screens scroll inside the overlay");
+      assert.ok(await evaluate("document.querySelector('.game-box-score-region').scrollWidth > document.querySelector('.game-box-score-region').clientWidth"));
+    }
+    await click(".game-overlay-close");
+    await overlayClosed();
+    assert.deepEqual(await evaluate("[document.querySelector('.schedule-list').scrollTop, document.querySelector('.page-glass-content').scrollTop]"), scrollBefore);
+  }
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await click('[data-game-id="18328"]');
+  await overlayReady(18328);
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.game-overlay')).transitionDuration"), "0s");
+  await key("Escape", "Escape", 27);
+  await overlayClosed();
+  await send("Emulation.setEmulatedMedia", { features: [] });
+
+  // The first request shows a complete skeleton; cached reopening shows the finished card immediately.
+  mode = "hold";
+  held = undefined;
+  await navigate(`/games?date=${selected}&team=4851`);
+  await scheduleReady();
+  await click('[data-game-id="18328"]');
+  await until("document.querySelector('.game-details')?.getAttribute('aria-busy') === 'true'");
+  assert.ok(await evaluate("!!document.querySelector('.game-overview-skeleton')"));
+  assert.ok(await evaluate("!!document.querySelector('.game-periods-skeleton')"));
+  assert.ok(await evaluate("!!document.querySelector('.game-details-pending')"));
+  assert.equal(await evaluate("document.querySelector('.game-details-loading').getAttribute('role')"), "status");
+  assert.equal(await evaluate("document.querySelector('.game-details').textContent.includes('Final score unavailable')"), false);
+  assert.ok(await evaluate("document.querySelector('.game-overlay-body').scrollWidth <= document.querySelector('.game-overlay-body').clientWidth + 1"));
+  const loadingBounds = await evaluate("(() => {const r = document.querySelector('.game-overlay').getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height}})()");
+  await screenshot("overlay-loading");
+  for (let attempt = 0; !held && attempt < 200; attempt++) await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.ok(held);
+  await fulfill(held, { ...fixture[0], ...statistics });
+  await overlayReady(18328);
+  assert.equal(await evaluate("document.querySelector('.game-details-loading')"), null);
+  assert.deepEqual(await evaluate("(() => {const r = document.querySelector('.game-overlay').getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height}})()"), loadingBounds);
+  await verifyPlayers(statistics.playersByTeam[1].players);
+  await click(".game-overlay-close");
+  await overlayClosed();
+  const requestsBeforeReopen = requested.length;
+  await click('[data-game-id="18328"]');
+  await overlayReady(18328);
+  assert.equal(await evaluate("document.querySelector('.game-details').getAttribute('aria-busy')"), "false");
+  assert.equal(await evaluate("document.querySelector('.game-details-pending')"), null);
+  await evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
+  assert.equal(requested.length, requestsBeforeReopen, "Recently opened game details are reused");
+  await verifyPlayers(statistics.playersByTeam[1].players);
+  await key("Escape", "Escape", 27);
+  await overlayClosed();
+  mode = "fixture";
 
   // Direct links, refresh and Serbia's calendar date across a UTC day boundary.
   await navigate("/games/18329");
@@ -213,6 +320,7 @@ try {
   await screenshot("fixture-desktop");
 
   mode = "hold";
+  held = undefined;
   await navigate("/games/18328");
   await until("document.querySelector('.game-details')?.textContent.includes('Loading game')");
   for (let attempt = 0; !held && attempt < 200; attempt++) await new Promise((resolve) => setTimeout(resolve, 50));
@@ -240,7 +348,11 @@ try {
   assert.equal(requested.length, requestsBeforeInvalid);
   assert.ok(requested.includes(18328) && requested.includes(18329));
   assert.deepEqual(errors, []);
-  console.log("Passed: live team comparisons and every rendered player statistic, matchup scores, quarters/overtime, roster order and keyboard switching, zeroes/negative efficiency, desktop/mobile layout, schedule navigation, loading/retry, 404, upcoming/postponed, missing statistics and invalid IDs.");
+  console.log("Passed: complete first-load skeleton with a stable card size, cached reopening without a loading state; game overlays preserve the schedule, URL, history, filters, scroll and focus; keyboard opening, focus containment, Escape, close button, outside-click dismissal and desktop/mobile layout; live team/player statistics, direct links, loading/retry, 404, upcoming/postponed, missing statistics and invalid IDs.");
+} catch (error) {
+  console.error(await evaluate(`({ activeElement: document.activeElement?.outerHTML.slice(0, 500),
+    overlay: document.querySelector('.game-overlay')?.outerHTML.slice(0, 500), errors: ${JSON.stringify(errors)} })`).catch(() => null));
+  throw error;
 } finally {
   await send("Fetch.disable").catch(() => {});
   ws.close();
