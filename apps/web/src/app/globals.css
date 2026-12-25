@@ -1616,7 +1616,6 @@ a.game-card:focus-visible { outline: 2px solid var(--text-secondary); outline-of
 }
 
 .player-drawer-mode button:disabled {
-  opacity: 0.5;
   cursor: default;
 }
 
