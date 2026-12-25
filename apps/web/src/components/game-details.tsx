@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
@@ -132,13 +132,34 @@ function PlayerBoxScore({ game }: { game: Game }) {
   const [selected, setSelected] = useState(rosters.find((roster) => roster.players.length)?.key ?? "home");
   const active = rosters.find((roster) => roster.key === selected)!;
   const tableId = useId();
+  const frame = useRef<HTMLDivElement>(null);
+  const previousFrame = useRef<DOMRect | null>(null);
+
+  useLayoutEffect(() => {
+    const from = previousFrame.current;
+    const element = frame.current;
+    previousFrame.current = null;
+    if (!from || !element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = element.getBoundingClientRect();
+    if (!to.width || !to.height) return;
+    const animation = element.animate([
+      { transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${from.width / to.width}, ${from.height / to.height})` },
+      { transform: "none" },
+    ], { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    return () => animation.cancel();
+  }, [selected]);
+
   return <section className="game-box-score" aria-labelledby="game-box-score-title">
     <h3 id="game-box-score-title" className="game-details-heading">Player box score</h3>
     <p className="game-details-note">DScore · Minutes in whole minutes</p>
     <div className="game-roster-selector" role="group" aria-label="Select team for player box score">
       {rosters.map((roster, index) => <div key={roster.key} className="game-roster-option">
-        {active.key === roster.key && <LiquiGlass {...controlGlass} material="frost" frost={0.96} blur={3} specular={0.12} className="game-roster-frame" aria-hidden="true" />}
-        <button type="button" aria-pressed={active.key === roster.key} aria-controls={tableId} onClick={() => setSelected(roster.key)}>
+        {active.key === roster.key && <LiquiGlass ref={frame} {...controlGlass} material="frost" frost={0.96} blur={3} specular={0.12} className="game-roster-frame" aria-hidden="true" />}
+        <button type="button" aria-pressed={active.key === roster.key} aria-controls={tableId} onClick={() => {
+          if (selected === roster.key) return;
+          previousFrame.current = frame.current?.getBoundingClientRect() ?? null;
+          setSelected(roster.key);
+        }}>
           <span className={`game-team-dot game-team-dot-${index}`} aria-hidden="true" />{roster.name}
         </button>
       </div>)}

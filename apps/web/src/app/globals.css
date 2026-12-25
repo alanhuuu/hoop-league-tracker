@@ -405,7 +405,7 @@
 .game-box-score { min-width: 0; }
 .game-roster-selector { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 4px; }
 .game-roster-option { position: relative; min-width: 0; max-width: 100%; }
-.game-roster-frame { position: absolute; inset: 0; pointer-events: none; }
+.game-roster-frame { position: absolute; inset: 0; transform-origin: 0 0; pointer-events: none; }
 .game-roster-frame > .liqui-glass__tint { background: rgba(226, 229, 233, 0.73); }
 .game-roster-selector button { position: relative; display: inline-flex; justify-content: center; align-items: center; gap: 0; min-width: 80px; min-height: 36px; max-width: 100%; padding: 6px 14px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text-primary); font: inherit; font-size: 11px; line-height: 16px; cursor: pointer; }
 .game-roster-selector button[aria-pressed="false"]:hover { background-color: var(--row-hover); }
