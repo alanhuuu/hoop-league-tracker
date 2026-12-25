@@ -8,7 +8,6 @@ from bs4 import BeautifulSoup, Tag
 from ingestion.fetcher.results import IngestionResult, RecordFailure
 from ingestion.models import (
     PlayerCountStats,
-    PlayerGameStats,
     PlayerSeasonAverages,
     PlayerSeasonStats,
 )
@@ -90,11 +89,10 @@ def parse_player_stats(html: str, player_id: int, *, league_id: int, season: str
     soup = BeautifulSoup(html, "html.parser")
     heading = soup.select_one(".team-meta__name")
     table = soup.select_one("table.table-stats")
-    body = table.find("tbody", recursive=False) if table is not None else None
     footer = table.find("tfoot", recursive=False) if table is not None else None
 
-    if heading is None or body is None or footer is None:
-        raise ValueError("KSS player heading, table body or footer is missing")
+    if heading is None or footer is None:
+        raise ValueError("KSS player heading, table or footer is missing")
 
     identity = re.fullmatch(r"(.+)\s+\((.+)\)", heading.get_text(" ", strip=True))
     if identity is None:
@@ -121,21 +119,6 @@ def parse_player_stats(html: str, player_id: int, *, league_id: int, season: str
         round(totals.total_rebounds / games_played, 1) if games_played else 0
     )
 
-    games = []
-    for row in body.find_all("tr", recursive=False):
-        stats = _parse_stat_line(row)
-        link = row.find("td").find("a", href=True)
-        if link is None:
-            raise ValueError("KSS player game row is missing a box-score link")
-        game_ids = parse_qs(urlsplit(link["href"]).query).get("id")
-        if not game_ids or len(game_ids) != 1:
-            raise ValueError("KSS player game link must contain one game ID")
-        games.append(PlayerGameStats(
-            kss_live_id=int(game_ids[0]),
-            matchup=link.get_text(" ", strip=True),
-            **stats,
-        ))
-
     return PlayerSeasonStats(
         player_id=player_id,
         player_name=identity[1].strip(),
@@ -143,7 +126,6 @@ def parse_player_stats(html: str, player_id: int, *, league_id: int, season: str
         season=season,
         team_name=identity[2].strip(),
         games_played=games_played,
-        games=games,
         totals=totals,
         averages=PlayerSeasonAverages.model_validate(averages),
     )

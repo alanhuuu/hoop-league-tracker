@@ -23,6 +23,7 @@ from ingestion.parsers.games_parser import parse_schedule
 from ingestion.parsers.players_parser import parse_player_stats
 from ingestion.persistence.database import connect
 from ingestion.persistence.game_persistence import save_box_score
+from ingestion.persistence.player_game_persistence import save_player_game_stats
 from ingestion.sources.dscore import DScoreClient
 from ingestion.sources.kss_live import KSSClient
 
@@ -48,7 +49,7 @@ def test_scheduler_orders_real_writes_and_reuses_saved_finals(
     saved_games = read_rows(database, "games")
     assert len(saved_games) == len(schedule.records)
     assert next(row for row in saved_games if row["contest_id"] == box_score.contest_id)["status"] == "F"
-    assert len(read_rows(database, "player_game_stats")) == len(player.games)
+    assert len(read_rows(database, "player_game_stats")) == 24
     assert len(read_rows(database, "player_season_stats")) == 1
 
     # A second automatic run skips the saved final and upserts player history.
@@ -57,7 +58,7 @@ def test_scheduler_orders_real_writes_and_reuses_saved_finals(
     now[0] += timedelta(days=1)
     runner.tick()
     assert read_rows(database, "games") == saved_games
-    assert len(read_rows(database, "player_game_stats")) == len(player.games)
+    assert len(read_rows(database, "player_game_stats")) == 24
 
 
 def test_scheduler_logs_workflow_exception_once_and_recovers(
@@ -188,15 +189,14 @@ def test_repeated_refreshes_and_corrections(database, fetched, schedule, box_sco
     assert read_rows(database, "player_season_stats") == [
         player.model_dump(mode="json", exclude={"games"}),
     ]
-    assert len(read_rows(database, "player_game_stats")) == len(player.games)
+    assert len(read_rows(database, "player_game_stats")) == 24
 
     _, players = fetched
     corrected_box = box_score.model_copy(update={"spectators": 12345})
     corrected_player = player.model_copy(update={
         "team_name": "Corrected team",
         "totals": player.totals.model_copy(update={"assists": 99}),
-        "games": [player.games[0].model_copy(update={"assists": 99}), *player.games[1:]],
-    })
+            })
     players.records = [corrected_player]
     # The sync workflow skips saved finals; explicit corrections use the writer.
     with database() as conn:
@@ -207,8 +207,8 @@ def test_repeated_refreshes_and_corrections(database, fetched, schedule, box_sco
     assert read_rows(database, "player_season_stats") == [
         corrected_player.model_dump(mode="json", exclude={"games"}),
     ]
-    assert next(row for row in read_rows(database, "player_game_stats")
-                if row["kss_live_id"] == player.games[0].kss_live_id)["assists"] == 99
+    assert {row["team_name"] for row in read_rows(database, "player_game_stats")} == {"Borac", "BKK Radnički"}
+    assert all(row["assists"] != 99 for row in read_rows(database, "player_game_stats"))
 
 
 def test_schedule_batch_rolls_back_on_later_error(database, fetched, schedule, caplog):
@@ -276,48 +276,29 @@ def test_box_score_failure_preserves_schedule_and_other_commits(
         ] == box_score.spectators
 
 
-@pytest.mark.parametrize("failure", ["missing_game", "sql"])
-def test_failed_player_rolls_back_summary_and_all_games_and_later_players_continue(
-    database, fetched, player, failure,
-):
-    workflows.refresh_schedule(league_id=290, season="2026-27")
-    workflows.refresh_player_season_stats(league_id=290, season="2026-27")
-    before = {table: read_rows(database, table) for table in TABLES}
-    games = [game.model_copy(update={"assists": 77}) for game in player.games]
-    if failure == "missing_game":
-        games[-1] = games[-1].model_copy(update={"kss_live_id": 999999})
-    else:
-        games[-1] = games[-1].model_copy(update={"assists": 99})
-        with database() as conn:
-            conn.execute("ALTER TABLE player_game_stats ADD CHECK (assists <> 99)")
-    _, players = fetched
-    good_before = player.model_copy(update={"player_id": 16})
-    bad = player.model_copy(update={"team_name": "Must roll back", "games": games})
-    good_after = player.model_copy(update={"player_id": 17})
-    players.records = [good_before, bad, good_after]
-
+def test_kss_refresh_is_independent_of_schedule_and_does_not_write_performances(database, fetched, player):
     result = workflows.refresh_player_season_stats(league_id=290, season="2026-27")
-    assert result.status == "partial"
-    assert result.records == [good_before, good_after]
-    assert len(result.failures) == 1
-    assert result.failures[0].record_id == player.player_id
-    assert result.failures[0].error_type == (
-        "ValueError" if failure == "missing_game" else "CheckViolation"
-    )
-    assert read_rows(database, "games") == before["games"]
-    for table in ("player_season_stats", "player_game_stats"):
-        rows = read_rows(database, table)
-        assert [row for row in rows if row["player_id"] == player.player_id] == before[table]
-        assert {row["player_id"] for row in rows} == {15, 16, 17}
-
-
-def test_missing_schedule_reports_failure_without_inserting_player(database, fetched):
-    result = workflows.refresh_player_season_stats(league_id=290, season="2026-27")
-    assert result.status == "failed"
-    assert result.records == []
-    assert result.failures[0].error_type == "ValueError"
-    assert read_rows(database, "player_season_stats") == []
+    assert result.records == [player]
+    assert read_rows(database, "games") == []
     assert read_rows(database, "player_game_stats") == []
+    assert len(read_rows(database, "player_season_stats")) == 1
+
+
+def test_player_write_failure_rolls_back_team_box_score_and_later_games_continue(database, fetched, schedule, box_score):
+    workflows.refresh_schedule(league_id=290, season="2026-27")
+    other_id = next(g.id for g in schedule.records if g.id != box_score.contest_id)
+    bad = box_score.model_copy(deep=True)
+    bad.second_team.players[-1].assists = 99
+    fetched[0].records = [bad, box_score.model_copy(update={"contest_id": other_id})]
+    with database() as conn:
+        conn.execute("ALTER TABLE player_game_stats ADD CHECK (assists < 90)")
+    result = workflows.refresh_game_stats(games=schedule.records)
+    assert [(f.record_id, f.error_type) for f in result.failures] == [(box_score.contest_id, "CheckViolation")]
+    assert [b.contest_id for b in result.records] == [other_id]
+    assert next(g for g in read_rows(database, "games") if g["contest_id"] == box_score.contest_id)["status"] is None
+    assert {p["contest_id"] for p in read_rows(database, "player_game_stats")} == {other_id}
+    fetched[0].records = [box_score]
+    assert workflows.refresh_game_stats(games=schedule.records).records == [box_score]
 
 
 def test_commit_failure_is_reported_and_later_players_continue(database, fetched, player, caplog):
@@ -341,8 +322,8 @@ def test_commit_failure_is_reported_and_later_players_continue(database, fetched
     assert [(failure.record_id, failure.error_type) for failure in result.failures] == [
         (16, "ForeignKeyViolation"),
     ]
-    for table in ("player_season_stats", "player_game_stats"):
-        assert {row["player_id"] for row in read_rows(database, table)} == {15, 17}
+    assert {row["player_id"] for row in read_rows(database, "player_season_stats")} == {15, 17}
+    assert read_rows(database, "player_game_stats") == []
     assert "status=partial saved=2 failed=1" in caplog.text
     assert "player_id=16" in caplog.text
     assert "error_type=ForeignKeyViolation" in caplog.text
@@ -372,7 +353,7 @@ def test_fetch_failures_preserve_existing_records(database, fetched, schedule, p
 
 
 @pytest.mark.parametrize("missing_value", ["blank", "missing_cell"])
-def test_missing_player_game_stat_preserves_previous_snapshot(
+def test_kss_history_is_ignored_while_refreshing_season_summary(
     database, monkeypatch, schedule, missing_value,
 ):
     monkeypatch.setattr(workflows, "fetch_schedule", lambda **kwargs: schedule)
@@ -397,11 +378,7 @@ def test_missing_player_game_stat_preserves_previous_snapshot(
         minutes.decompose()
     html = str(soup)
     result = workflows.refresh_player_season_stats(league_id=290, season="2026-27")
-    assert result.status == "failed"
-    assert result.records == []
-    assert [(failure.record_id, failure.error_type) for failure in result.failures] == [
-        (15, "ValueError"),
-    ]
+    assert result.status == "success"
     assert {table: read_rows(database, table) for table in TABLES} == saved
 
 
@@ -443,7 +420,7 @@ def test_direct_player_refresh_inserts_updates_and_rolls_back_failures(database,
     assert calls == [15, 16]
     assert [player.player_id for player in result.records] == [15, 16]
     assert {row["player_id"] for row in read_rows(database, "player_season_stats")} == {15, 16}
-    assert len(read_rows(database, "player_game_stats")) == 12
+    assert read_rows(database, "player_game_stats") == []
 
     updated = BeautifulSoup(html, "html.parser")
     updated.select_one(".team-meta__name").string = "Updated player (Updated team)"
@@ -459,15 +436,14 @@ def test_direct_player_refresh_inserts_updates_and_rolls_back_failures(database,
     assert len(summaries) == 2
     assert next(row for row in summaries if row["player_id"] == 15)["team_name"] == "Updated team"
     history = read_rows(database, "player_game_stats")
-    assert len(history) == 12
-    assert next(row for row in history if row["player_id"] == 15 and row["kss_live_id"] == 2)["assists"] == 3
+    assert history == []
 
     before = {table: read_rows(database, table) for table in TABLES}
     updated.select_one(".team-meta__name").string = "Failed player (Must roll back)"
     updated.select_one("tbody tr").find_all("td", recursive=False)[13].string = "99"
     pages[15] = str(updated)
     with database() as conn:
-        conn.execute("ALTER TABLE player_game_stats ADD CHECK (assists < 99)")
+        conn.execute("ALTER TABLE player_season_stats ADD CHECK (team_name <> 'Must roll back')")
     calls.clear()
     result = workflows.refresh_player_season_stats(
         league_id=290, season="2026-27", player_ids=[15, 17],
@@ -480,7 +456,7 @@ def test_direct_player_refresh_inserts_updates_and_rolls_back_failures(database,
     for table in ("player_season_stats", "player_game_stats"):
         rows = read_rows(database, table)
         assert [row for row in rows if row["player_id"] in (15, 16)] == before[table]
-        assert {row["player_id"] for row in rows} == {15, 16, 17}
+        assert {row["player_id"] for row in rows} == ({15, 16, 17} if table == "player_season_stats" else set())
 
 
 def test_real_box_fetch_uses_status_and_does_not_fetch_schedule(
@@ -525,6 +501,7 @@ def test_previously_saved_final_is_not_fetched(database, monkeypatch, schedule, 
     workflows.refresh_schedule(league_id=290, season="2026-27")
     with database() as conn:
         save_box_score(conn, box_score)
+        save_player_game_stats(conn, box_score)
     saved = read_rows(database, "games")
 
     def unexpected_fetch(**kwargs):

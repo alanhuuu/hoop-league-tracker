@@ -51,7 +51,7 @@ def count_stats_model(request, total_count_stats_data: dict):
     if not issubclass(model, PlayerCountStats):
         data.pop("total_rebounds")
     if model is PlayerGameStats:
-        data.update(kss_live_id=1, matchup="Team A - Team B")
+        data.update(player_id=1, player_name="Player A")
     return model, data
 
 

@@ -77,12 +77,14 @@ export type NewPlayerSeasonStats = typeof playerSeasonStats.$inferInsert;
 export const playerGameStats = pgTable(
   "player_game_stats",
   {
-    // Player and competition context come from the parent PlayerSeasonStats.
+    // DScore identity and membership at the time of this game, independent of KSS summaries.
     playerId: integer("player_id").notNull(),
+    playerName: text("player_name").notNull(),
+    teamId: integer("team_id").notNull(),
+    teamName: text("team_name").notNull(),
     leagueId: integer("league_id").notNull(),
     season: text("season").notNull(),
-    // KSS game IDs are distinct from the DScore contest IDs in games.
-    kssLiveId: integer("kss_live_id").notNull(),
+    contestId: integer("contest_id").notNull(),
     matchup: text("matchup").notNull(),
     minutes: integer("minutes").notNull(),
     points: integer("points").notNull(),
@@ -112,7 +114,7 @@ export const playerGameStats = pgTable(
   },
   (table) => [
     primaryKey({
-      columns: [table.playerId, table.leagueId, table.season, table.kssLiveId],
+      columns: [table.playerId, table.leagueId, table.season, table.contestId],
     }),
   ],
 );

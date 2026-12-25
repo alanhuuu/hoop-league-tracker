@@ -109,11 +109,10 @@ def test_fetch_player_season_stats_uses_discovery_and_individual_summaries(mock_
     assert snapshots[0].averages.points == 18
     assert snapshots[0].player_name == "Avdalovic Marko"
     assert snapshots[0].team_name == "MEGA SUPER"
-    assert [game.kss_live_id for game in snapshots[0].games] == [2, 12, 13, 24, 26, 35]
+    assert "games" not in snapshots[0].model_dump()
     assert snapshots[0].totals.total_rebounds == 69
     assert snapshots[1].player_name == "Krsmanovic Kosta"
     assert snapshots[1].games_played == snapshots[1].totals.points == 0
-    assert snapshots[1].games == []
 
 
 def test_fetch_player_season_stats_succeeds_for_empty_leaderboard(mock_http):
@@ -151,7 +150,7 @@ def test_fetch_known_players_skips_leaderboard(mock_http, player_ids):
     assert result.failures == []
     assert requested == list(dict.fromkeys(player_ids))
     assert [player.player_id for player in result.records] == requested
-    assert all(player.totals.points == 108 and len(player.games) == 6 for player in result.records)
+    assert all(player.totals.points == 108 and "games" not in player.model_dump() for player in result.records)
 
 
 @pytest.mark.parametrize("failure", ["http", "html", "stats"])
@@ -202,7 +201,7 @@ def test_refresh_empty_player_ids_makes_no_requests_or_connections(mock_http, mo
     ("leaderboard", "http", httpx.HTTPStatusError, "404"),
     ("leaderboard", "html", ValueError, "leaderboard table or tbody is missing"),
     ("player", "http", httpx.HTTPStatusError, "404"),
-    ("player", "html", ValueError, "heading, table body or footer is missing"),
+    ("player", "html", ValueError, "heading, table or footer is missing"),
     ("player", "stats", ValueError, "points must match made shots"),
 ])
 def test_fetch_player_season_stats_distinguishes_workflow_and_record_failures(

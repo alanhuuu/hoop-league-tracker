@@ -9,7 +9,7 @@ from ingestion.models import Game, GameBoxScore
 
 
 def get_unsynced_game_ids(conn: Connection, contest_ids: list[int]) -> set[int]:
-    """Select stored completed games without a saved final box score."""
+    """Select completed games missing final team data or either player roster."""
     with conn.cursor() as cursor:
         cursor.execute(
             """
@@ -20,6 +20,18 @@ def get_unsynced_game_ids(conn: Connection, contest_ids: list[int]) -> set[int]:
                   status IS DISTINCT FROM 'F'
                   OR first_team IS NULL
                   OR second_team IS NULL
+                  OR NOT EXISTS (
+                      SELECT 1 FROM player_game_stats AS p
+                      WHERE p.contest_id = games.contest_id
+                        AND p.league_id = games.league_id AND p.season = games.season
+                        AND p.team_id = games.first_team_id
+                  )
+                  OR NOT EXISTS (
+                      SELECT 1 FROM player_game_stats AS p
+                      WHERE p.contest_id = games.contest_id
+                        AND p.league_id = games.league_id AND p.season = games.season
+                        AND p.team_id = games.second_team_id
+                  )
               )
             """,
             (contest_ids,),
@@ -85,7 +97,7 @@ def upsert_schedule(
 def save_box_score(conn: Connection, box_score: GameBoxScore) -> None:
     """Replace game details and both team box scores by contest ID.
 
-    Persist the schedule first. Team JSON includes identity, scores and totals,
+    Persist the schedule first. Team JSON excludes players and includes identity, scores and totals,
     using English field names and preserving the separate box-score team IDs.
     Connection and transaction management belong to the caller.
     """
@@ -106,8 +118,8 @@ def save_box_score(conn: Connection, box_score: GameBoxScore) -> None:
                 box_score.third_referee,
                 box_score.delegate,
                 box_score.spectators,
-                Jsonb(box_score.first_team.model_dump(mode="json", by_alias=False)),
-                Jsonb(box_score.second_team.model_dump(mode="json", by_alias=False)),
+                Jsonb(box_score.first_team.model_dump(mode="json", by_alias=False, exclude={"players"})),
+                Jsonb(box_score.second_team.model_dump(mode="json", by_alias=False, exclude={"players"})),
                 box_score.contest_id,
             ),
         )

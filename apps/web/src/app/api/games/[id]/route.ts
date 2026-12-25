@@ -1,5 +1,5 @@
 import { and, eq, getTableColumns } from "@courtside/db";
-import { playerGameStats, playerSeasonStats } from "@courtside/db/schema";
+import { playerGameStats } from "@courtside/db/schema";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -39,35 +39,26 @@ export async function GET(
 
         if (!game) return null;
 
-        const players = game.kssLiveId === null ? [] : await tx
-          .select({
-            ...playerColumns,
-            playerName: playerSeasonStats.playerName,
-            teamName: playerSeasonStats.teamName,
-          })
+        const players = await tx
+          .select(playerColumns)
           .from(playerGameStats)
-          .leftJoin(playerSeasonStats, and(
-            eq(playerSeasonStats.playerId, playerGameStats.playerId),
-            eq(playerSeasonStats.leagueId, playerGameStats.leagueId),
-            eq(playerSeasonStats.season, playerGameStats.season),
-          ))
           .where(and(
-            eq(playerGameStats.kssLiveId, game.kssLiveId),
+            eq(playerGameStats.contestId, game.contestId),
             eq(playerGameStats.leagueId, LEAGUE_ID),
             eq(playerGameStats.season, SEASON),
           ))
-          .orderBy(playerSeasonStats.teamName, playerGameStats.playerId);
+          .orderBy(playerGameStats.teamId, playerGameStats.playerId);
 
-        const playersByTeam = new Map<string | null, typeof players>();
+        const playersByTeam = new Map<number, { teamId: number; teamName: string; players: typeof players }>();
         for (const player of players) {
-          const team = playersByTeam.get(player.teamName) ?? [];
-          team.push(player);
-          playersByTeam.set(player.teamName, team);
+          const team = playersByTeam.get(player.teamId) ?? { teamId: player.teamId, teamName: player.teamName, players: [] };
+          team.players.push(player);
+          playersByTeam.set(player.teamId, team);
         }
 
         return {
           ...game,
-          playersByTeam: Array.from(playersByTeam, ([teamName, players]) => ({ teamName, players })),
+          playersByTeam: Array.from(playersByTeam.values()),
         };
       },
       // Keep game details and player performances consistent during ingestion.

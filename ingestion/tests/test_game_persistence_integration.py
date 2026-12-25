@@ -10,6 +10,7 @@ from psycopg.rows import dict_row
 import pytest
 
 from ingestion.persistence.database import connect
+from ingestion.persistence.player_game_persistence import save_player_game_stats
 from ingestion.models import Game, GameBoxScore
 from ingestion.parsers.boxscore_parser import parse_box_score
 from ingestion.parsers.games_parser import parse_schedule
@@ -33,6 +34,7 @@ def conn():
     with connect() as connection:
         # Match the migrated schema while keeping application records untouched.
         connection.execute("CREATE TEMP TABLE games (LIKE public.games INCLUDING ALL)")
+        connection.execute("CREATE TEMP TABLE player_game_stats (LIKE public.player_game_stats INCLUDING ALL)")
         connection.commit()
         try:
             yield connection
@@ -146,7 +148,7 @@ def test_box_score_updates_preserve_schedule_and_schedule_preserves_box_score(
     save_box_score(conn, box_score)
     save_box_score(conn, box_score)
     row = read_game(conn, game.id)
-    expected_box = box_score.model_dump(mode="json", by_alias=False)
+    expected_box = box_score.model_dump(mode="json", by_alias=False, exclude={"first_team": {"players"}, "second_team": {"players"}})
     assert row == {**schedule_row, **expected_box}
     assert row["first_team_id"] != row["first_team"]["id"]
     assert row["second_team_id"] != row["second_team"]["id"]
@@ -166,6 +168,8 @@ def test_box_score_updates_preserve_schedule_and_schedule_preserves_box_score(
     corrected = GameBoxScore.model_validate(payload)
     save_box_score(conn, corrected)
     save_box_score(conn, corrected)
+    for side in ("first_team", "second_team"):
+        payload[side].pop("players")
     assert read_game(conn, game.id) == {**schedule_row, **payload}
 
     # Unplayed/postponed schedule snapshots clear nullable schedule fields only.
@@ -283,6 +287,7 @@ def test_empty_schedule_is_noop(conn):
 def test_select_unsynced_games(conn, games, box_score, game_status, box_status, missing_team, eligible):
     upsert_schedule(conn, games, league_id=290, season="2026-27")
     save_box_score(conn, box_score)
+    save_player_game_stats(conn, box_score)
     conn.execute(
         "UPDATE games SET game_status = %s, status = %s WHERE contest_id = %s",
         (game_status, box_status, box_score.contest_id),

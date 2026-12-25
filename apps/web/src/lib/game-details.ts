@@ -4,7 +4,7 @@ type JsonRecord = Record<string, unknown>;
 export type GameDetails = ScheduleGame & {
   firstTeam: JsonRecord | null;
   secondTeam: JsonRecord | null;
-  playersByTeam: { teamName: string | null; players: JsonRecord[] }[];
+  playersByTeam: { teamName: string; teamId: number; players: JsonRecord[] }[];
 };
 
 function record(value: unknown): value is JsonRecord {
@@ -18,11 +18,12 @@ export function parseGameDetailsResponse(value: unknown, contestId: number): Gam
       !(value.firstTeam === null || record(value.firstTeam)) ||
       !(value.secondTeam === null || record(value.secondTeam)) ||
       !Array.isArray(value.playersByTeam) || value.playersByTeam.some((group: unknown) =>
-        !record(group) || !(group.teamName === null || typeof group.teamName === "string") ||
+        !record(group) || typeof group.teamName !== "string" ||
+        (group.teamId !== game.firstTeamId && group.teamId !== game.secondTeamId) ||
         !Array.isArray(group.players) || !group.players.every(record))) {
     throw new Error("Invalid game details.");
   }
-  // Team totals use snake_case; KSS player statistics use camelCase.
+  // Team totals use snake_case; player statistics use camelCase.
   return { ...value, ...game } as GameDetails;
 }
 
@@ -72,28 +73,12 @@ export function gamePeriods(game: GameDetails): { label: string; first: number |
   return periods.some((period) => period.first !== null || period.second !== null) ? periods : [];
 }
 
-const normalizeTeam = (value: unknown) => typeof value === "string"
-  ? value.trim().toLocaleLowerCase("sr-Latn").normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "dj").replace(/\s+/g, " ") : "";
-
-/** Match full reported names only. Preserve unmatched groups without guessing a side. */
+/** Team membership comes from the game roster, independently of names or KSS. */
 export function gameRosters(game: GameDetails) {
-  const sides = [
-    { key: "home", name: game.firstTeamName?.trim() || "Home team", aliases: [game.firstTeamName, game.firstTeam?.name] },
-    { key: "away", name: game.secondTeamName?.trim() || "Away team", aliases: [game.secondTeamName, game.secondTeam?.name] },
-  ];
-  const matched = new Set<number>();
-  const rosters = sides.map((side, sideIndex) => {
-    const players = game.playersByTeam.flatMap((group, index) => {
-      const name = normalizeTeam(group.teamName);
-      const matches = sides.map((candidate) => !!name && candidate.aliases.some((alias) => normalizeTeam(alias) === name));
-      if (!matches[sideIndex] || matches.filter(Boolean).length !== 1) return [];
-      matched.add(index);
-      return group.players;
-    });
-    return { key: side.key, name: side.name, players };
-  });
-  game.playersByTeam.forEach((group, index) => {
-    if (!matched.has(index) && group.players.length) rosters.push({ key: `reported-${index}`, name: group.teamName?.trim() || "Team unavailable", players: group.players });
-  });
-  return rosters;
+  return [
+    { key: "home", name: game.firstTeamName?.trim() || "Home team", teamId: game.firstTeamId },
+    { key: "away", name: game.secondTeamName?.trim() || "Away team", teamId: game.secondTeamId },
+  ].map(({ key, name, teamId }) => ({
+    key, name, players: game.playersByTeam.filter((group) => group.teamId === teamId).flatMap((group) => group.players),
+  }));
 }

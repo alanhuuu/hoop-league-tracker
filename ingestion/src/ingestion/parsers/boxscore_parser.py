@@ -1,4 +1,4 @@
-"""Parse DScore game details and team totals, ignoring individual player rows."""
+"""Parse DScore game details, team totals and both player rosters."""
 
 import json
 

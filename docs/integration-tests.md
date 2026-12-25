@@ -12,7 +12,7 @@ Workflow tests verify committed data through independent database connections.
 Upstream responses are fixtures or mocked client calls; live-source tests remain
 separately opt-in.
 
-The table below maps the 16 acceptance cases to their regression tests.
+The table below maps the persistence acceptance cases to regression tests.
 
 | Group | Case | Test | File |
 | --- | --- | --- | --- |
@@ -25,20 +25,19 @@ The table below maps the 16 acceptance cases to their regression tests.
 | KSS season | Update totals and averages | `test_corrections_replace_all_non_key_fields` | Season persistence |
 | KSS season | Preserve valid zeros and negative efficiency | `test_zero_values_replace_existing_statistics` | Season persistence |
 | KSS season | Keep different seasons independent | `test_composite_key_keeps_player_and_competition_rows_separate` (season parameter; different statistics in each season) | Season persistence |
-| KSS game | Insert multiple performances | `test_insert_and_repeated_ingestion` | [Player game persistence](../ingestion/tests/test_player_game_persistence_integration.py) |
-| KSS game | Update a performance without duplication | `test_statistical_corrections_replace_existing_values` | Player game persistence |
-| KSS game | Preserve reported rows and missing-value distinctions | `test_zero_performance_is_distinct_from_missing_history`; `test_missing_player_game_stat_preserves_previous_snapshot` | Player game persistence; [Workflows](../ingestion/tests/test_workflows_integration.py) |
-| KSS game | Associate history with the correct DScore contests | `test_game_history_joins_to_correct_dscore_contests` (includes a misleading DScore contest ID equal to a KSS ID) | Player game persistence |
-| Transactions | Commit summary and game history together | `test_repeated_refreshes_and_corrections` | Workflows |
-| Transactions | Roll back both when one write fails | `test_failed_player_rolls_back_summary_and_all_games_and_later_players_continue` | Workflows |
-| Transactions | Preserve other players' commits after a player fails | `test_failed_player_rolls_back_summary_and_all_games_and_later_players_continue`; `test_commit_failure_is_reported_and_later_players_continue` | Workflows |
+| DScore players | Insert and repeat complete rosters | `test_complete_snapshot_repeats_without_duplicates_and_preserves_all_stats` | [Player game persistence](../ingestion/tests/test_player_game_persistence_integration.py) |
+| DScore players | Replace corrected rosters without affecting other games | `test_corrections_replace_removed_players_and_keep_other_games` | Player game persistence |
+| DScore players | Preserve zero-minute rows, signed efficiency and historical membership | `test_zero_minutes_signed_efficiency_and_game_membership_are_preserved` | Player game persistence |
+| DScore players | Use contest IDs even without a KSS reference | `test_contest_identity_is_independent_of_kss_reference` | Player game persistence |
+| DScore players | Retry missing performances on either side | `test_missing_players_on_either_side_trigger_retry` | Player game persistence |
+| Transactions | Roll back teams and players together | `test_game_and_players_roll_back_together_after_late_player_failure` | Player game persistence |
+| Transactions | Preserve other game commits and retry the failed game | `test_player_write_failure_rolls_back_team_box_score_and_later_games_continue` | [Workflows](../ingestion/tests/test_workflows_integration.py) |
+| KSS season | Ignore game-history data and never write performances | `test_kss_refresh_is_independent_of_schedule_and_does_not_write_performances`; `test_kss_history_is_ignored_while_refreshing_season_summary` | Workflows |
 
-The current KSS model has required statistics and no explicit participation flag.
-A reported zero-minute row is retained; an absent history row is not fabricated
-as an all-zero performance. Blank or missing statistics reject that player's
-fetched snapshot and preserve its last committed summary and history. The tests
-do not claim to distinguish confirmed participation, DNP, and unknown attendance,
-or to support nullable statistics; those are not represented by the current model.
+DScore player rosters require valid statistics and at least one player per side;
+player IDs must be unique across both teams. All listed rows are retained,
+including zero-minute/all-zero rows, without inferring DNP or participation.
+KSS footer summaries are preserved independently and never rebuilt from games.
 
 Additional workflow coverage includes schedule-batch rollback, independent
 box-score commits, missing schedule references, failed and partial fetches,

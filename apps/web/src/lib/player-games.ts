@@ -31,7 +31,7 @@ export type GameStatKey = (typeof gameStats)[number]["key"];
 export type GameSortKey = "time" | "matchup" | GameStatKey;
 export type GameResult = { outcome: "W" | "L" | null; firstScore: number; secondScore: number };
 export type PlayerGame = {
-  kssLiveId: number;
+  contestId: number;
   matchup: string;
   time: string | null;
   result: GameResult | null;
@@ -45,12 +45,12 @@ export function parsePlayerGames(value: unknown): PlayerGame[] {
   if (!Array.isArray(value)) throw new Error("Invalid game history.");
   const ids = new Set<number>();
   return value.map((row: unknown) => {
-    if (!record(row) || typeof row.kssLiveId !== "number" || !Number.isSafeInteger(row.kssLiveId) || row.kssLiveId <= 0 ||
-        ids.has(row.kssLiveId) || typeof row.matchup !== "string" || !row.matchup.trim() ||
+    if (!record(row) || typeof row.contestId !== "number" || !Number.isSafeInteger(row.contestId) || row.contestId <= 0 ||
+        ids.has(row.contestId) || typeof row.matchup !== "string" || !row.matchup.trim() ||
         !(row.time === null || (typeof row.time === "string" && /^\d{4}-\d{2}-\d{2}T/.test(row.time) && Number.isFinite(Date.parse(row.time))))) {
       throw new Error("Invalid game history row.");
     }
-    ids.add(row.kssLiveId);
+    ids.add(row.contestId);
     const stats = {} as Record<GameStatKey, number | null>;
     for (const { key } of gameStats) {
       const stat = row[key];
@@ -71,7 +71,7 @@ export function parsePlayerGames(value: unknown): PlayerGame[] {
       }
       result = { outcome: item.outcome as GameResult["outcome"], firstScore: item.firstScore, secondScore: item.secondScore };
     }
-    return { kssLiveId: row.kssLiveId, matchup: row.matchup, time: row.time as string | null, result, ...stats };
+    return { contestId: row.contestId, matchup: row.matchup, time: row.time as string | null, result, ...stats };
   });
 }
 
@@ -83,7 +83,7 @@ export function sortPlayerGames(games: PlayerGame[], key: GameSortKey, direction
     if (second === null && first !== null) return -1;
     const comparison = typeof first === "number" && typeof second === "number" ? first - second
       : typeof first === "string" && typeof second === "string" ? first.localeCompare(second, "sr-Latn") : 0;
-    return (direction === "asc" ? comparison : -comparison) || b.kssLiveId - a.kssLiveId;
+    return (direction === "asc" ? comparison : -comparison) || b.contestId - a.contestId;
   });
 }
 
@@ -97,24 +97,19 @@ export function formatGameStat(value: number | null, key: GameStatKey): string {
   return key.endsWith("Percentage") ? `${value}%` : String(value);
 }
 
-/** Match full team names only; abbreviations and partial names are ambiguous. */
+/** Membership and winners use schedule team IDs, never current season teams. */
 export function gameResultForTeam(game: {
   gameStatus: string | null; firstTeam: unknown; secondTeam: unknown;
   firstTeamId: number | null; secondTeamId: number | null; winnerId: number | null;
-}, teamName: string): GameResult | null {
+}, teamId: number): GameResult | null {
   const first = game.firstTeam, second = game.secondTeam;
   if (game.gameStatus !== "completed" || !record(first) || !record(second) ||
       typeof first.score !== "number" || !Number.isSafeInteger(first.score) || first.score < 0 ||
       typeof second.score !== "number" || !Number.isSafeInteger(second.score) || second.score < 0) return null;
-  const normalize = (value: unknown) => typeof value === "string"
-    ? value.trim().toLocaleLowerCase("sr-Latn").normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "dj").replace(/\s+/g, " ") : "";
-  const team = normalize(teamName);
-  const isFirst = !!team && team === normalize(first.name);
-  const isSecond = !!team && team === normalize(second.name);
-  const teamId = isFirst !== isSecond ? (isFirst ? game.firstTeamId : game.secondTeamId) : null;
+  const validTeam = teamId === game.firstTeamId || teamId === game.secondTeamId;
   const validWinner = game.winnerId !== null && (game.winnerId === game.firstTeamId || game.winnerId === game.secondTeamId);
   return {
-    outcome: teamId !== null && validWinner ? (teamId === game.winnerId ? "W" : "L") : null,
+    outcome: validTeam && validWinner ? (teamId === game.winnerId ? "W" : "L") : null,
     firstScore: first.score, secondScore: second.score,
   };
 }

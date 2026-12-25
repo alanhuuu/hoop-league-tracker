@@ -38,9 +38,12 @@ CREATE TABLE "player_season_stats" (
 );--> statement-breakpoint
 CREATE TABLE "player_game_stats" (
 	"player_id" integer NOT NULL,
+	"player_name" text NOT NULL,
+	"team_id" integer NOT NULL,
+	"team_name" text NOT NULL,
 	"league_id" integer NOT NULL,
 	"season" text NOT NULL,
-	"kss_live_id" integer NOT NULL,
+	"contest_id" integer NOT NULL,
 	"matchup" text NOT NULL,
 	"minutes" integer NOT NULL,
 	"points" integer NOT NULL,
@@ -67,5 +70,5 @@ CREATE TABLE "player_game_stats" (
 	"blocks_received" integer NOT NULL,
 	"fouls_committed" integer NOT NULL,
 	"fouls_drawn" integer NOT NULL,
-	CONSTRAINT "player_game_stats_player_id_league_id_season_kss_live_id_pk" PRIMARY KEY("player_id","league_id","season","kss_live_id")
+	CONSTRAINT "player_game_stats_player_id_league_id_season_contest_id_pk" PRIMARY KEY("player_id","league_id","season","contest_id")
 );

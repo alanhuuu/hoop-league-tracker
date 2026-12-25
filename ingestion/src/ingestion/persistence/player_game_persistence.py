@@ -1,37 +1,50 @@
-"""Persist KSS player game history using a caller-owned transaction."""
+"""Persist one complete DScore player box score using a caller-owned transaction."""
 
 from psycopg import Connection
-from psycopg.rows import tuple_row
+from psycopg.rows import dict_row
 
-from ingestion.models import PlayerSeasonStats
+from ingestion.models import GameBoxScore
 
 
-def upsert_player_game_stats(conn: Connection, player: PlayerSeasonStats) -> None:
-    """Batch-upsert a player's game rows with context from their season snapshot.
+def save_player_game_stats(conn: Connection, box_score: GameBoxScore) -> None:
+    """Replace both rosters, retaining zero-minute rows and game-specific membership.
 
-    Persist the schedule first. Every KSS game ID must exist in games.kss_live_id;
-    missing games raise ValueError before any player rows are written. All input
-    rows are retained, including zero-minute and all-zero performances.
-    This function does not commit, roll back, close the connection, or write the
-    season summary. Database errors propagate to the caller.
+    Schedule IDs supply the team and competition context. Replacing the game
+    also removes players omitted by a corrected source roster. The caller must
+    save the team box scores in this same transaction and owns commit/rollback.
     """
-    if not player.games:
-        return
-
-    game_ids = {game.kss_live_id for game in player.games}
-    with conn.cursor(row_factory=tuple_row) as cursor:
+    if box_score.status != "F":
+        raise ValueError("player box score is not final")
+    with conn.cursor(row_factory=dict_row) as cursor:
+        game = cursor.execute(
+            "SELECT league_id, season, first_team_id, second_team_id, "
+            "first_team_name, second_team_name FROM games WHERE contest_id = %s",
+            (box_score.contest_id,),
+        ).fetchone()
+        if game is None:
+            raise ValueError(f"No schedule game found for contest {box_score.contest_id}")
+        first = game["first_team_name"] or box_score.first_team.name
+        second = game["second_team_name"] or box_score.second_team.name
+        rows = [
+            {
+                **player.model_dump(by_alias=False),
+                "contest_id": box_score.contest_id,
+                "league_id": game["league_id"], "season": game["season"],
+                "team_id": game[f"{side}_team_id"],
+                "team_name": first if side == "first" else second,
+                "matchup": f"{first} – {second}",
+            }
+            for side, team in (("first", box_score.first_team), ("second", box_score.second_team))
+            for player in team.players
+        ]
         cursor.execute(
-            "SELECT kss_live_id FROM games WHERE kss_live_id = ANY(%s)",
-            (list(game_ids),),
+            "DELETE FROM player_game_stats WHERE contest_id = %s AND league_id = %s AND season = %s",
+            (box_score.contest_id, game["league_id"], game["season"]),
         )
-        missing = game_ids - {row[0] for row in cursor.fetchall()}
-        if missing:
-            raise ValueError(f"No schedule games found for KSS IDs: {sorted(missing)}")
-
         cursor.executemany(
             """
             INSERT INTO player_game_stats (
-                player_id, league_id, season, kss_live_id, matchup,
+                player_id, player_name, team_id, team_name, league_id, season, contest_id, matchup,
                 minutes, points, efficiency_index,
                 free_throws_made, free_throws_attempted, free_throw_percentage,
                 two_pointers_made, two_pointers_attempted, two_point_percentage,
@@ -41,7 +54,7 @@ def upsert_player_game_stats(conn: Connection, player: PlayerSeasonStats) -> Non
                 steals, turnovers, assists, blocks, blocks_received,
                 fouls_committed, fouls_drawn
             ) VALUES (
-                %(player_id)s, %(league_id)s, %(season)s, %(kss_live_id)s, %(matchup)s,
+                %(player_id)s, %(player_name)s, %(team_id)s, %(team_name)s, %(league_id)s, %(season)s, %(contest_id)s, %(matchup)s,
                 %(minutes)s, %(points)s, %(efficiency_index)s,
                 %(free_throws_made)s, %(free_throws_attempted)s, %(free_throw_percentage)s,
                 %(two_pointers_made)s, %(two_pointers_attempted)s, %(two_point_percentage)s,
@@ -51,41 +64,6 @@ def upsert_player_game_stats(conn: Connection, player: PlayerSeasonStats) -> Non
                 %(steals)s, %(turnovers)s, %(assists)s, %(blocks)s, %(blocks_received)s,
                 %(fouls_committed)s, %(fouls_drawn)s
             )
-            ON CONFLICT (player_id, league_id, season, kss_live_id) DO UPDATE SET
-                matchup = EXCLUDED.matchup,
-                minutes = EXCLUDED.minutes,
-                points = EXCLUDED.points,
-                efficiency_index = EXCLUDED.efficiency_index,
-                free_throws_made = EXCLUDED.free_throws_made,
-                free_throws_attempted = EXCLUDED.free_throws_attempted,
-                free_throw_percentage = EXCLUDED.free_throw_percentage,
-                two_pointers_made = EXCLUDED.two_pointers_made,
-                two_pointers_attempted = EXCLUDED.two_pointers_attempted,
-                two_point_percentage = EXCLUDED.two_point_percentage,
-                three_pointers_made = EXCLUDED.three_pointers_made,
-                three_pointers_attempted = EXCLUDED.three_pointers_attempted,
-                three_point_percentage = EXCLUDED.three_point_percentage,
-                field_goals_made = EXCLUDED.field_goals_made,
-                field_goals_attempted = EXCLUDED.field_goals_attempted,
-                field_goal_percentage = EXCLUDED.field_goal_percentage,
-                offensive_rebounds = EXCLUDED.offensive_rebounds,
-                defensive_rebounds = EXCLUDED.defensive_rebounds,
-                total_rebounds = EXCLUDED.total_rebounds,
-                steals = EXCLUDED.steals,
-                turnovers = EXCLUDED.turnovers,
-                assists = EXCLUDED.assists,
-                blocks = EXCLUDED.blocks,
-                blocks_received = EXCLUDED.blocks_received,
-                fouls_committed = EXCLUDED.fouls_committed,
-                fouls_drawn = EXCLUDED.fouls_drawn
             """,
-            [
-                {
-                    "player_id": player.player_id,
-                    "league_id": player.league_id,
-                    "season": player.season,
-                    **game.model_dump(by_alias=False),
-                }
-                for game in player.games
-            ],
+            rows,
         )

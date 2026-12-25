@@ -242,6 +242,24 @@
           "primaryKey": false,
           "notNull": true
         },
+        "player_name": {
+          "name": "player_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "team_id": {
+          "name": "team_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "team_name": {
+          "name": "team_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "league_id": {
           "name": "league_id",
           "type": "integer",
@@ -254,8 +272,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "kss_live_id": {
-          "name": "kss_live_id",
+        "contest_id": {
+          "name": "contest_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": true
@@ -420,13 +438,13 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
-        "player_game_stats_player_id_league_id_season_kss_live_id_pk": {
-          "name": "player_game_stats_player_id_league_id_season_kss_live_id_pk",
+        "player_game_stats_player_id_league_id_season_contest_id_pk": {
+          "name": "player_game_stats_player_id_league_id_season_contest_id_pk",
           "columns": [
             "player_id",
             "league_id",
             "season",
-            "kss_live_id"
+            "contest_id"
           ]
         }
       },

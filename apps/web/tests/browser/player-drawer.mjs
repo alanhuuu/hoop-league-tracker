@@ -3,9 +3,9 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { gameStats, formatGameDate, formatGameStat, sortPlayerGames } from "../../src/lib/player-games.ts";
-import { kssGameFixture } from "../kss-game-fixture.mjs";
+import { dscoreGameFixture, dscorePlayerRows } from "../dscore-game-fixture.mjs";
 
-const kssGames = kssGameFixture();
+const fixtureGames = dscoreGameFixture();
 
 const appUrl = process.env.DRAWER_APP_URL ?? "http://127.0.0.1:3000";
 const browserUrl = process.env.DRAWER_BROWSER_URL ?? "http://127.0.0.1:9333";
@@ -48,7 +48,7 @@ function seasonFixture(playerId) {
     two_point_percentage: 54.8, three_pointers_made: 3, three_pointers_attempted: 12,
     free_throws_made: 7, free_throws_attempted: 9, offensive_rebounds: 12, defensive_rebounds: 18,
     blocks_received: 1, fouls_committed: 13, fouls_drawn: 20,
-  }, games: playerId === 90 ? [] : kssGames.map((game, index) => ({
+  }, games: playerId === 90 ? [] : fixtureGames.map((game, index) => ({
     ...game,
     ...(index === 5 ? Object.fromEntries(gameStats.map(({ key }) => [key, key === "efficiencyIndex" ? -2 : 0])) : {}),
     matchup: `Player ${playerId} · ${game.matchup}`,
@@ -148,9 +148,12 @@ async function closed() {
 async function rememberOpener(selector) {
   await evaluate(`void (window.drawerOpener = document.querySelector(${JSON.stringify(selector)}).closest('tr').querySelector('.leaderboard-player-button'))`);
 }
-async function open(selector = "tbody tr:first-child .leaderboard-player-button", waitForStats = true) {
+async function open(selector = "tbody tr:first-child .leaderboard-player-button", waitForStats = true, keyboard = false) {
   await rememberOpener(selector);
-  await click(selector);
+  if (keyboard) {
+    await evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);
+    await key("Enter", "Enter", 13);
+  } else await click(selector);
   await until(isOpen);
   await until(`document.activeElement === document.querySelector('.player-drawer-close')`);
   await until(motionSettled);
@@ -207,7 +210,7 @@ async function assertGames(details) {
   assert.equal(displayed.length, sorted.length);
   for (let index = 0; index < sorted.length; index++) {
     const actual = displayed[index], expected = sorted[index];
-    assert.equal(actual.id, expected.kssLiveId);
+    assert.equal(actual.id, expected.contestId);
     assert.equal(actual.matchup, expected.matchup);
     assert.equal(actual.date, formatGameDate(expected.time));
     assert.equal(actual.stats.length, 25);
@@ -225,7 +228,7 @@ try {
   await key("Tab", "Tab", 9);
   await until(`document.activeElement === document.querySelector('tbody .leaderboard-player-button')`);
   const livePlayers = await (await fetch(`${appUrl}/api/leaderboard`)).json();
-  const liveIds = [...new Set([15, livePlayers[0].playerId, livePlayers.find((player) => player.gamesPlayed === 0)?.playerId].filter(Boolean))];
+  const liveIds = [...new Set([63, 15, livePlayers[0].playerId, livePlayers.find((player) => player.gamesPlayed === 0)?.playerId].filter(Boolean))];
   for (const playerId of liveIds) {
     const details = await (await fetch(`${appUrl}/api/players/${playerId}`)).json();
     await search(details.playerName);
@@ -241,13 +244,14 @@ try {
     await showGameLog();
     if (details.games.length) {
       await assertGames(details);
-      if (playerId === 15) {
+      if (playerId === 63) {
         for (const game of details.games) {
-          const source = kssGames.find((row) => row.kssLiveId === game.kssLiveId);
-          assert.ok(source, "Each real API game is present in the saved KSS source");
-          for (const { key } of gameStats) assert.equal(game[key], source[key], `KSS source comparison: ${game.kssLiveId}.${key}`);
+          if (game.contestId !== 18328) continue;
+          const source = dscorePlayerRows().find((row) => row.playerId === playerId);
+          assert.ok(source, "Player exists in saved DScore roster");
+          for (const { key } of gameStats) assert.equal(game[key], source[key], `DScore source comparison: ${game.contestId}.${key}`);
         }
-        await writeFile(`${output}/game-log-real-kss-desktop.png`, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+        await writeFile(`${output}/game-log-real-dscore-desktop.png`, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64"));
       }
     } else assert.match(await evaluate(`document.querySelector('.player-drawer-empty').textContent`), /No game history/);
     assert.equal(detailRequests, requestsBeforeSwitch, "Opening Game log does not fetch again");
@@ -414,7 +418,8 @@ try {
   // Missing stats, zero games, absent team and a long name stay readable.
   await search("Very Long");
   await until(`document.querySelectorAll('tbody tr').length === 1`);
-  await open();
+  // Keyboard activation keeps this layout check independent of sticky-header hit testing.
+  await open(undefined, true, true);
   await assertSeason(seasonFixture(90), "averages");
   assert.equal(await evaluate(`!!document.querySelector('.player-drawer-empty')`), true);
   await switchMode("totals");
@@ -544,9 +549,9 @@ try {
   const logChartOrder = await evaluate(`[...document.querySelectorAll('.player-game-point')].map(point => point.getAttribute('aria-label'))`);
   await click('.player-game-table [aria-label="Sort by points"]');
   assert.equal(await evaluate(`document.querySelector('.player-game-table th[aria-sort]').getAttribute('aria-sort')`), "descending");
-  assert.deepEqual(await evaluate(`[...document.querySelectorAll('.player-game-table [data-game-stat="points"]')].map(cell => Number(cell.textContent))`), [23, 17, 16, 15, 14, 0]);
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('.player-game-table [data-game-stat="points"]')].map(cell => Number(cell.textContent))`), [12, 11, 3, 2, 0, 0]);
   await click('.player-game-table [aria-label="Sort by points"]');
-  assert.deepEqual(await evaluate(`[...document.querySelectorAll('.player-game-table [data-game-stat="points"]')].map(cell => Number(cell.textContent))`), [0, 14, 15, 16, 17, 23]);
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('.player-game-table [data-game-stat="points"]')].map(cell => Number(cell.textContent))`), [0, 0, 2, 3, 11, 12]);
   assert.deepEqual(await evaluate(`[...document.querySelectorAll('.player-game-point')].map(point => point.getAttribute('aria-label'))`), logChartOrder, "Table sorting does not reorder the chronological chart");
   await click('.player-game-reset');
   await assertGames(seasonFixture(1));
@@ -607,7 +612,7 @@ try {
   assert.equal(requests, requestsBefore, "Drawer interactions, sorting and filters must not refetch the leaderboard");
   assert.deepEqual(errors, []);
   await writeFile(`${output}/results.json`, JSON.stringify({ checks: ["slide-in and slide-out transitions", "exit retains player content", "reduced motion", "all 25 real API statistics in both modes", "four featured metrics", "whole-row click", "Enter and Space", "Escape, close button and backdrop", "focus trap and restoration", "selected row", "filters, sort and both scroll axes preserved", "seven viewports and touch taps", "scrollable body", "long name and incomplete stats", "zeroes, percentages and negative efficiency", "mode switch without refetch", "loading, errors, 404 and retry", "malformed and mismatched identities", "missing totals", "stale request cancellation"], entrance, results, errors }, null, 2));
-  console.log(`PASS: season statistics, all 25 game statistics against KSS HTML, chart interactions, W/L colors, game sorting, loading/error/empty states, stale history cancellation and seven viewports. Artifacts: ${output}`);
+  console.log(`PASS: season statistics, all 25 game statistics against DScore JSON, chart interactions, W/L colors, game sorting, loading/error/empty states, stale history cancellation and seven viewports. Artifacts: ${output}`);
 } catch (error) {
   console.error(await evaluate(`({ activeElement: document.activeElement.outerHTML.slice(0, 1000), selected: document.querySelectorAll('tr[data-selected]').length, dialogTitle: document.querySelector('.player-drawer-title')?.textContent, errors: ${JSON.stringify(errors)} })`));
   await writeFile(`${output}/failure.png`, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64"));

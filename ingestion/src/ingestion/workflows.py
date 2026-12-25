@@ -16,7 +16,7 @@ from ingestion.persistence.game_persistence import (
     save_box_score,
     upsert_schedule,
 )
-from ingestion.persistence.player_game_persistence import upsert_player_game_stats
+from ingestion.persistence.player_game_persistence import save_player_game_stats
 from ingestion.persistence.player_season_persistence import upsert_player_season_stats
 
 
@@ -53,7 +53,7 @@ def refresh_schedule(*, league_id: int, season: str) -> ScheduleResult:
 def refresh_game_stats(*, games: list[Game]) -> IngestionResult[GameBoxScore]:
     """Fetch unsynced completed games and commit each final box score separately.
 
-    Schedule rows must already exist. Saved finals with both teams are skipped.
+    Schedule rows must already exist. Finals with both teams and rosters are skipped.
     Failed fetches or writes retain previous values and remain eligible for retry.
     Only committed records are returned as successes. The selection connection
     closes before fetching; write connections open after fetching finishes.
@@ -78,6 +78,7 @@ def refresh_game_stats(*, games: list[Game]) -> IngestionResult[GameBoxScore]:
             try:
                 with closing(connect()) as conn, conn:
                     save_box_score(conn, box_score)
+                    save_player_game_stats(conn, box_score)
             except Exception as exc:
                 result.failures.append(
                     RecordFailure(box_score.contest_id, type(exc).__name__, str(exc))
@@ -90,13 +91,12 @@ def refresh_game_stats(*, games: list[Game]) -> IngestionResult[GameBoxScore]:
 
 
 def refresh_player_season_stats(*, league_id: int, season: str, player_ids: list[int] | None = None,) -> IngestionResult[PlayerSeasonStats]:
-    """Commit each player's season summary and game history in one transaction.
+    """Commit each player's published KSS season summary independently.
 
     Omit player_ids to discover players from the leaderboard, or supply IDs to
     refresh those players directly. An empty list makes no requests or writes.
-    Schedule rows must already exist for all referenced KSS games. A failure
-    rolls back both writes for that player; later players continue. Only committed
-    snapshots are returned as successes. Fetching finishes before connections
+    A failure rolls back that player's summary; later players continue.
+    Only committed snapshots are returned as successes. Fetching finishes before connections
     are opened. Missing records are not deleted.
     """
     result = IngestionResult[PlayerSeasonStats]()
@@ -113,7 +113,6 @@ def refresh_player_season_stats(*, league_id: int, season: str, player_ids: list
             try:
                 with closing(connect()) as conn, conn:
                     upsert_player_season_stats(conn, player)
-                    upsert_player_game_stats(conn, player)
             except Exception as exc:
                 result.failures.append(
                     RecordFailure(player.player_id, type(exc).__name__, str(exc))

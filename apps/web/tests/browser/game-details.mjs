@@ -26,8 +26,8 @@ const statistics = {
   secondTeam: { score: 81, first_quarter_points: 20, second_quarter_points: 20, third_quarter_points: 20, fourth_quarter_points: 20, overtime_points: 1,
     totals: { field_goal_percentage: 43, offensive_rebounds: 12, defensive_rebounds: 20, assists: 18, steals: 6, turnovers: 14 } },
   playersByTeam: [
-    { teamName: "FIXTURE AWAY 1", players: [{ playerId: 2, playerName: "Away player", minutes: 0, points: 0, totalRebounds: 0, assists: 0, steals: 0, blocks: 0, turnovers: 0, fieldGoalsMade: 0, fieldGoalsAttempted: 0, efficiencyIndex: -4 }] },
-    { teamName: "FIXTURE HOME", players: [{ playerId: 1, playerName: "Home player", minutes: 32, points: 24, totalRebounds: 8, assists: 5, steals: 2, blocks: 1, turnovers: 3, fieldGoalsMade: 9, fieldGoalsAttempted: 16, efficiencyIndex: 28 }] },
+    { teamId: 4854, teamName: "FIXTURE AWAY 1", players: [{ playerId: 2, playerName: "Away player", minutes: 0, points: 0, totalRebounds: 0, assists: 0, steals: 0, blocks: 0, turnovers: 0, fieldGoalsMade: 0, fieldGoalsAttempted: 0, efficiencyIndex: -4 }] },
+    { teamId: 4851, teamName: "FIXTURE HOME", players: [{ playerId: 1, playerName: "Home player", minutes: 32, points: 24, totalRebounds: 8, assists: 5, steals: 2, blocks: 1, turnovers: 3, fieldGoalsMade: 9, fieldGoalsAttempted: 16, efficiencyIndex: 28 }] },
   ],
 };
 

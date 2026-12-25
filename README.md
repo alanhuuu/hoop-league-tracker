@@ -147,16 +147,16 @@ tip-off in Serbia, and available quarter scores with a combined OT column.
 Scores use the stored schedule first and fall back to complete team box-score
 scores for completed games. DScore comparisons show field goal percentage,
 rebounds, assists, steals and turnovers with blue home and green away bars.
-The KSS player box score switches rosters above one table showing MIN, PTS, REB,
+The DScore player box score switches rosters above one table showing MIN, PTS, REB,
 AST, STL, BLK, TO, FG made/attempted and EFF. Minutes retain the source's whole
 minutes. Missing statistics show dashes, while zeroes and negative efficiency
-remain visible. Roster matching uses full reported names with normalized Serbian
-accents; unmatched groups remain selectable without guessing a team side.
+remain visible. Roster matching uses the schedule team ID saved with each game
+performance.
 Team comparisons and player statistics sit side by side on desktop and stack on
 small screens, with horizontal scrolling confined to the tables. The close
 button returns to the selected schedule. Loading, invalid ID, not found,
 retryable error, upcoming, postponed and unavailable statistics states are handled.
-Transfer support remains [deferred](docs/data-sources.md#deferred-player-transfers-and-historical-team-attribution).
+Transfer registration/history support remains [deferred](docs/data-sources.md#deferred-player-transfers-and-historical-team-attribution).
 
 With the app and Chrome running with `--remote-debugging-port=9333`, run the
 browser checks from `apps/web`:
@@ -218,16 +218,15 @@ The chart always retains chronological order. Missing dates and statistics sort
 last in either direction. Tab selection persists while navigating between players;
 opening a new drawer starts on Overview. Per game / Totals applies to Overview.
 
-Game matchups retain their KSS labels. Minutes retain whole-minute source precision,
-and shooting percentages retain the published game values. Zero-minute and all-zero
-KSS rows remain visible; no DNP status is inferred. Dates use `Europe/Belgrade`.
-Results show scores in matchup order, with W in green and L in red. W/L uses the
-schedule winner and a full normalized match between the player's reported season
-team and the saved box-score team names. Historical team membership is not stored,
-so this is a reported-team match; an unmatched team gets no W/L. Missing finalized
-box scores show a dash. The table scrolls horizontally within the drawer, with the
-matchup pinned when scrolling. Loading, retryable errors and empty history have
-dedicated states, and player navigation clears stale history immediately.
+Game matchups use the schedule team names in home/away order. Minutes retain
+whole-minute DScore precision, and shooting percentages retain the source game
+values. Zero-minute and all-zero roster rows remain visible; no DNP status is
+inferred. Dates use `Europe/Belgrade`. Results show scores in matchup order, with
+W in green and L in red, based on the schedule winner and the team ID stored with
+that performance. A later KSS season-team change does not relabel old games.
+Missing finalized box scores show a dash. The table scrolls horizontally within
+the drawer, with the matchup pinned. Loading, retryable errors and empty history
+have dedicated states, and player navigation clears stale history immediately.
 
 Previous/Next arrows and the player count sit beside the name in the header and
 follow the current filtered, sorted leaderboard. They preserve the Per game / Totals setting and
@@ -277,21 +276,18 @@ curl --fail http://localhost:3000/api/games
 `GET /api/games/{id}` returns one game's stored schedule and box-score fields
 for the same league and season, including `firstTeam` and `secondTeam` with
 their period scores and team totals. League and season metadata are omitted.
-`playersByTeam` is an array of `{ teamName, players }` groups. Player records
-contain the stored individual game statistics, player ID, name and team name;
-league and season metadata are omitted. Players are matched by `kssLiveId` and
-grouped by the team name in their season summary, ordered by team name then
-player ID. A missing season summary preserves the performance with null player
-and team names in the null-name group.
-
-Historical team attribution after player transfers is not supported: grouping
-uses the latest stored season team rather than the team represented in that game.
-The limitation, scheduler behavior and deferred candidate fix are documented in
+`playersByTeam` is an array of `{ teamId, teamName, players }` groups. Player
+records contain DScore individual game statistics, player ID/name, contest ID
+and the schedule team ID/name represented in that game. League and season
+metadata are omitted. Performances are matched by DScore `contestId`, league
+and season, then grouped by their game-specific team ID. This works before KSS
+season summaries are available and does not relabel history after a transfer.
+Transfer registration and cross-season identity remain unverified; see
 [player transfers and historical team attribution](docs/data-sources.md#deferred-player-transfers-and-historical-team-attribution).
 
 Upcoming, postponed and incomplete games return the available data without
 inventing statistics: missing scores and team box scores stay `null`, and
-missing player records or a missing KSS ID produce `playersByTeam: []`. The game
+missing player records produce `playersByTeam: []`. The game
 and players are read in one read-only snapshot. Contest IDs must be positive
 PostgreSQL integers (`1` to `2147483647`): invalid IDs return HTTP `400`, missing
 or out-of-scope games return HTTP `404`, and database failures return HTTP `500`
@@ -304,9 +300,10 @@ curl --fail http://localhost:3000/api/games/18328
 `GET /api/players/{id}` returns one player's season summary and game history for
 the same league and season. The JSON object contains `playerId`, `playerName`,
 `teamName`, `gamesPlayed`, `averages`, `totals` and `games`. Each game contains
-`kssLiveId`, `matchup`, `time` and the stored game statistics. `time` is an ISO
-8601 timestamp from the schedule's `games` table, matched by `kssLiveId`. History
-is ordered by `time` descending, then `kssLiveId` descending for ties. A missing
+`contestId`, `teamId`, `teamName`, `playerName`, `matchup`, `time` and the stored
+DScore game statistics. `time` is an ISO
+8601 timestamp from the schedule's `games` table, matched by `contestId`. History
+is ordered by `time` descending, then `contestId` descending for ties. A missing
 schedule timestamp is returned as `null` and sorted last, preserving the
 performance. League and season metadata are omitted from the response; game rows
 also omit the repeated player ID. Players without game history return
@@ -315,11 +312,10 @@ refresh cannot mix different versions of the summary and game history.
 
 Each performance also contains `result`: either `null` when finalized box-score
 scores are unavailable, or `{ outcome, firstScore, secondScore }`. Scores follow
-the matchup's team order. `outcome` is `W`, `L` or `null` when the player's reported
-team cannot be matched unambiguously to the box-score team names or the schedule
-winner is unavailable. Result metadata is read in the same transaction; no
-additional query or schema change is required. The schedule join is scoped by
-KSS game ID, league and season.
+the matchup's team order. `outcome` is `W`, `L` or `null` when the stored
+game-specific team ID or schedule winner is unavailable. Result metadata is read
+in the same transaction. The schedule join is scoped by
+DScore contest ID, league and season.
 
 Player IDs must be positive PostgreSQL integers (`1` to `2147483647`). Invalid
 IDs return HTTP `400`, missing players return HTTP `404`, and database failures
@@ -384,9 +380,9 @@ Use Pydantic's English field names when serializing it; store SQL `NULL` when
 the schedule has no score.
 
 `first_team` and `second_team` are JSONB columns containing each complete
-`TeamBoxScore`, including team identity, period scores and totals, using
+`TeamBoxScore`, excluding player rows and including team identity, period scores and totals, using
 Pydantic's English field names (`model_dump(mode="json", by_alias=False)`).
-DScore player rows are ignored; KSS supplies individual player game statistics.
+DScore player rows are stored separately in `player_game_stats`.
 Box-score columns are nullable so unplayed games can be stored before statistics
 are available. Python writes
 use the SQL column names in snake case; Drizzle properties use camel case.
@@ -396,12 +392,16 @@ with a composite primary key on `player_id`, `league_id` and `season`. Its requi
 `totals` and `averages` JSONB columns preserve the nested Pydantic models using
 their English field names (`model_dump(mode="json", by_alias=False)`).
 
-The `player_game_stats` table stores each `PlayerGameStats` as individual columns,
-with `player_id`, `league_id` and `season` supplied by its parent season snapshot.
-Its composite primary key adds `kss_live_id` to those three fields. Counts use
-integers (including signed efficiency), and shooting percentages use double
-precision to preserve decimals. `kss_live_id` is the KSS game identifier, separate
-from the DScore `games.contest_id`.
+The `player_game_stats` table stores DScore performances as individual columns,
+keyed by `(player_id, league_id, season, contest_id)`. Schedule context supplies
+competition and team IDs; DScore supplies player names and statistics. Each row
+stores its game-specific `team_id` and `team_name`. Counts use integers (including
+signed efficiency); percentage columns retain the existing double-precision type.
+KSS game references remain in `games.kss_live_id`, separate from DScore contest IDs.
+
+The source switch targets a fresh database through the initial migration. An
+already-migrated database with the old KSS performance schema is not upgraded by
+rerunning `db:migrate`; no data conversion or reset is performed automatically.
 
 ### Ingestion package
 
@@ -468,23 +468,24 @@ player_result = refresh_player_season_stats(
 ```
 
 An empty list makes no requests or writes. Repeated IDs are processed once, in
-first-occurrence order. Each player's season summary and game history still
-commit together.
+first-occurrence order. Each player's published season summary commits independently;
+game histories are populated by DScore game ingestion.
 
 Each refresh function fetches and parses its input before opening database write
 connections. The valid schedule records commit as one batch; a write failure
-rolls back that batch and raises `IngestionWorkflowError`. Each box score commits
-separately. Each player's season summary and all supplied game rows commit
-together. A box-score or player write failure rolls back that item, reports its
-ID and error, and lets later items continue. Successes are recorded only after
-commit. Existing data for failed fetches is retained; omitted records are not
-deleted. Empty results perform no writes.
+rolls back that batch and raises `IngestionWorkflowError`. Each game's team and
+player box scores commit together. Each KSS season summary commits independently.
+A box-score or player write failure rolls back that item, reports its ID and error, and lets later items continue. Successes are recorded only after
+commit. Failed fetches retain existing data. A complete validated game roster
+replaces that game's player rows, including removing omitted players. Empty fetch
+results perform no writes.
 
 The operations can run independently. `refresh_game_stats` accepts previously
 obtained `Game` objects and does not fetch or update the schedule. Only completed
 games stored in the database are eligible. Before fetching, it queries their
-stored box scores and skips games with `status = 'F'` and both team payloads
-present, including finals saved by previous ingestion runs. The selection
+stored box scores and skips games only when `status = 'F'`, both team payloads
+and player performances for both schedule team IDs are present. Missing player
+rows on either side make an otherwise saved final eligible again. The selection
 connection closes before fetching. A selection failure raises
 `IngestionWorkflowError` without fetching. Refresh the schedule to discover newly
 completed games.
@@ -493,7 +494,7 @@ Schedule rows must already exist before saving box scores or referenced player
 games. Box-score responses must match the requested contest ID and have final
 status `F`. Non-final responses and failed fetches or writes leave the stored
 values unchanged and eligible for retry on the next run. No separate sync flag
-is needed: final status and both teams' statistics commit together. To apply a
+is needed: final status, team totals and both player rosters commit together. To apply a
 correction to an already saved final, explicitly fetch it with `fetch_game_stats`
 and write it with `save_box_score`; the refresh workflow skips saved finals. Run
 ingestion sequentially so overlapping runs do not overwrite newer snapshots with
@@ -514,7 +515,8 @@ Existing application logging configuration is preserved. Each refresh logs its
 start and completion, workflow name, league/season where applicable, status,
 `saved` and `failed` record counts, and `duration_seconds` measured with a
 monotonic clock. Saved counts include only committed schedule rows, box scores,
-or player snapshots (each snapshot includes its game history). Skipped finals
+or KSS season snapshots. Player performances commit with their DScore box score
+and are not counted as separately refreshed season snapshots. Skipped finals
 and empty inputs count as zero saved records and are successful no-ops.
 
 Successful summaries use `INFO`, partial summaries use `WARNING`, and failed
@@ -555,7 +557,7 @@ Ctrl-C stops it. It uses the existing refresh workflows and these frequencies:
 | --- | --- |
 | Schedule | At startup, then at least daily while running. |
 | Newly completed games | Check every 30 minutes from two hours after tip-off until twelve hours after tip-off, stopping once the final box score is saved. Daily schedule checks also retry older missing results/box scores. |
-| Player totals and game histories | At startup, after newly observed completed games, 24 hours after each completion batch, and weekly between games. |
+| Player season summaries | At startup, after newly observed completed games, 24 hours after each completion batch, and weekly between games. |
 
 The scheduler wakes every 30 minutes and makes source requests only when work
 is due. Checks can be delayed by up to one polling interval plus the duration of
@@ -637,36 +639,27 @@ totals and averages by `(player_id, league_id, season)`. Shooting percentages
 remain in the `totals` and `averages` JSONB values using English field names.
 It preserves zeros, decimal values and negative efficiency without recalculating
 the summary from game history. All fields in the current season model and table
-are required; the function does not replace missing values with zeros. It ignores
-`player.games` and does not require a persisted schedule. SQL is parameterized;
+are required; the function does not replace missing values with zeros. It does not parse game histories or require a persisted schedule. SQL is parameterized;
 connection management, commits, rollbacks and database errors belong to the caller.
 
-Persist a KSS season summary and its game history together from each
-`PlayerSeasonStats` snapshot:
+Persist a DScore game box score and all player performances together:
 
 ```python
-from ingestion.persistence.player_game_persistence import upsert_player_game_stats
-from ingestion.persistence.player_season_persistence import upsert_player_season_stats
+from ingestion.persistence.game_persistence import save_box_score
+from ingestion.persistence.player_game_persistence import save_player_game_stats
 
-# player_result comes from fetch_player_season_stats; inspect its failures first.
-# Persist the schedule first, in a separate transaction.
-for player in player_result.records:
-    with connect() as conn:
-        upsert_player_season_stats(conn, player)
-        upsert_player_game_stats(conn, player)
+# Persist the schedule first. box_score is a validated final GameBoxScore.
+with connect() as conn:
+    save_box_score(conn, box_score)
+    save_player_game_stats(conn, box_score)
 ```
 
-`upsert_player_game_stats` maps `player.games` to `player_game_stats`, adding
-`player_id`, `league_id` and `season` from the parent snapshot. It uses a
-parameterized `executemany` upsert with the existing composite primary key.
-Before writing a player's batch, it checks every KSS game ID against
-`games.kss_live_id` and raises `ValueError` if any are missing. Game matching
-uses the existing single-league schedule; DScore contest IDs are not KSS IDs.
-Persist schedules first, in the same transaction or an earlier committed one.
-Zero-minute rows, zero statistics, decimal percentages and negative efficiency
-indices are retained. Empty histories do nothing, and omitted rows are not
-deleted. Season summaries are not written by this function. Connection and
-transaction management remain with the caller.
+`save_player_game_stats` uses the stored contest's league, season and schedule
+team IDs, then replaces that game's performance rows with both validated DScore
+rosters. Player IDs must be unique across the game; missing/empty rosters and
+invalid statistics fail validation. Zero-minute rows and negative efficiency
+are retained. Team JSONB excludes these player rows. The caller owns the shared
+transaction so a failed player insert also rolls back team statistics.
 
 After starting local PostgreSQL and applying the Drizzle migrations, verify
 connectivity, transaction handling, game persistence and player season/game upserts:

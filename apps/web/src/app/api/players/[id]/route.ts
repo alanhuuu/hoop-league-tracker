@@ -48,7 +48,7 @@ export async function GET(
           })
           .from(playerGameStats)
           .leftJoin(schedule, and(
-            eq(schedule.kssLiveId, playerGameStats.kssLiveId),
+            eq(schedule.contestId, playerGameStats.contestId),
             eq(schedule.leagueId, playerGameStats.leagueId),
             eq(schedule.season, playerGameStats.season),
           ))
@@ -59,11 +59,11 @@ export async function GET(
               eq(playerGameStats.season, SEASON),
             ),
           )
-          .orderBy(sql`${schedule.time} desc nulls last`, desc(playerGameStats.kssLiveId));
+          .orderBy(sql`${schedule.time} desc nulls last`, desc(playerGameStats.contestId));
 
         return { ...seasonStats, games: games.map(({ gameStatus, firstTeam, secondTeam, firstTeamId, secondTeamId, winnerId, ...performance }) => ({
           ...performance,
-          result: gameResultForTeam({ gameStatus, firstTeam, secondTeam, firstTeamId, secondTeamId, winnerId }, seasonStats.teamName),
+          result: gameResultForTeam({ gameStatus, firstTeam, secondTeam, firstTeamId, secondTeamId, winnerId }, performance.teamId),
         })) };
       },
       // Keep the summary and game history consistent during ingestion refreshes.

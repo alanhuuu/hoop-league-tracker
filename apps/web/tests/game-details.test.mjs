@@ -12,7 +12,7 @@ const game = (patch = {}) => ({
 
 test("game details verify the requested DScore identity and preserve the endpoint payload", () => {
   const payload = game({ firstTeam: { id: 123, points: 80 }, secondTeam: { id: 456, points: 70 },
-    kssLiveId: 999, playersByTeam: [{ teamName: null, players: [{ playerId: 5, points: 0 }] }] });
+    kssLiveId: 999, playersByTeam: [{ teamId: 4851, teamName: "Borac", players: [{ playerId: 5, points: 0 }] }] });
   assert.deepEqual(parseGameDetailsResponse(payload, 18328), payload);
   assert.throws(() => parseGameDetailsResponse(payload, 999), /Invalid game details/);
 });
@@ -70,19 +70,16 @@ test("quarter scores use available periods and combine overtime without manufact
   assert.deepEqual(gamePeriods(game({ score: { first_team_overtime: 5, second_team_overtime: null } })).at(-1), { label: "OT", first: 5, second: 0 });
 });
 
-test("roster selectors follow matchup order, normalize full names, and preserve unmatched performances", () => {
-  const home = { playerId: 1, points: 0 }, away = { playerId: 2, points: 12 }, unknown = { playerId: 3 };
-  const rosters = gameRosters(game({ playersByTeam: [
-    { teamName: " BKK RADNICKI ", players: [away] }, { teamName: "BORAC", players: [home] },
-    { teamName: null, players: [unknown] },
-  ] }));
-  assert.deepEqual(rosters, [
-    { key: "home", name: "Borac", players: [home] }, { key: "away", name: "BKK Radnički", players: [away] },
-    { key: "reported-2", name: "Team unavailable", players: [unknown] },
+test("roster selectors use schedule team IDs even when names change or groups arrive out of order", () => {
+  const home = { playerId: 1, points: 0 }, away = { playerId: 2, points: 12 };
+  assert.deepEqual(gameRosters(game({ playersByTeam: [
+    { teamId: 4854, teamName: "Old away name", players: [away] },
+    { teamId: 4851, teamName: "Old home name", players: [home] },
+  ] })), [
+    { key: "home", name: "Borac", players: [home] },
+    { key: "away", name: "BKK Radnički", players: [away] },
   ]);
-  const ambiguous = gameRosters(game({ firstTeam: { name: "Shared" }, secondTeam: { name: "Shared" },
-    playersByTeam: [{ teamName: "Shared", players: [home] }] }));
-  assert.deepEqual(ambiguous.map(({ players }) => players.length), [0, 0, 1]);
+  assert.throws(() => parseGameDetailsResponse(game({ playersByTeam: [{ teamId: 5, teamName: "BORAC", players: [home] }] }), 18328));
   assert.equal(gameRosters(game())[0].players.length, 0);
 });
 

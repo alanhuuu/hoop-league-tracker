@@ -130,33 +130,17 @@ def test_live_kss_discovery_and_all_player_season_snapshots(live_capture):
     assert [snapshot.player_id for snapshot in snapshots] == list(discovered)
     assert len(responses) == 1 + len(discovered)
 
-    history_differences = []
     for snapshot in snapshots:
         assert (snapshot.league_id, snapshot.season) == (290, "2026-27")
         assert snapshot.player_name.casefold() == discovered[snapshot.player_id].casefold()
         assert PlayerSeasonStats.model_validate_json(snapshot.model_dump_json()) == snapshot
-        ids = [game.kss_live_id for game in snapshot.games]
-        assert len(ids) == len(set(ids)), f"Player {snapshot.player_id} has duplicate games"
-        # Published footers can differ from history. Preserve them and report
-        # differences instead of replacing the source's season statistics.
-        differences = {}
-        for name in type(snapshot.totals).model_fields:
-            if "percentage" in name:
-                continue
-            total = sum(getattr(game, name) for game in snapshot.games)
-            published = getattr(snapshot.totals, name)
-            if total != published:
-                differences[name] = {"published": published, "history": total}
-        if len(snapshot.games) != snapshot.games_played:
-            differences["games_played"] = {"published": snapshot.games_played, "history": len(snapshot.games)}
-        if differences:
-            history_differences.append({"player_id": snapshot.player_id, "differences": differences})
+        assert "games" not in snapshot.model_dump()
 
     summary = {
         "league_id": 290, "season": "2026-27", "discovered_players": len(discovered),
         "player_snapshots": len(snapshots),
         "zero_game_players": sum(snapshot.games_played == 0 for snapshot in snapshots),
-        "history_differences": history_differences, "requests": len(responses),
+        "requests": len(responses),
     }
     save_json(directory, "summary.json", summary)
     print(json.dumps({key: len(value) if key == "history_differences" else value for key, value in summary.items()}), flush=True)

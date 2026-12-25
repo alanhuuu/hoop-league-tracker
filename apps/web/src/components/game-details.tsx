@@ -132,7 +132,7 @@ function PlayerBoxScore({ game }: { game: Game }) {
   const tableId = useId();
   return <section className="game-box-score" aria-labelledby="game-box-score-title">
     <h3 id="game-box-score-title" className="game-details-heading">Player box score</h3>
-    <p className="game-details-note">KSS · Minutes in whole minutes</p>
+    <p className="game-details-note">DScore · Minutes in whole minutes</p>
     <div className="game-roster-selector" role="group" aria-label="Select team for player box score">
       {rosters.map((roster, index) => <button key={roster.key} type="button" aria-pressed={active.key === roster.key} aria-controls={tableId} onClick={() => setSelected(roster.key)}>
         <span className={`game-team-dot game-team-dot-${index}`} aria-hidden="true" />{roster.name}

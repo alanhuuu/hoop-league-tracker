@@ -15,6 +15,7 @@ from pydantic import (
     StrictInt,
     StringConstraints,
     ValidationInfo,
+    computed_field,
     field_validator,
     model_validator,
 )
@@ -273,12 +274,26 @@ class BoxScore(BaseModel):
 # DScore game box scores: teams and game details
 
 
+class PlayerGameStats(BoxScore):
+    """One DScore performance; its enclosing team and contest supply context."""
+
+    model_config = ConfigDict(populate_by_name=True, extra="ignore")
+
+    player_id: BoxScoreId = Field(alias="igrac_id")
+    player_name: NonBlankString = Field(alias="igrac_ime")
+
+    @computed_field
+    @property
+    def total_rebounds(self) -> int:
+        return self.offensive_rebounds + self.defensive_rebounds
+
+
 class TeamBoxScore(BaseModel):
     """Box-score team identity, period scores, and team totals.
 
     ``id`` preserves DScore's ``d_id``/``g_id`` in the box-score namespace,
     distinct from schedule team IDs. Match teams by contest ID and team side.
-    DScore player rows are ignored; individual player statistics come from KSS.
+    Player rows retain their game-specific team membership.
     """
 
     model_config = ConfigDict(
@@ -295,6 +310,13 @@ class TeamBoxScore(BaseModel):
     fourth_quarter_points: BoxScoreCount
     overtime_points: BoxScoreCount | None
     totals: BoxScore
+    players: list[PlayerGameStats] = Field(alias="igraci", min_length=1)
+
+    @model_validator(mode="after")
+    def validate_player_points(self) -> "TeamBoxScore":
+        if self.score != self.totals.points or sum(player.points for player in self.players) != self.score:
+            raise ValueError("player points and team totals must match the team score")
+        return self
 
 
 class GameBoxScore(BaseModel):
@@ -318,13 +340,16 @@ class GameBoxScore(BaseModel):
     def validate_teams(self) -> "GameBoxScore":
         if self.first_team.id == self.second_team.id:
             raise ValueError("a box score must have two different teams")
+        ids = [player.player_id for team in (self.first_team, self.second_team) for player in team.players]
+        if len(ids) != len(set(ids)):
+            raise ValueError("player IDs must be unique within a game")
         return self
 
 
-# KSS individual players: game history and published season summaries
+# KSS individual players: published season summaries
 
 class PlayerCountStats(BoxScore):
-    """Integer statistics shared by player games and season totals."""
+    """Published KSS season counting statistics, including total rebounds."""
 
     free_throw_percentage: float = Field(strict=True, ge=0, le=100)
     two_point_percentage: float = Field(strict=True, ge=0, le=100)
@@ -387,11 +412,6 @@ class PlayerSeasonAverages(BaseModel):
         return self
 
 
-class PlayerGameStats(PlayerCountStats):
-    kss_live_id: PositiveInteger
-    matchup: NonBlankString
-
-
 class PlayerSeasonStats(BaseModel):
     """One player's season snapshot; leaderboards read its totals directly."""
 
@@ -401,6 +421,5 @@ class PlayerSeasonStats(BaseModel):
     season: NonBlankString
     team_name: NonBlankString
     games_played: NonNegativeInteger
-    games: list[PlayerGameStats]
     totals: PlayerCountStats
     averages: PlayerSeasonAverages

@@ -26,7 +26,7 @@ export function PlayerGameLog({ games, seasonLabel }: { games: PlayerGame[]; sea
   const chronological = sortPlayerGames(games, "time", "asc");
   const sorted = sortPlayerGames(games, sort.key, sort.direction);
   const metricLabel = chartMetrics.find(({ key }) => key === metric)!.label;
-  const active = games.find((game) => game.kssLiveId === selected);
+  const active = games.find((game) => game.contestId === selected);
 
   function changeSort(key: GameSortKey) {
     setSort((previous) => ({ key, direction: previous.key === key && previous.direction === "desc" ? "asc" : "desc" }));
@@ -64,16 +64,16 @@ export function PlayerGameLog({ games, seasonLabel }: { games: PlayerGame[]; sea
     </div>
     <div className="player-game-table-region" role="region" aria-label="Player game statistics, scroll horizontally for more statistics" tabIndex={0}>
       <table id={tableId} className="player-game-table">
-        <caption className="sr-only">Individual game statistics. Select column headings to sort. Shooting percentages are reported by KSS.</caption>
+        <caption className="sr-only">Individual game statistics. Select column headings to sort. Shooting percentages are reported by DScore.</caption>
         <thead><tr>
           {sortHeading("time", "Date", "Date")}
           {sortHeading("matchup", "Matchup", "Matchup")}
           <th scope="col">Result</th>
           {gameStats.map(({ key, label, name }) => sortHeading(key, label, name))}
         </tr></thead>
-        <tbody>{sorted.map((game) => <tr key={game.kssLiveId} data-game-id={game.kssLiveId} data-highlighted={selected === game.kssLiveId ? "" : undefined} onMouseEnter={() => setSelected(game.kssLiveId)}>
+        <tbody>{sorted.map((game) => <tr key={game.contestId} data-game-id={game.contestId} data-highlighted={selected === game.contestId ? "" : undefined} onMouseEnter={() => setSelected(game.contestId)}>
           <td>{game.time ? <time dateTime={game.time}>{formatGameDate(game.time)}</time> : <span title="Game date unavailable">—</span>}</td>
-          <th scope="row"><button className="player-game-matchup" type="button" aria-pressed={selected === game.kssLiveId} onFocus={() => setSelected(game.kssLiveId)} onClick={() => setSelected(game.kssLiveId)}>{game.matchup}</button></th>
+          <th scope="row"><button className="player-game-matchup" type="button" aria-pressed={selected === game.contestId} onFocus={() => setSelected(game.contestId)} onClick={() => setSelected(game.contestId)}>{game.matchup}</button></th>
           <td className="player-game-result">{game.result ? <>
             {game.result.outcome && <span className={`player-game-outcome player-game-outcome-${game.result.outcome.toLowerCase()}`} title={game.result.outcome === "W" ? "Win" : "Loss"}><span className="sr-only">{game.result.outcome === "W" ? "Win: " : "Loss: "}</span><span aria-hidden="true">{game.result.outcome}</span></span>}
             <span>{game.result.firstScore}–{game.result.secondScore}</span>
@@ -82,7 +82,7 @@ export function PlayerGameLog({ games, seasonLabel }: { games: PlayerGame[]; sea
         </tr>)}</tbody>
       </table>
     </div>
-    <p className="player-drawer-footnote">Minutes are reported in whole minutes. Dates use Serbia’s time zone. Scores follow matchup order. W/L matches the player’s reported team to the game’s team names; unavailable results show a dash. All KSS-listed performances are included.</p>
+    <p className="player-drawer-footnote">Minutes are reported in whole minutes. Dates use Serbia’s time zone. Scores follow matchup order. W/L uses the team represented in that game; unavailable results show a dash. All DScore-listed performances are included.</p>
   </div>;
 }
 
@@ -124,14 +124,14 @@ function PerformanceChart({ games, metric, metricLabel, selected, onSelect, tabl
     <svg className="player-game-chart-svg" viewBox={`0 0 ${width} 200`} style={{ minWidth: Math.max(300, games.length * 44) }} role="group" aria-label={`${metricLabel} by game, oldest to newest`}>
       {ticks.map((tick) => <g key={tick} aria-hidden="true"><line className="player-game-grid" x1={left} x2={right} y1={y(tick)} y2={y(tick)} /><text x={left - 10} y={y(tick) + 4} textAnchor="end">{tick}</text></g>)}
       <path className="player-game-line" d={path} />
-      {games.map((game, index) => <g key={game.kssLiveId}>
+      {games.map((game, index) => <g key={game.contestId}>
         {(index % labelStride === 0 || index === games.length - 1) && <text x={x(index)} y={186} textAnchor="middle" aria-hidden="true">G{index + 1}</text>}
-        {game[metric] !== null && <g role="button" tabIndex={0} aria-controls={tableId} aria-pressed={selected === game.kssLiveId} aria-label={`Game ${index + 1}, ${formatGameDate(game.time)}, ${game.matchup}: ${game[metric]} ${metricLabel.toLowerCase()}`} className="player-game-point" onMouseEnter={() => onSelect(game.kssLiveId)} onFocus={() => onSelect(game.kssLiveId)} onClick={() => onSelect(game.kssLiveId)} onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect(game.kssLiveId); }
+        {game[metric] !== null && <g role="button" tabIndex={0} aria-controls={tableId} aria-pressed={selected === game.contestId} aria-label={`Game ${index + 1}, ${formatGameDate(game.time)}, ${game.matchup}: ${game[metric]} ${metricLabel.toLowerCase()}`} className="player-game-point" onMouseEnter={() => onSelect(game.contestId)} onFocus={() => onSelect(game.contestId)} onClick={() => onSelect(game.contestId)} onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect(game.contestId); }
         }}>
           <title>{game.matchup} · {formatGameDate(game.time)} · {game[metric]} {metricLabel.toLowerCase()}</title>
           <circle cx={x(index)} cy={y(game[metric]!)} r={12} fill="transparent" />
-          <circle className="player-game-dot" cx={x(index)} cy={y(game[metric]!)} r={selected === game.kssLiveId ? 5 : 3.5} />
+          <circle className="player-game-dot" cx={x(index)} cy={y(game[metric]!)} r={selected === game.contestId ? 5 : 3.5} />
         </g>}
       </g>)}
     </svg>

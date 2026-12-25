@@ -41,6 +41,7 @@ def flow(request, monkeypatch, caplog):
         run = lambda: workflows.refresh_game_stats(games=schedule.records)
         fetch_name, write_name, id_attr = "fetch_game_stats", "save_box_score", "contest_id"
         monkeypatch.setattr(workflows, "get_unsynced_game_ids", lambda conn, ids: ids)
+        monkeypatch.setattr(workflows, "save_player_game_stats", Mock())
     else:
         player = parse_player_stats(
             (FIXTURES / "kss_player_15.html").read_text(), 15,
@@ -49,8 +50,7 @@ def flow(request, monkeypatch, caplog):
         records = [player, player.model_copy(update={"player_id": 16})]
         fetched = IngestionResult(records=records)
         run = lambda: workflows.refresh_player_season_stats(league_id=290, season="2026-27")
-        fetch_name, write_name, id_attr = "fetch_player_season_stats", "upsert_player_game_stats", "player_id"
-        monkeypatch.setattr(workflows, "upsert_player_season_stats", Mock())
+        fetch_name, write_name, id_attr = "fetch_player_season_stats", "upsert_player_season_stats", "player_id"
 
     fetch = Mock(return_value=fetched)
     write = Mock()

@@ -114,7 +114,7 @@ def test_parse_league_players_allows_empty_table() -> None:
     assert result.status == "success"
 
 
-def test_parse_player_stats_maps_games_totals_and_averages(kss_html: str) -> None:
+def test_parse_player_stats_maps_published_totals_and_averages(kss_html: str) -> None:
     snapshot = players_parser.parse_player_stats(
         kss_html, 15, league_id=290, season="2026-27"
     )
@@ -124,12 +124,8 @@ def test_parse_player_stats_maps_games_totals_and_averages(kss_html: str) -> Non
     assert (snapshot.league_id, snapshot.season, snapshot.team_name) == (
         290, "2026-27", "MEGA SUPER"
     )
-    assert snapshot.games_played == len(snapshot.games) == 6
-    assert [game.kss_live_id for game in snapshot.games] == [2, 12, 13, 24, 26, 35]
-    first = snapshot.games[0]
-    assert (first.matchup, first.points, first.minutes) == ("MEG-VOJ", 14, 28)
-    assert (first.free_throws_made, first.free_throws_attempted) == (2, 3)
-    assert (first.offensive_rebounds, first.defensive_rebounds, first.total_rebounds) == (6, 3, 9)
+    assert snapshot.games_played == 6
+    assert "games" not in snapshot.model_dump()
     assert snapshot.totals.model_dump() == {
         "minutes": 174, "points": 108, "efficiency_index": 167,
         "free_throws_made": 18, "free_throws_attempted": 29, "free_throw_percentage": 62,
@@ -159,7 +155,6 @@ def test_parse_player_stats_preserves_published_summary_when_history_differs(kss
         str(soup), 15, league_id=290, season="2026-27"
     )
 
-    assert len(snapshot.games) == 5
     assert snapshot.games_played == 6
     assert snapshot.totals.points == 108
     assert snapshot.averages.efficiency_index == 27.8
@@ -173,17 +168,13 @@ def test_parse_player_stats_handles_entities_and_nested_names(kss_html: str) -> 
 
 @pytest.mark.parametrize("html", ["", "<html>Access denied</html>", "<table class='table-stats'></table>"])
 def test_parse_player_stats_requires_complete_structure(html: str) -> None:
-    with pytest.raises(ValueError, match="heading, table body or footer is missing"):
+    with pytest.raises(ValueError, match="heading, table or footer is missing"):
         players_parser.parse_player_stats(html, 15, league_id=290, season="2026-27")
 
 
 @pytest.mark.parametrize(
     ("original", "replacement"),
     [
-        ("<td>18</td>", ""),
-        ("box.php?id=2&", "box.php?missing=2&"),
-        ("2/3", "2/3/1"),
-        ("67%", "unknown"),
         ("Ukupno: (6 ut.)", "Ukupno:"),
         ("Prosek:", "Missing:"),
     ],
@@ -216,7 +207,6 @@ def test_parse_player_stats_handles_no_appearances(kss_html: str) -> None:
         str(soup), 2, league_id=290, season="2026-27"
     )
 
-    assert snapshot.games == []
     assert snapshot.games_played == 0
     assert snapshot.totals.points == snapshot.averages.total_rebounds == 0
 
@@ -238,8 +228,8 @@ def test_parse_box_score_translates_teams_and_totals(statistics_json: bytes) -> 
     assert first.totals.fouls_drawn == 21
     assert "player_id" not in first.totals.model_dump()
     for team in (first, second):
-        assert "players" not in team.model_dump()
-        assert "igraci" not in team.model_dump(by_alias=True)
+        assert len(team.players) == 12
+        assert len(team.model_dump(by_alias=True)["igraci"]) == 12
 
 
 @pytest.mark.parametrize(
@@ -257,13 +247,49 @@ def test_parse_box_score_rejects_invalid_team_totals(
 
 
 @pytest.mark.parametrize("player_rows", [None, "invalid", [{"po": "invalid"}], []])
-def test_parse_box_score_ignores_player_rows(statistics_json: bytes, player_rows: object) -> None:
+def test_parse_box_score_rejects_incomplete_player_rosters(statistics_json, player_rows):
     payload = json.loads(statistics_json)
-    expected = parse_box_score(payload)
     payload["boxscore"]["d_igraci"] = player_rows
-    del payload["boxscore"]["g_igraci"]
+    with pytest.raises(ValidationError):
+        parse_box_score(payload)
 
-    assert parse_box_score(payload) == expected
+
+def test_parse_box_score_rejects_duplicate_players_across_teams(statistics_json):
+    payload = json.loads(statistics_json)
+    payload["boxscore"]["g_igraci"][0]["igrac_id"] = payload["boxscore"]["d_igraci"][0]["igrac_id"]
+    with pytest.raises(ValidationError, match="player IDs must be unique"):
+        parse_box_score(payload)
+
+
+@pytest.mark.parametrize("incomplete", ["player", "score"])
+def test_parse_box_score_rejects_nonempty_incomplete_rosters(statistics_json, incomplete):
+    payload = json.loads(statistics_json)
+    if incomplete == "player":
+        payload["boxscore"]["d_igraci"].pop(0)  # Removes a two-point performance.
+    else:
+        payload["boxscore"]["d_rez"] += 1
+    with pytest.raises(ValidationError, match="player points and team totals"):
+        parse_box_score(payload)
+
+
+def test_parse_box_score_preserves_every_player_stat_and_identity(statistics_json):
+    from ingestion.normalization.translations import BOX_SCORE_ROW_ALIASES
+    raw = json.loads(statistics_json)["boxscore"]
+    parsed = parse_box_score(statistics_json)
+    for side, team in (("d", parsed.first_team), ("g", parsed.second_team)):
+        for source, player in zip(raw[f"{side}_igraci"], team.players, strict=True):
+            assert player.player_id == int(source["igrac_id"])
+            assert player.player_name == source["igrac_ime"]
+            for field, alias in BOX_SCORE_ROW_ALIASES.items():
+                assert getattr(player, field) == int(source[alias].removesuffix("%"))
+            assert player.total_rebounds == int(source["skn"]) + int(source["sko"])
+
+
+def test_kss_summary_ignores_absent_or_malformed_game_history(kss_html):
+    soup = BeautifulSoup(kss_html, "html.parser")
+    expected = players_parser.parse_player_stats(kss_html, 15, league_id=290, season="2026-27")
+    soup.select_one("tbody").decompose()
+    assert players_parser.parse_player_stats(str(soup), 15, league_id=290, season="2026-27") == expected
 
 
 def test_parse_box_score_rejects_duplicate_teams(statistics_json: bytes) -> None:
