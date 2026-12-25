@@ -404,9 +404,11 @@
 .game-comparison-bar span + span { background: var(--game-away); }
 .game-box-score { min-width: 0; }
 .game-roster-selector { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 4px; }
-.game-roster-selector button { display: inline-flex; justify-content: center; align-items: center; gap: 0; min-width: 80px; min-height: 36px; max-width: 100%; padding: 6px 14px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text-primary); font: inherit; font-size: 11px; line-height: 16px; cursor: pointer; }
-.game-roster-selector button[aria-pressed="true"] { border-color: rgba(255, 255, 255, 0.55); background: linear-gradient(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.25)); box-shadow: 0 1px 3px rgba(25, 26, 28, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
-.game-roster-selector button:hover { background-color: var(--row-hover); }
+.game-roster-option { position: relative; min-width: 0; max-width: 100%; }
+.game-roster-frame { position: absolute; inset: 0; pointer-events: none; }
+.game-roster-frame > .liqui-glass__tint { background: rgba(226, 229, 233, 0.73); }
+.game-roster-selector button { position: relative; display: inline-flex; justify-content: center; align-items: center; gap: 0; min-width: 80px; min-height: 36px; max-width: 100%; padding: 6px 14px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text-primary); font: inherit; font-size: 11px; line-height: 16px; cursor: pointer; }
+.game-roster-selector button[aria-pressed="false"]:hover { background-color: var(--row-hover); }
 .game-box-score-region { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
 .game-box-score-table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: right; white-space: nowrap; font-size: 11px; line-height: 18px; }
 .game-box-score-table th, .game-box-score-table td { height: 32px; padding: 5px 8px; border-bottom: 1px solid var(--divider); font-weight: 400; }

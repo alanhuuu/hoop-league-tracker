@@ -148,7 +148,7 @@ try {
       const buttons = await evaluate("document.querySelectorAll('.game-roster-selector button').length");
       const seen = [];
       for (let index = 0; index < buttons; index++) {
-        await click(`.game-roster-selector button:nth-child(${index + 1})`);
+        await click(`.game-roster-option:nth-child(${index + 1}) button`);
         const ids = await evaluate("Array.from(document.querySelectorAll('.game-box-score-table tbody tr'), row => Number(row.dataset.playerId))");
         seen.push(...ids);
         await verifyPlayers(ids.map((id) => players.find((player) => player.playerId === id)));
@@ -198,11 +198,11 @@ try {
   assert.ok(await evaluate("document.querySelector('.game-comparison').getBoundingClientRect().bottom < document.querySelector('.game-box-score').getBoundingClientRect().top"));
   await screenshot("fixture-mobile-overview");
   // Keyboard activation switches the single table, including zeroes and signed efficiency.
-  await evaluate("document.querySelector('.game-roster-selector button:nth-child(2)').focus()");
-  assert.equal(await evaluate("document.activeElement === document.querySelector('.game-roster-selector button:nth-child(2)')"), true);
+  await evaluate("document.querySelector('.game-roster-option:nth-child(2) button').focus()");
+  assert.equal(await evaluate("document.activeElement === document.querySelector('.game-roster-option:nth-child(2) button')"), true);
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", text: "\r", unmodifiedText: "\r", windowsVirtualKeyCode: 13 });
   await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
-  await until("document.querySelector('.game-roster-selector button:nth-child(2)')?.getAttribute('aria-pressed') === 'true'");
+  await until("document.querySelector('.game-roster-option:nth-child(2) button')?.getAttribute('aria-pressed') === 'true'");
   await verifyPlayers(statistics.playersByTeam[0].players);
   assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth && document.querySelector('.game-box-score-region').scrollWidth > document.querySelector('.game-box-score-region').clientWidth"));
   await evaluate("document.querySelector('.game-box-score-region').scrollLeft = document.querySelector('.game-box-score-region').scrollWidth");

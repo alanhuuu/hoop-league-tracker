@@ -4,7 +4,9 @@ import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
+import { LiquiGlass } from "@liqui-design/glass";
 import { TeamLogo } from "@/components/game-matchup-card";
+import { controlGlass } from "@/components/ui/liqui/material";
 import { calendarDayValue, contestIdValue, scheduleHref } from "@/lib/game-navigation";
 import {
   comparisonStats, gamePeriods, gameRosters, gameStat, matchupScores,
@@ -134,9 +136,12 @@ function PlayerBoxScore({ game }: { game: Game }) {
     <h3 id="game-box-score-title" className="game-details-heading">Player box score</h3>
     <p className="game-details-note">DScore · Minutes in whole minutes</p>
     <div className="game-roster-selector" role="group" aria-label="Select team for player box score">
-      {rosters.map((roster, index) => <button key={roster.key} type="button" aria-pressed={active.key === roster.key} aria-controls={tableId} onClick={() => setSelected(roster.key)}>
-        <span className={`game-team-dot game-team-dot-${index}`} aria-hidden="true" />{roster.name}
-      </button>)}
+      {rosters.map((roster, index) => <div key={roster.key} className="game-roster-option">
+        {active.key === roster.key && <LiquiGlass {...controlGlass} material="frost" frost={0.96} blur={3} specular={0.12} className="game-roster-frame" aria-hidden="true" />}
+        <button type="button" aria-pressed={active.key === roster.key} aria-controls={tableId} onClick={() => setSelected(roster.key)}>
+          <span className={`game-team-dot game-team-dot-${index}`} aria-hidden="true" />{roster.name}
+        </button>
+      </div>)}
     </div>
     <div id={tableId} className="game-box-score-region" role="region" aria-label={`${active.name} player statistics, scroll horizontally for more statistics`} tabIndex={0}>
       {!active.players.length ? <p className="game-box-score-empty" role="status">{rosters.some((roster) => roster.players.length) ? `Player statistics are unavailable for ${active.name}.` : "Player statistics are unavailable."}</p>
