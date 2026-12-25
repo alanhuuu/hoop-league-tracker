@@ -224,7 +224,7 @@ try {
   await send("Fetch.enable", { patterns: [{ urlPattern: "*/api/leaderboard", requestStage: "Request" }, { urlPattern: "*/api/players/*", requestStage: "Request" }] });
   await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await send("Page.navigate", { url: `${appUrl}/players` });
-  await until(`document.querySelectorAll('tbody tr').length > 0`);
+  await until(`document.querySelectorAll('.leaderboard-player-button').length > 0`);
   await evaluate(`document.querySelector('thead th:last-child button').focus()`);
   await key("Tab", "Tab", 9);
   await until(`document.activeElement === document.querySelector('tbody .leaderboard-player-button')`);

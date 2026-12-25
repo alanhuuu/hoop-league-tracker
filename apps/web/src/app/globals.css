@@ -660,11 +660,12 @@ a.game-card:focus-visible { outline: 2px solid var(--text-secondary); outline-of
 .schedule-state .schedule-card-grid { align-self: stretch; }
 .schedule-state-hint { font-size: var(--text-size-context); }
 .schedule-state.schedule-loading { padding: 16px 0 0; }
-.game-skeleton-shape {
+.game-skeleton-shape,
+.leaderboard-skeleton {
   display: block;
   border-radius: 4px;
   background: rgba(69, 71, 74, 0.18);
-  animation: game-skeleton-pulse 1.6s ease-in-out infinite;
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
 }
 .game-skeleton-logo { border-radius: 50%; }
 .game-skeleton-name { width: min(68px, 90%); height: 10px; }
@@ -673,12 +674,13 @@ a.game-card:focus-visible { outline: 2px solid var(--text-secondary); outline-of
 .game-skeleton-score { width: 34px; height: 26px; }
 .game-skeleton-divider { width: 10px; height: 3px; }
 .game-skeleton-round { width: 40px; height: 7px; margin: 8px auto 0; }
-@keyframes game-skeleton-pulse {
+@keyframes skeleton-pulse {
   0%, 100% { opacity: 0.4; }
   50% { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .game-skeleton-shape { animation: none; }
+  .game-skeleton-shape,
+  .leaderboard-skeleton { animation: none; }
 }
 .schedule-footer { display: flex; justify-content: space-between; gap: 8px; margin: 0; padding-top: 8px; border-top: 1px solid var(--control-border); color: var(--text-secondary); font-size: 11px; }
 
@@ -1038,6 +1040,47 @@ a.game-card:focus-visible { outline: 2px solid var(--text-secondary); outline-of
 
 .leaderboard-table tbody tr[data-selected] > * {
   background: var(--row-selected);
+}
+
+.leaderboard-skeleton {
+  height: 12px;
+}
+
+.leaderboard-skeleton-control {
+  min-height: var(--control-height);
+  border-radius: var(--corner-sm);
+}
+
+.leaderboard-skeleton-footer {
+  width: 140px;
+}
+
+.leaderboard[data-loading] .leaderboard-table th {
+  padding: var(--space-2) var(--space-3);
+}
+
+.leaderboard[data-loading] thead th {
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.leaderboard[data-loading] thead th:nth-child(2) {
+  text-align: left;
+}
+
+.leaderboard[data-loading] tbody tr {
+  pointer-events: none;
+  cursor: default;
+}
+
+.leaderboard[data-loading] tbody .leaderboard-skeleton {
+  width: 3ch;
+  margin-left: auto;
+}
+
+.leaderboard[data-loading] tbody :is(th, .leaderboard-team-cell) .leaderboard-skeleton {
+  width: 70%;
+  margin-left: 0;
 }
 
 .player-drawer-backdrop {
@@ -1974,6 +2017,7 @@ a.game-card:focus-visible { outline: 2px solid var(--text-secondary); outline-of
   }
 
   .leaderboard-field input,
+  .leaderboard-skeleton-control,
   .leaderboard-team-trigger,
   .leaderboard-team-popup [role="option"],
   .leaderboard-action {

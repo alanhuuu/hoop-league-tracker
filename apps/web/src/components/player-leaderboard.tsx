@@ -91,7 +91,32 @@ export function PlayerLeaderboard() {
   }
 
   if (load.status === "loading") {
-    return <div className="leaderboard-state" role="status" aria-live="polite">Loading player statistics…</div>;
+    return (
+      <section className="leaderboard" aria-label="Season player statistics" aria-busy="true" data-loading>
+        <p className="sr-only" role="status">Loading player statistics…</p>
+        <div className="leaderboard-toolbar" aria-hidden="true">
+          <div className="leaderboard-field leaderboard-search">
+            <span className="leaderboard-label">Search players</span>
+            <span className="leaderboard-skeleton leaderboard-skeleton-control" />
+          </div>
+          <div className="leaderboard-field leaderboard-team">
+            <span className="leaderboard-label">Team</span>
+            <span className="leaderboard-skeleton leaderboard-skeleton-control" />
+          </div>
+        </div>
+        <div className="leaderboard-table-region" aria-hidden="true">
+          <table className="leaderboard-table">
+            <thead><tr>{columns.map(({ key, label }) => <th key={key} scope="col">{label}</th>)}</tr></thead>
+            <tbody>{Array.from({ length: 8 }, (_, row) => <tr key={row}>
+              <th scope="row"><span className="leaderboard-skeleton" /></th>
+              <td className="leaderboard-team-cell"><span className="leaderboard-skeleton" /></td>
+              {columns.slice(2).map(({ key }) => <td key={key}><span className="leaderboard-skeleton" /></td>)}
+            </tr>)}</tbody>
+          </table>
+        </div>
+        <div className="leaderboard-footer" aria-hidden="true"><span className="leaderboard-skeleton leaderboard-skeleton-footer" /></div>
+      </section>
+    );
   }
 
   if (load.status === "error") {
