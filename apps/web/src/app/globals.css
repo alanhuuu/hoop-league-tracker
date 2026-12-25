@@ -814,6 +814,10 @@ a.game-card:focus-visible { outline: 2px solid var(--text-secondary); outline-of
   padding-left: var(--space-8);
 }
 
+.leaderboard-search input:focus {
+  outline: none;
+}
+
 .leaderboard-field input::placeholder {
   color: var(--text-secondary);
   opacity: 1;
