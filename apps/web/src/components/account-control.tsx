@@ -19,7 +19,7 @@ export function AccountControl() {
       try { if ((await authClient.signOut()).error) setError(true); }
       catch { setError(true); }
       finally { setBusy(false); }
-    }}>{busy ? "Signing out…" : "Sign out"}</button>
+    }}>Sign out</button>
     {error && <span role="alert" className="account-error">Couldn’t sign out. Try again.</span>}
   </div>;
 }

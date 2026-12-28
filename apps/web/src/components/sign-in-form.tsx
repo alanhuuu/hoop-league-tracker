@@ -67,7 +67,7 @@ export function SignInForm({ savePlayerId }: { savePlayerId: number | null }) {
   return <section className="sign-in-panel" aria-labelledby="sign-in-title">
     <UserRound size={28} aria-hidden="true" />
     <h2 id="sign-in-title">{creating ? "Create account" : "Sign in"}</h2>
-    <p>{creating ? "Choose a username and password to save your players." : "Sign in to access your saved players on any device."}</p>
+    <p>{creating ? "Choose a username and password to save your players." : "Sign in to your Courtside account."}</p>
     <form onSubmit={submit} noValidate>
       <label htmlFor="sign-in-username">Username</label>
       <input id="sign-in-username" name="username" type="text" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false}
@@ -91,7 +91,7 @@ export function SignInForm({ savePlayerId }: { savePlayerId: number | null }) {
       {fieldErrors.password && <p id="password-error" role="alert" className="sign-in-field-error sign-in-error">{fieldErrors.password}</p>}
       {error && <p role="alert" className="sign-in-error">{error}</p>}
       <Button type="submit" variant="accent" disabled={busy || !username.trim() || !password}>
-        {busy ? (creating ? "Creating account…" : "Signing in…") : (creating ? "Create account" : "Sign in")}
+        {creating ? (busy ? "Creating account…" : "Create account") : "Sign in"}
       </Button>
     </form>
     <button type="button" className="sign-in-text-action" disabled={busy} onClick={() => {
