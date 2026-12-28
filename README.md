@@ -243,6 +243,10 @@ backdrop fades; reduced-motion preferences disable these transitions.
 
 #### API endpoints
 
+For username/password accounts, player stars and the **Starred only** filter,
+see [accounts and saved players](docs/accounts.md), including setup and
+integration/browser checks. No email service is required.
+
 `GET /api/leaderboard` returns the player leaderboard from `player_season_stats`
 for league `290`, season `2026-27`, matching the ingestion scheduler. Players are
 ordered by average points descending, then player ID ascending for ties. Each
@@ -340,10 +344,12 @@ npm run build
 and a `Database` type; schema definitions are available through
 `@courtside/db/schema`. Call `db.$client.end()` when closing a connection.
 
-During initial development, keep the schema in one migration:
-`packages/db/drizzle/0000_initial_schema.sql` and its `0000_snapshot.json`.
-Update those alongside `packages/db/src/schema.ts` instead of adding incremental
-migrations. Initialize a fresh database from `packages/db`:
+The statistics baseline is `packages/db/drizzle/0000_initial_schema.sql` and its
+`0000_snapshot.json`. Accounts and saves use the additive
+`0001_accounts_and_saved_players.sql` migration, and username credentials add
+`0002_username_password.sql`. These preserve existing statistics and saves.
+Keep `packages/db/src/schema.ts` and migration snapshots aligned; use additive
+migrations for further changes. Initialize a fresh database from `packages/db`:
 
 ```sh
 npm run db:migrate

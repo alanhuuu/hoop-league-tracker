@@ -7,6 +7,7 @@ import { CalendarDays, UserRound } from "lucide-react";
 import { LiquiBackdrop, LiquiGlass, LiquiThemeProvider } from "@liqui-design/glass";
 import { courtsideGlassTheme } from "@/components/ui/liqui/material";
 import { cn } from "@/lib/utils";
+import { AccountControl } from "@/components/account-control";
 
 const destinations = [
   { href: "/players", label: "Players", title: "Player leaderboard", icon: UserRound },
@@ -29,12 +30,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link className="app-wordmark" href="/" aria-label="Courtside home">
             courtside
           </Link>
-          <h1 className="app-title">{current?.title ?? "Courtside"}</h1>
-          <p className="app-context">
-            <span>KLS</span>
-            <span aria-hidden="true">·</span>
-            <span>2026–27</span>
-          </p>
+          <h1 className="app-title">{current?.title ?? (pathname === "/sign-in" ? "Sign in" : "Courtside")}</h1>
+          <div className="app-header-actions">
+            <p className="app-context">
+              <span>KLS</span>
+              <span aria-hidden="true">·</span>
+              <span>2026–27</span>
+            </p>
+            <AccountControl />
+          </div>
         </header>
         <nav className="app-navigation" aria-label="Main navigation">
           {destinations.map(({ href, label, icon: Icon }) => {

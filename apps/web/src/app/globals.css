@@ -2183,3 +2183,112 @@ button.game-card:focus-visible { outline: 2px solid var(--text-secondary); outli
     margin-left: var(--gutter);
   }
 }
+
+/* Account controls and saved players share the existing graphite palette. */
+.app-header-actions, .account-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.account-status { position: relative; }
+.account-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--edge-highlight);
+  border-radius: var(--corner-sm);
+  background: rgba(48, 49, 52, 0.5);
+  color: var(--text-shell);
+  font: inherit;
+  font-size: var(--text-size-context);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.account-username {
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-size-context);
+}
+.account-error { position: absolute; top: 100%; right: 0; font-size: 12px; }
+.leaderboard-player-name, .player-drawer-name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.leaderboard-player-name .leaderboard-player-button {
+  flex: 1;
+  min-width: 0;
+  padding-left: 2px;
+}
+.leaderboard-player-name .player-star { order: -1; }
+.player-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.player-star[aria-pressed="true"] { color: var(--accent-strong); }
+.player-star:hover { background: var(--row-hover); }
+.player-star:disabled { cursor: default; opacity: 0.45; }
+.player-star:focus-visible { outline-offset: -3px; }
+.player-drawer-name .player-drawer-title { min-width: 0; flex: 1; }
+.player-drawer-name .player-star { width: 32px; height: 32px; }
+.saved-players-error { color: #8c242b; font-size: 12px; }
+.saved-players-error button, .sign-in-text-action {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.sign-in-panel {
+  width: min(100%, 420px);
+  margin: clamp(16px, 8vh, 80px) auto;
+  padding: var(--space-4);
+  color: var(--text-primary);
+}
+.sign-in-panel h2 { margin: var(--space-3) 0; font-size: 24px; font-weight: 500; }
+.sign-in-panel p { font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; color: var(--text-secondary); }
+.sign-in-panel form { display: grid; gap: var(--space-3); margin: var(--space-5) 0; }
+.sign-in-panel label { font-size: 13px; font-weight: 500; }
+.sign-in-panel input {
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 10px 12px;
+  border: 0;
+  outline: none;
+  border-radius: var(--corner-sm);
+  background: var(--control-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 16px;
+}
+.sign-in-panel input:focus-visible {
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 2px var(--edge-highlight);
+}
+.sign-in-panel > a { display: block; margin-top: var(--space-5); font-size: 13px; }
+.sign-in-panel .sign-in-error { color: #8c242b; }
+.sign-in-panel .sign-in-field-error { margin: -4px 0 0; font-size: 12px; }
+@media (max-width: 767px) {
+  .app-header-actions { grid-column: 2; grid-row: 1; gap: var(--space-2); }
+  .account-username { display: none; }
+  .account-control { padding: 0 var(--space-2); }
+  .leaderboard-player-name .player-star { width: 32px; }
+}

@@ -6,6 +6,7 @@ import { LiquiGlass } from "@liqui-design/glass";
 import { ChevronLeft, ChevronRight, Clock3, X } from "lucide-react";
 import type { LeaderboardPlayer } from "@/lib/stats";
 import { PlayerGameLog } from "@/components/player-game-log";
+import { PlayerStar } from "@/components/player-star";
 import {
   featuredSeasonStats,
   formatSeasonStat,
@@ -56,7 +57,9 @@ export function PlayerDrawer({ id, open, player, seasonLabel, returnFocusRef, on
           finalFocus={() => {
             // Whole-row clicks may not focus the player button. Restore it
             // explicitly without moving either axis of the scrolling table.
-            returnFocusRef.current?.focus({ preventScroll: true });
+            const trigger = returnFocusRef.current;
+            const target = trigger?.isConnected ? trigger : document.getElementById("player-search");
+            target?.focus({ preventScroll: true });
             return false;
           }}
           render={<LiquiGlass material="auto" radius={18} corner="round" frost={0.5} blur={2} refraction={80} bezel={18} contentClassName="player-drawer-content" />}
@@ -139,7 +142,7 @@ function PlayerProfile({ player, active, seasonLabel, closeButton, navigation }:
         <span className="player-drawer-avatar" aria-hidden="true">{Array.from(identity.playerName.trim())[0]?.toLocaleUpperCase("sr-Latn")}</span>
         <div className="player-drawer-identity">
           <p className="player-drawer-eyebrow">Player profile</p>
-          <Dialog.Title className="player-drawer-title" title={identity.playerName}>{identity.playerName}</Dialog.Title>
+          <div className="player-drawer-name"><Dialog.Title className="player-drawer-title" title={identity.playerName}>{identity.playerName}</Dialog.Title><PlayerStar playerId={identity.playerId} playerName={identity.playerName} /></div>
           <p className="player-drawer-team" title={identity.teamName}>{identity.teamName || "Team unavailable"}</p>
           <Dialog.Description className="player-drawer-description">
             {seasonLabel} · {identity.gamesPlayed} {identity.gamesPlayed === 1 ? "game" : "games"} played
@@ -150,7 +153,7 @@ function PlayerProfile({ player, active, seasonLabel, closeButton, navigation }:
             <button type="button" aria-label="Previous player" aria-disabled={!active || !navigation.previous} title={navigation.previous ? `Previous: ${navigation.previous.playerName}` : "First player in this leaderboard"} onClick={() => {
               if (active && navigation.previous) navigation.onMove(-1);
             }}><ChevronLeft size={16} aria-hidden="true" /></button>
-            <span className="player-drawer-position" style={{ width: `${String(navigation.total).length * 2 + 4}ch` }} role="status" aria-live="polite" aria-atomic="true"><span className="sr-only">{identity.playerName}, player </span>{position} of {navigation.total}</span>
+            <span className="player-drawer-position" style={{ width: position > 0 ? `${String(navigation.total).length * 2 + 4}ch` : "auto" }} role="status" aria-live="polite" aria-atomic="true"><span className="sr-only">{identity.playerName}, </span>{position > 0 ? `${position} of ${navigation.total}` : "Outside results"}</span>
             <button type="button" aria-label="Next player" aria-disabled={!active || !navigation.next} title={navigation.next ? `Next: ${navigation.next.playerName}` : "Last player in this leaderboard"} onClick={() => {
               if (active && navigation.next) navigation.onMove(1);
             }}><ChevronRight size={16} aria-hidden="true" /></button>

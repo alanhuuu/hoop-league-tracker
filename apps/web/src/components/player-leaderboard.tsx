@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Search, Star } from "lucide-react";
 import { LiquiGlass } from "@liqui-design/glass";
 import { Button } from "@/components/ui/liqui/button";
 import { controlGlass } from "@/components/ui/liqui/material";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/liqui/select";
 import { PlayerDrawer } from "@/components/player-drawer";
+import { PlayerStar } from "@/components/player-star";
+import { useSavedPlayers } from "@/components/saved-players-provider";
 import {
   averageColumns,
   formatAverage,
@@ -30,6 +32,8 @@ const columns: { key: LeaderboardSortKey; label: string; name: string }[] = [
 ];
 
 export function PlayerLeaderboard() {
+  const saved = useSavedPlayers();
+  const [starredOnly, setStarredOnly] = useState(false);
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState("");
@@ -63,12 +67,14 @@ export function PlayerLeaderboard() {
       .sort((a, b) => a.localeCompare(b, "sr-Latn"))
     : [], [load]);
   const matchingPlayers = useMemo(() => load.status === "ready"
-    ? selectLeaderboardPlayers(load.players, search, team, sortKey, direction)
-    : [], [load, search, team, sortKey, direction]);
+    ? selectLeaderboardPlayers(load.players, search, team, sortKey, direction).filter((player) => !starredOnly || saved.ids.has(player.playerId))
+    : [], [load, search, team, sortKey, direction, starredOnly, saved.ids]);
   const selectedPlayer = load.status === "ready"
     ? load.players.find((player) => player.playerId === selectedPlayerId) ?? null
     : null;
   const selectedIndex = matchingPlayers.findIndex((player) => player.playerId === selectedPlayerId);
+
+  useEffect(() => { if (!saved.user) setStarredOnly(false); }, [saved.user]);
 
   function movePlayer(direction: -1 | 1) {
     if (!drawerOpen) return;
@@ -163,15 +169,22 @@ export function PlayerLeaderboard() {
             </SelectContent>
           </Select>
         </div>
-        {(search || team) && <Button className="leaderboard-action" glass={controlGlass} onClick={() => {
+        <Button className="leaderboard-action" glass={controlGlass} aria-pressed={starredOnly} disabled={!saved.ready} onClick={() => {
+          setStarredOnly((value) => !value);
+          resetScroll();
+        }}><Star size={15} fill={starredOnly ? "currentColor" : "none"} aria-hidden="true" />Starred only</Button>
+        {(search || team || starredOnly) && <Button className="leaderboard-action" glass={controlGlass} onClick={() => {
           setSearch("");
           setTeam("");
+          setStarredOnly(false);
           resetScroll();
         }}>Clear filters</Button>}
       </div>
 
       {matchingPlayers.length === 0 ? (
-        <div className="leaderboard-state">No players match your search or team filter. Try changing or clearing the filters.</div>
+        <div className="leaderboard-state">{starredOnly && saved.ids.size === 0
+          ? "No starred players yet. Star a player to save them here."
+          : "No players match your filters. Try changing or clearing the filters."}</div>
       ) : (
         <div className="leaderboard-table-region" ref={tableRegion} role="region" aria-label="Player statistics table" tabIndex={0}>
           <table className="leaderboard-table">
@@ -200,9 +213,12 @@ export function PlayerLeaderboard() {
                   setDrawerOpen(true);
                 }}>
                   <th scope="row">
-                    <button type="button" className="leaderboard-player-button" aria-label={`View ${player.playerName}'s profile`} aria-haspopup="dialog" aria-expanded={drawerOpen && player.playerId === selectedPlayerId} aria-controls={player.playerId === selectedPlayerId ? drawerId : undefined}>
-                      {player.playerName}
-                    </button>
+                    <div className="leaderboard-player-name">
+                      <button type="button" className="leaderboard-player-button" aria-label={`View ${player.playerName}'s profile`} aria-haspopup="dialog" aria-expanded={drawerOpen && player.playerId === selectedPlayerId} aria-controls={player.playerId === selectedPlayerId ? drawerId : undefined}>
+                        {player.playerName}
+                      </button>
+                      <PlayerStar playerId={player.playerId} playerName={player.playerName} />
+                    </div>
                   </th>
                   <td className="leaderboard-team-cell">{player.teamName || "—"}</td>
                   <td>{player.gamesPlayed}</td>
@@ -215,6 +231,7 @@ export function PlayerLeaderboard() {
       )}
 
       <div className="leaderboard-footer">
+        {saved.error && <p className="saved-players-error" role="alert">{saved.error} <button type="button" onClick={saved.retry}>Reload saved players</button></p>}
         <p role="status" aria-live="polite" aria-atomic="true">
           Showing {matchingPlayers.length} of {load.players.length} players
         </p>

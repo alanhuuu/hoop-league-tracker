@@ -337,6 +337,8 @@ try {
   await key("Tab", "Tab", 9);
   await until(`document.activeElement.className === 'player-drawer-body'`);
   await key("Tab", "Tab", 9);
+  await until(`document.activeElement.matches('.player-drawer-name .player-star')`);
+  await key("Tab", "Tab", 9);
   await until(`document.activeElement.getAttribute('aria-label') === 'Previous player'`);
   await key("Tab", "Tab", 9);
   await until(`document.activeElement.getAttribute('aria-label') === 'Next player'`);
@@ -366,7 +368,7 @@ try {
     await closed();
     assert.equal(await evaluate(snapshot), before);
   }
-  await click(".leaderboard-action");
+  await click(".leaderboard-action:not([aria-pressed])");
   await until(`document.querySelectorAll('tbody tr').length === 90`);
 
   for (const [width, height] of [[1440, 900], [1280, 720], [1024, 768], [768, 1024], [390, 844], [360, 800], [360, 480]]) {
