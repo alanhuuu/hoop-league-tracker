@@ -952,6 +952,7 @@ button.game-card:focus-visible { outline: 2px solid var(--text-secondary); outli
 
 .leaderboard-table-region {
   min-height: 0;
+  margin-left: calc(-1 * var(--space-2));
   overflow: auto;
   overscroll-behavior-x: contain;
   border: 0;
@@ -1046,6 +1047,7 @@ button.game-card:focus-visible { outline: 2px solid var(--text-secondary); outli
 
 .leaderboard-table thead th:first-child {
   z-index: 2;
+  padding-left: calc(var(--space-1) + var(--space-2));
   background: var(--table-surface);
 }
 
@@ -1062,19 +1064,19 @@ button.game-card:focus-visible { outline: 2px solid var(--text-secondary); outli
   color: var(--text-primary);
 }
 
-.leaderboard-table tbody tr:hover td {
+.leaderboard-table tbody tr:hover:where(:not(:has(.player-star:hover))) td {
   background: var(--row-hover);
 }
 
-.leaderboard-table tbody tr:hover th {
+.leaderboard-table tbody tr:hover:where(:not(:has(.player-star:hover))) th {
   background: linear-gradient(var(--row-hover), var(--row-hover)), var(--table-surface);
 }
 
-.leaderboard-table tbody tr:hover > :first-child {
+.leaderboard-table tbody tr:hover:where(:not(:has(.player-star:hover))) > :first-child {
   border-radius: var(--space-1) 0 0 var(--space-1);
 }
 
-.leaderboard-table tbody tr:hover > :last-child {
+.leaderboard-table tbody tr:hover:where(:not(:has(.player-star:hover))) > :last-child {
   border-radius: 0 var(--space-1) var(--space-1) 0;
 }
 
@@ -1087,7 +1089,7 @@ button.game-card:focus-visible { outline: 2px solid var(--text-secondary); outli
 }
 
 .leaderboard-table tbody th:first-child {
-  padding: 0;
+  padding: 0 0 0 var(--space-2);
 }
 
 .leaderboard-player-button {
@@ -1107,11 +1109,11 @@ button.game-card:focus-visible { outline: 2px solid var(--text-secondary); outli
   outline-offset: -3px;
 }
 
-.leaderboard-table tbody tr:focus-within td {
+.leaderboard-table tbody tr:focus-within:where(:not(:has(.player-star:focus))) td {
   background: var(--row-hover);
 }
 
-.leaderboard-table tbody tr:focus-within th {
+.leaderboard-table tbody tr:focus-within:where(:not(:has(.player-star:focus))) th {
   background: linear-gradient(var(--row-hover), var(--row-hover)), var(--table-surface);
 }
 
@@ -2241,9 +2243,11 @@ button.game-card:focus-visible { outline: 2px solid var(--text-secondary); outli
   color: var(--text-secondary);
   cursor: pointer;
 }
-.player-star[aria-pressed="true"] { color: var(--accent-strong); }
-.player-star:hover { background: var(--row-hover); }
-.player-star:disabled { cursor: default; opacity: 0.45; }
+.player-star[aria-pressed="true"],
+.player-star:not(:disabled):hover { color: var(--accent-strong); }
+.player-star:not(:disabled):hover > svg { fill: currentColor; }
+.player-star > svg { transform-origin: center; }
+.player-star:disabled:not([data-pending]) { cursor: default; opacity: 0.45; }
 .player-star:focus-visible { outline-offset: -3px; }
 .player-drawer-name .player-drawer-title { min-width: 0; flex: 1; }
 .player-drawer-name .player-star { width: 32px; height: 32px; }
